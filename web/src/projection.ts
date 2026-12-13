@@ -18,3 +18,12 @@ export function project(lon: number, lat: number): [number, number] {
   const theta = N * (lon * RAD - LAMBDA0);
   return [rho * Math.sin(theta), -(RHO0 - rho * Math.cos(theta))];
 }
+
+/** Projected [x, y] → [longitude, latitude] in degrees. */
+export function unproject(x: number, y: number): [number, number] {
+  const yy = RHO0 + y; // undo the flip: RHO0 - rho·cos(theta) = -y
+  const rho = Math.sign(N) * Math.hypot(x, yy);
+  const theta = Math.atan2(Math.sign(N) * x, Math.sign(N) * yy);
+  const lat = 2 * Math.atan((F / rho) ** (1 / N)) - Math.PI / 2;
+  return [(theta / N + LAMBDA0) / RAD, lat / RAD];
+}

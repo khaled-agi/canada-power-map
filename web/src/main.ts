@@ -1,12 +1,13 @@
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
+import { Base, Places, type BaseFile, type PlacesFile } from './base';
 import { pie, priceChart, stackedChart } from './chart';
 import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type PricesFile, type Province } from './data';
 import { globalField, regionalField, type FieldPoint } from './field';
 import { FUEL_COLOR, FUELS, GRID_ORDER, fuelIcon, priceColor, rgb, type Fuel } from './fuels';
 import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Fsa, type GridFile, type Polyline } from './grid';
-import { project } from './projection';
+import { project, unproject } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
 
 type View = 'power' | 'plants' | 'prices';
@@ -114,6 +115,8 @@ let manifest: Manifest;
 let plantsFile: PlantsFile;
 let pricesFile: PricesFile;
 let grid: Grid | null = null;
+let base: Base | null = null;
+let places: Places | null = null;
 let shapes: Shape[] = [];
 let plants: Plant[] = [];
 let country = new Path2D();
@@ -138,7 +141,14 @@ function viewFromUrl(): View {
 
 function writeUrl() {
   const p = new URLSearchParams();
-  if (state.trace) p.set('at', state.trace.fsa.code);
+  if (state.trace) {
+    const { fsa } = state.trace;
+    if (fsa.away === undefined) p.set('at', fsa.code);
+    else {
+      const [lon, lat] = unproject(fsa.p[0], fsa.p[1]);
+      p.set('at', `${lat.toFixed(4)},${lon.toFixed(4)}`);
+    }
+  }
   else {
     if (state.view === 'plants') p.set('heat', 'plants');
     if (state.view === 'prices') p.set('heat', state.priceMode === 'wholesale' ? 'wholesale' : 'retail');
@@ -488,8 +498,8 @@ function fieldLayer(): OffscreenCanvas | null {
   g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
   g.lineWidth = 2 / scale;
   g.lineJoin = 'round';
-  g.fill(country);
-  g.stroke(country);
+  g.fill(landPath());
+  g.stroke(landPath());
   g.globalCompositeOperation = 'source-in';
   // The field lives in the whole-country frame: map it into the current one.
   const k = scale / homeView.scale;
@@ -497,6 +507,69 @@ function fieldLayer(): OffscreenCanvas | null {
   g.drawImage(field, 0, 0, state.grid.w * CELL, state.grid.h * CELL);
   layerKey = key;
   return layerCanvas;
+}
+
+/** Zoom relative to the whole-country view. */
+const zoomK = () => state.transform.scale / homeView.scale;
+/** Use the 1:10m outlines once zoomed in enough for the national ones to look coarse. */
+const detailed = () => !!base && zoomK() > 1.8;
+const landPath = () => (detailed() ? base!.country : country);
+const provincePath = (s: Shape) => (detailed() && base!.provinces.get(s.province.code)) || s.path;
+const WATER = 'rgb(226 231 231)'; // sea and lakes: a pale cool grey against the warm land
+const COAST = 'rgba(36, 34, 31, 0.3)';
+
+/** Lakes (and rivers, closer in) over the land, ranked so only the important ones show far out. */
+function drawWater(dpr: number) {
+  if (!base) return;
+  const k = zoomK();
+  const { scale } = state.transform;
+  inWorld(dpr);
+  const lakeRank = k < 1.8 ? 2 : k < 4 ? 5 : k < 10 ? 8 : 12;
+  ctx.fillStyle = WATER;
+  ctx.strokeStyle = COAST;
+  ctx.lineWidth = 0.5 / scale;
+  base.lakes.forEach((path, rank) => {
+    if (!path || rank > lakeRank) return;
+    ctx.fill(path, 'evenodd');
+    ctx.stroke(path);
+  });
+  if (k < 2.5) return;
+  const riverRank = k < 5 ? 5 : k < 12 ? 7 : 12;
+  ctx.strokeStyle = 'rgba(112, 146, 170, 0.38)';
+  ctx.lineWidth = 0.8 / scale;
+  base.rivers.forEach((path, rank) => {
+    if (path && rank <= riverRank) ctx.stroke(path);
+  });
+}
+
+/** City names, closer in, wherever they don't collide with the map's own labels. */
+function drawCities(taken: Box[]) {
+  if (!base) return;
+  const k = zoomK();
+  if (k < 1.6) return;
+  const maxRank = k < 3 ? 2 : k < 6 ? 4 : k < 12 ? 6 : 10;
+  const left = innerWidth >= 980 ? margins().left - 50 : 4;
+  ctx.font = '400 12.5px Newsreader, Georgia, serif';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  for (const c of base.cities) {
+    if (c.rank > maxRank) continue;
+    const [sx, sy] = toScreen(c.p);
+    const w = ctx.measureText(c.name).width;
+    const box: Box = [sx - 3, sy - 8, sx + 7 + w, sy + 8];
+    if (box[0] < left || box[2] > innerWidth - 4 || box[1] < 70 || box[3] > innerHeight - 4) continue;
+    if (taken.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
+    taken.push(box);
+    ctx.beginPath();
+    ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(36, 34, 31, 0.5)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(244, 241, 233, 0.9)';
+    ctx.strokeText(c.name, sx + 6, sy);
+    ctx.fillStyle = 'rgb(107 101 91)';
+    ctx.fillText(c.name, sx + 6, sy);
+  }
 }
 
 function inWorld(dpr: number) {
@@ -508,13 +581,23 @@ function draw(time = performance.now()) {
   const dpr = devicePixelRatio || 1;
   const { scale } = state.transform;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = WATER;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   inWorld(dpr);
+  if (base) {
+    // The neighbours, faintly, so the border doesn't float in space.
+    ctx.fillStyle = 'rgb(234 232 226)';
+    ctx.fill(base.neighbours, 'evenodd');
+    ctx.strokeStyle = 'rgba(36, 34, 31, 0.12)';
+    ctx.lineWidth = 0.6 / scale;
+    ctx.stroke(base.neighbours);
+  }
+  const land = landPath();
   ctx.fillStyle = ctx.strokeStyle = 'rgb(239 235 225)';
   ctx.lineWidth = 2 / scale;
-  ctx.fill(country);
-  ctx.stroke(country);
+  ctx.fill(land);
+  ctx.stroke(land);
   const layer = fieldLayer();
   if (layer) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -530,11 +613,11 @@ function draw(time = performance.now()) {
       const hasRetail = pricesFile.retail.some((r) => r[1] === s.province.code);
       if (state.priceMode === 'wholesale' && price !== null) {
         ctx.fillStyle = rgb(priceColor(price));
-        ctx.fill(s.path, 'evenodd');
+        ctx.fill(provincePath(s), 'evenodd');
       } else if (state.priceMode === 'wholesale' || !hasRetail) {
         // Hatch in screen space, so the stripes keep their spacing at any map scale.
         const screenPath = new Path2D();
-        screenPath.addPath(s.path, new DOMMatrix([scale, 0, 0, scale, x, y]));
+        screenPath.addPath(provincePath(s), new DOMMatrix([scale, 0, 0, scale, x, y]));
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = getHatch();
@@ -544,23 +627,29 @@ function draw(time = performance.now()) {
     }
   }
 
+  drawWater(dpr);
+  inWorld(dpr);
+
   // Borders.
   ctx.lineJoin = ctx.lineCap = 'round';
   for (const s of shapes) {
     const active = !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
     ctx.lineWidth = (active ? 1.6 : 0.7) / scale;
     ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.42)';
-    ctx.stroke(s.path);
+    ctx.stroke(provincePath(s));
   }
 
+  let taken: Box[] = [];
   if (state.view === 'power' || state.trace) {
     drawWires(time, dpr);
     drawRipples(time, dpr);
-    if (state.trace) drawTrace(state.trace, time, dpr);
+    if (state.trace) taken = drawTrace(state.trace, time, dpr);
   } else {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (state.view === 'plants') drawDots();
   }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawCities(taken);
 }
 
 /** Paths for the grid's lines, grouped by fuel and voltage band, in world units. */
@@ -662,7 +751,7 @@ function drawRipples(time: number, dpr: number) {
 const routeWidth = (share: number) => 1.3 + 7 * Math.sqrt(share);
 const dotRadius = (share: number) => 3 + 5 * Math.sqrt(share);
 
-function drawTrace(trace: Trace, time: number, dpr: number) {
+function drawTrace(trace: Trace, time: number, dpr: number): Box[] {
   const { scale } = state.transform;
   const u = Math.min(1, Math.max(0, (time - trace.startedAt) / DRAW_MS));
   const drawn = easeInOut(u);
@@ -756,12 +845,12 @@ function drawTrace(trace: Trace, time: number, dpr: number) {
   ctx.lineWidth = 2;
   ctx.strokeStyle = '#fff';
   ctx.stroke();
-  drawLabels(trace, shown);
+  return drawLabels(trace, shown);
 }
 
 /** Plant names beside their dots, skipping any that would overlap. */
-function drawLabels(trace: Trace, alpha: number) {
-  if (alpha <= 0) return;
+function drawLabels(trace: Trace, alpha: number): Box[] {
+  if (alpha <= 0) return [];
   const [hx, hy] = toScreen(trace.fsa.p);
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -812,6 +901,7 @@ function drawLabels(trace: Trace, alpha: number) {
     halo(name, box[0] + 17, cy, INK);
   }
   ctx.globalAlpha = 1;
+  return taken;
 }
 
 function halo(label: string, x: number, y: number, col: readonly number[]) {
@@ -969,13 +1059,33 @@ function stopPlaying() {
 // --- Hit testing -------------------------------------------------------------------------
 
 function shapeAt(cx: number, cy: number): Shape | null {
-  const [px, py] = toWorld(cx, cy);
+  return shapeAtWorld(toWorld(cx, cy));
+}
+
+function shapeAtWorld([px, py]: [number, number]): Shape | null {
+  const fine = detailed();
   for (const s of shapes) {
     const [x0, y0, x1, y1] = s.bounds;
     if (px < x0 || px > x1 || py < y0 || py > y1) continue;
-    if (hit.isPointInPath(s.path, px, py, 'evenodd')) return s;
+    const path = (fine && base?.provinces.get(s.province.code)) || s.path;
+    if (hit.isPointInPath(path, px, py, 'evenodd')) return s;
   }
   return null;
+}
+
+/** Name a point on the map: the postal area and city most addresses around it share, or
+ *  failing that the nearest FSA centre in the same province. The route ends at the point. */
+function placeAt(p: [number, number]): Fsa | null {
+  const code = shapeAtWorld(p)?.province.code ?? null;
+  const [lon, lat] = unproject(p[0], p[1]);
+  const hit = places?.at(lon, lat);
+  const known = hit ? grid?.fsas.find((f) => f.code === hit.fsa) : undefined;
+  const province = code ?? known?.province;
+  if (hit && province && (!known || known.province === province)) {
+    return { code: hit.fsa, city: hit.city || known?.city || '', province, p, away: hit.km };
+  }
+  const near = grid?.nearestFsa(p, code);
+  return near ? { ...near, p, away: Math.hypot(near.p[0] - p[0], near.p[1] - p[1]) * EARTH_KM } : null;
 }
 
 function plantAt(cx: number, cy: number): Plant | null {
@@ -1170,7 +1280,7 @@ function renderPlace(trace: Trace) {
   const price = ontarioPrices(code);
   const anyMapped = trace.sources.some((s) => s.mapped);
   return `<button type="button" class="back" id="back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>${t('canada')}</button>
-    <p class="eyebrow"><strong>${fsa.code}</strong> · ${fsa.city ? `${fsa.city}, ` : ''}${code}</p>
+    <p class="eyebrow"><strong>${fsa.code}</strong> · ${fsa.city ? `${(fsa.away ?? 0) > 6 ? t('near', { city: fsa.city }) : fsa.city}, ` : ''}${code}</p>
     <h1 class="headline">${pct(topShare)} ${t(topFuel).toLowerCase()}</h1>
     <p class="subline">${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
     <p class="supplier"><span>${t('supplier')}</span><strong>${supplierName(code)}</strong></p>
@@ -1276,7 +1386,7 @@ function wire() {
     const shape = shapeAt(cx, cy);
     const code = shape?.province.code ?? null;
     if (state.view === 'power') {
-      const fsa = shape && grid ? grid.nearestFsa(toWorld(cx, cy), code) : null;
+      const fsa = shape ? placeAt(toWorld(cx, cy)) : null;
       placeTip(fsa ? `<span>${t('traceHint', { fsa: `<strong>${fsa.code}</strong>`, city: fsa.city || provinceName(fsa.province) })}</span>` : null, cx, cy);
       canvas.style.cursor = fsa ? 'pointer' : '';
       return;
@@ -1301,9 +1411,9 @@ function wire() {
     const code = shape?.province.code ?? null;
     if (state.view === 'power' || state.trace) {
       // Anywhere on land: find the postal area there and trace its power.
-      if (!shape || !grid) return;
-      const fsa = grid.nearestFsa(toWorld(cx, cy), code);
-      if (fsa) startTrace(fsa, toWorld(cx, cy));
+      if (!shape) return;
+      const fsa = placeAt(toWorld(cx, cy));
+      if (fsa) startTrace(fsa);
       placeTip(null, 0, 0);
       return;
     }
@@ -1439,7 +1549,19 @@ async function main() {
   const fsa = at ? fsaFromInput(at) : null;
   fit();
   render();
-  if (fsa) startTrace(fsa); // arrive at the whole country, then fly to the place
+  // The detailed map and the place lookup aren't needed for the first paint.
+  const extras = Promise.all([
+    manifest.base ? load<BaseFile>(`base/${manifest.base}`).then((f) => { base = new Base(f); layerKey = ''; request(); }) : null,
+    manifest.places ? load<PlacesFile>(`base/${manifest.places}`).then((f) => { places = new Places(f); }) : null,
+  ]).catch(() => null);
+  const point = at?.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+  if (point) {
+    // A shared link to a clicked point: lat,lon.
+    await extras;
+    const p = project(Number(point[2]), Number(point[1]));
+    const place = placeAt(p);
+    if (place) startTrace(place);
+  } else if (fsa) startTrace(fsa); // arrive at the whole country, then fly to the place
 }
 
 main();

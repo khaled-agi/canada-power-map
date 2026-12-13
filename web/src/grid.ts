@@ -33,9 +33,12 @@ export interface Edge {
 
 export interface Fsa {
   code: string;
+  /** The FSA's centre, or for a clicked place the exact point clicked. */
   p: [number, number];
   province: string;
   city: string;
+  /** Set for a clicked place: how far (km) the nearest addresses are from it. */
+  away?: number;
 }
 
 export interface Polyline {

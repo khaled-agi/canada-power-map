@@ -25,7 +25,10 @@ This project follows its architecture and ideas with its own code and Canadian d
   along the power lines from the plants that feed it. Solid routes are plants owned by the
   supplier (Hydro-Québec, BC Hydro, OPG…); dashed ones are likely grid sources. The panel gives
   the supplier, the fuel mix at that hour, the top plants with their distances, the day's output
-  chart and the yearly cost of 1,000 kWh a month.
+  chart and the yearly cost of 1,000 kWh a month. A click is named by the postal area most
+  addresses around it share (in 0.05° squares), and the route ends at the exact point clicked.
+- **Base map:** sea and lakes, 1:10m coastlines and rivers once zoomed in, city names, and the
+  neighbouring United States and Greenland for context.
 
 **Reported vs estimated:** Ontario's hourly output and prices are reported by IESO, and monthly
 generation by province comes from Statistics Canada. Outside Ontario, each fuel's hour-by-hour
@@ -59,7 +62,7 @@ pip install pyarrow && python3 pipeline/fetch_overture.py && python3 pipeline/fe
 ```
 
 ```bash
-python3 pipeline/build_map.py && python3 pipeline/build_heat.py && python3 pipeline/build_grid.py
+python3 pipeline/build_map.py && python3 pipeline/build_heat.py && python3 pipeline/build_grid.py && python3 pipeline/build_base.py
 ```
 
 ```bash

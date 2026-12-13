@@ -61,6 +61,9 @@ export interface Manifest {
   grids: Record<string, string>;
   /** The transmission grid file, grid/<stem>. */
   grid?: string;
+  /** Detailed base map and click-to-place lookup, base/<stem>. */
+  base?: string;
+  places?: string;
   heat: { plants?: string; prices?: string };
   months: string[];
 }
