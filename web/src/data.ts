@@ -1,0 +1,42 @@
+// Loads the static JSON the pipeline writes to web/public/data/.
+// Same conventions as the model site: one unhashed manifest (map.json) listing
+// content-hashed files, integer coordinates in 1/1000 degree, delta-encoded.
+
+export interface Province {
+  code: string;
+  name: string;
+  nameFr: string;
+  operator: string;
+  box: [number, number, number, number];
+  /** Each ring: [x0, y0, dx1, dy1, …] in 1/1000 degree. */
+  rings: number[][];
+}
+
+export interface Manifest {
+  notice: string;
+  provinces: Province[];
+  files: Record<string, string>;
+  grids: Record<string, string>;
+  heat: Record<string, string>;
+  months: string[];
+}
+
+export async function load<T>(name: string): Promise<T> {
+  const url = `${import.meta.env.BASE_URL}data/${name}.json`;
+  const response = await fetch(url).catch(() => null);
+  if (!response?.ok) throw new Error(`Could not load ${name} (HTTP ${response?.status ?? 0})`);
+  return response.json() as Promise<T>;
+}
+
+export const loadManifest = () => load<Manifest>('map');
+
+/** Expand one delta-encoded ring into [lon, lat] pairs in degrees. */
+export function* decodeRing(ring: number[]): Generator<[number, number]> {
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i + 1 < ring.length; i += 2) {
+    x += ring[i];
+    y += ring[i + 1];
+    yield [x / 1000, y / 1000];
+  }
+}
