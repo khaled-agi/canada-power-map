@@ -100,3 +100,25 @@ export function priceChart(price: number[], hour: number): string {
   const inner = `<defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(215 125 83)" stop-opacity=".55"/><stop offset="1" stop-color="rgb(243 204 161)" stop-opacity=".35"/></linearGradient></defs><path d="${fill}" fill="url(#pg)"/><path class="ch-price" d="${line}"/>`;
   return frame(inner, yTicks, hour, '', `$${Math.round(price[hour])}`, y(price[hour]));
 }
+
+/** Donut of shares, with the largest slice's fuel icon in the middle. */
+export function pie(slices: { fuel: Fuel; value: number }[], center = ''): string {
+  const total = slices.reduce((s, x) => s + x.value, 0) || 1;
+  const R = 44, r = 27, C = 50;
+  let angle = -Math.PI / 2;
+  const paths = slices
+    .filter((s) => s.value > 0)
+    .map((s) => {
+      const sweep = (s.value / total) * Math.PI * 2;
+      if (sweep >= Math.PI * 2 - 1e-6) {
+        return `<path d="M${C},${C - R}A${R},${R} 0 1 1 ${C - 0.01},${C - R}L${C - 0.01},${C - r}A${r},${r} 0 1 0 ${C},${C - r}Z" fill="${rgb(FUEL_COLOR[s.fuel])}"/>`;
+      }
+      const a0 = angle, a1 = angle + sweep;
+      angle = a1;
+      const large = sweep > Math.PI ? 1 : 0;
+      const p = (rad: number, a: number) => `${(C + rad * Math.cos(a)).toFixed(2)},${(C + rad * Math.sin(a)).toFixed(2)}`;
+      return `<path d="M${p(R, a0)}A${R},${R} 0 ${large} 1 ${p(R, a1)}L${p(r, a1)}A${r},${r} 0 ${large} 0 ${p(r, a0)}Z" fill="${rgb(FUEL_COLOR[s.fuel])}" stroke="var(--paper)" stroke-width="1.2"/>`;
+    })
+    .join('');
+  return `<svg class="pie" viewBox="0 0 100 100" role="img">${paths}<g transform="translate(${C - 11} ${C - 11}) scale(1.375)">${center}</g></svg>`;
+}

@@ -6,8 +6,8 @@ plants and lines behind its electricity, hour by hour, on a typical day of the y
 Inspired by [Headwatts](https://headwatts.rmcentush.com/), which does this for the United States.
 This project follows its architecture and ideas with its own code and Canadian data.
 
-> **Status:** the national **Plants** and **Prices** maps run on real data. Power lines and
-> tracing a postal code to its plants are next.
+> **Status:** the landing map, postal-code tracing, and the **Plants** and **Prices** maps run on
+> real data. Weather and home-use estimates for a traced place are next.
 
 **What's on the site now**
 
@@ -18,12 +18,20 @@ This project follows its architecture and ideas with its own code and Canadian d
   comparison), shaded across each province.
 - **Prices → Wholesale:** Ontario's hourly market price (IESO). Provinces with regulated
   utilities and no hourly market are hatched.
-- **Power:** plants of 100 MW or more, sized by this hour's output.
+- **Power (landing):** Canada's high-voltage grid (146,000 km of lines), each line coloured by
+  the large plant nearest along the wires, with pulses running out from the plants.
+- **Trace:** click anywhere, or enter a postal code. The map finds the forward sortation area
+  (FSA, the first three characters of a postal code) there, flies to it, and draws the routes
+  along the power lines from the plants that feed it. Solid routes are plants owned by the
+  supplier (Hydro-Québec, BC Hydro, OPG…); dashed ones are likely grid sources. The panel gives
+  the supplier, the fuel mix at that hour, the top plants with their distances, the day's output
+  chart and the yearly cost of 1,000 kWh a month.
 
 **Reported vs estimated:** Ontario's hourly output and prices are reported by IESO, and monthly
 generation by province comes from Statistics Canada. Outside Ontario, each fuel's hour-by-hour
 shape is estimated from those monthly totals, and each plant's output is its share of its
-province's capacity for that fuel.
+province's capacity for that fuel. A traced place's mix is its province's mix at that hour; the
+plants feeding it are weighted by their output and their distance along the lines.
 
 ## Docs
 
@@ -47,7 +55,11 @@ python3 pipeline/download.py
 ```
 
 ```bash
-python3 pipeline/build_map.py && python3 pipeline/build_heat.py
+pip install pyarrow && python3 pipeline/fetch_overture.py && python3 pipeline/fetch_fsa.py
+```
+
+```bash
+python3 pipeline/build_map.py && python3 pipeline/build_heat.py && python3 pipeline/build_grid.py
 ```
 
 ```bash
@@ -65,6 +77,7 @@ In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**
 - Generation: Statistics Canada, table 25-10-0015-01 (Open Government Licence – Canada)
 - Ontario hourly output and prices: [IESO](https://reports-public.ieso.ca/public/)
 - Retail prices: Hydro-Québec, *Comparison of Electricity Prices in Major North American Cities*, 2025
+- Power lines and postal areas: [Overture Maps](https://overturemaps.org/) infrastructure and address layers; the lines come from OpenStreetMap (© OpenStreetMap contributors, ODbL)
 - Outlines: Natural Earth (public domain)
 
 The map's look follows Headwatts: a hand-drawn canvas, a warm price ramp and fuel colours,

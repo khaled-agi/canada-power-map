@@ -30,11 +30,16 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Download sources
-        run: python3 pipeline/download.py
+        run: |
+          python3 pipeline/download.py
+          pip install --quiet pyarrow
+          python3 pipeline/fetch_overture.py
+          python3 pipeline/fetch_fsa.py
       - name: Build data
         run: |
           python3 pipeline/build_map.py
           python3 pipeline/build_heat.py
+          python3 pipeline/build_grid.py
       - name: Build site
         working-directory: web
         run: |

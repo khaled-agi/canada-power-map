@@ -59,6 +59,8 @@ export interface Manifest {
   provinces: Province[];
   files: Record<string, string>;
   grids: Record<string, string>;
+  /** The transmission grid file, grid/<stem>. */
+  grid?: string;
   heat: { plants?: string; prices?: string };
   months: string[];
 }

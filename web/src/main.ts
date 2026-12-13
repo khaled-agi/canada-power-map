@@ -1,21 +1,24 @@
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
-import { priceChart, stackedChart } from './chart';
+import { pie, priceChart, stackedChart } from './chart';
 import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type PricesFile, type Province } from './data';
 import { globalField, regionalField, type FieldPoint } from './field';
 import { FUEL_COLOR, FUELS, GRID_ORDER, fuelIcon, priceColor, rgb, type Fuel } from './fuels';
+import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Fsa, type GridFile, type Polyline } from './grid';
 import { project } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
 
 type View = 'power' | 'plants' | 'prices';
 type PriceMode = 'wholesale' | 'retail';
+type Transform = { scale: number; x: number; y: number };
+type Box = [number, number, number, number];
 
 interface Shape {
   province: Province;
   index: number; // 1-based region id for the field grid
   path: Path2D;
-  bounds: [number, number, number, number];
+  bounds: Box;
 }
 
 interface Plant {
@@ -28,9 +31,53 @@ interface Plant {
   p: [number, number]; // projected
 }
 
-const EARTH_KM = 6371;
+/** One plant feeding a traced place, with its route along the lines. */
+interface Source {
+  plant: Plant;
+  km: number;
+  mapped: boolean; // false: no line route, drawn straight
+  owned: boolean; // owned by the place's supplier: drawn solid
+  line: Polyline; // plant → place
+  weight: number; // day-average output, discounted by distance
+  share: number; // of the place's power this hour
+  shown: number; // eased share, for drawing
+}
+
+interface Trace {
+  fsa: Fsa;
+  sources: Source[];
+  /** Sum of weights by fuel over all of the province's plants, kept or not. */
+  fuelWeight: Map<Fuel, number>;
+  startedAt: number;
+}
+
 const CELL = 4; // CSS px per field cell
 const PAPER: [number, number, number] = [239, 235, 225]; // the land colour fields fade into
+const INK: [number, number, number] = [36, 34, 31];
+const FLY_MS = 1400;
+const DRAW_MS = 1000;
+const RIPPLE_MS = 700;
+// Pulses on the landing map's lines (screen px), after the reference site's settings.
+const WIRE = { spacing: 230, speed: 70, trail: 110, width: 1.8, glow: 5, steps: [0.2, 0.5, 1] };
+// Pulses along a traced route: px per second, seconds between pulses, trail length in px.
+const ROUTE = { speed: 160, every: 1.2, trail: 72 };
+
+// Each province's main supplier, and how to recognise the plants it owns.
+const SUPPLIER: Record<string, { name: string; owns?: RegExp }> = {
+  QC: { name: 'Hydro-Québec', owns: /hydro-qu[ée]bec/i },
+  BC: { name: 'BC Hydro', owns: /bc hydro|british columbia hydro/i },
+  MB: { name: 'Manitoba Hydro', owns: /manitoba hydro/i },
+  SK: { name: 'SaskPower', owns: /saskpower|saskatchewan power/i },
+  NB: { name: 'NB Power', owns: /nb power|new brunswick power/i },
+  NL: { name: 'Newfoundland and Labrador Hydro', owns: /newfoundland|nalcor|churchill falls|nl hydro/i },
+  NS: { name: 'Nova Scotia Power', owns: /nova scotia power|emera/i },
+  PE: { name: 'Maritime Electric', owns: /maritime electric/i },
+  ON: { name: 'supplierON', owns: /ontario power generation|\bopg\b|^darlington$|^pickering|sir adam beck|saunders/i },
+  AB: { name: 'supplierAB' },
+  YT: { name: 'Yukon Energy', owns: /yukon energy/i },
+  NT: { name: 'Northwest Territories Power Corporation', owns: /northwest territories power|ntpc/i },
+  NU: { name: 'Qulliq Energy', owns: /qulliq/i },
+};
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('map');
@@ -38,6 +85,7 @@ const ctx = canvas.getContext('2d')!;
 const hit = new OffscreenCanvas(1, 1).getContext('2d')!;
 const panel = $('panel');
 const tip = $('tip');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const params = new URLSearchParams(location.search);
 const now = new Date();
@@ -56,18 +104,28 @@ const state = {
   hovered: null as string | null,
   message: null as string | null,
   playing: 0,
-  transform: { scale: 1, x: 0, y: 0 },
+  transform: { scale: 1, x: 0, y: 0 } as Transform,
   grid: { w: 0, h: 0, regionOf: new Uint8Array(0) },
+  trace: null as Trace | null,
+  focus: null as Source | null,
 };
 
 let manifest: Manifest;
 let plantsFile: PlantsFile;
 let pricesFile: PricesFile;
+let grid: Grid | null = null;
 let shapes: Shape[] = [];
 let plants: Plant[] = [];
 let country = new Path2D();
 const fieldCache = new Map<string, OffscreenCanvas>();
 let hatch: CanvasPattern | null = null;
+/** The whole-country view; fields are computed in this frame. */
+let homeView: Transform = { scale: 1, x: 0, y: 0 };
+let flight: { from: Transform; to: Transform; start: number } | null = null;
+const ripples: { p: [number, number]; start: number }[] = [];
+let wiresAlpha = 1; // the landing map's colours and pulses fade out while a place is traced
+let wirePaths: Map<string, Path2D> | null = null;
+const icons = new Map<Fuel, HTMLImageElement>();
 
 const t = (key: Key, vars?: Record<string, string>) => text(state.lang, key, vars);
 
@@ -80,13 +138,16 @@ function viewFromUrl(): View {
 
 function writeUrl() {
   const p = new URLSearchParams();
-  if (state.view === 'plants') p.set('heat', 'plants');
-  if (state.view === 'prices') p.set('heat', state.priceMode === 'wholesale' ? 'wholesale' : 'retail');
-  if (state.scope === 'provinces') p.set('by', 'provinces');
-  if (state.selected) p.set('in', state.selected.toLowerCase());
+  if (state.trace) p.set('at', state.trace.fsa.code);
+  else {
+    if (state.view === 'plants') p.set('heat', 'plants');
+    if (state.view === 'prices') p.set('heat', state.priceMode === 'wholesale' ? 'wholesale' : 'retail');
+    if (state.scope === 'provinces') p.set('by', 'provinces');
+    if (state.selected) p.set('in', state.selected.toLowerCase());
+    if (state.allSites) p.set('sites', 'all');
+  }
   p.set('day', `${String(state.month + 1).padStart(2, '0')}-${String(state.day).padStart(2, '0')}`);
   p.set('hour', String(state.hour));
-  if (state.allSites) p.set('sites', 'all');
   if (state.lang === 'fr') p.set('lang', 'fr');
   history.replaceState(null, '', `?${p}`);
 }
@@ -121,10 +182,16 @@ function buildPlants() {
   }));
 }
 
-/** Average MW from a plant at the chosen month and hour. */
-function output(pl: Plant): number {
+/** Average MW from a plant at the chosen month and an hour. */
+function output(pl: Plant, hour = state.hour): number {
   const rows = plantsFile.profiles[pl.code]?.[pl.fuel];
-  return rows?.[state.month] ? pl.share * rows[state.month][state.hour] : 0;
+  return rows?.[state.month] ? pl.share * rows[state.month][hour] : 0;
+}
+
+function dayOutput(pl: Plant): number {
+  let sum = 0;
+  for (let h = 0; h < 24; h++) sum += output(pl, h);
+  return sum / 24;
 }
 
 /** Average MW by fuel for a scope (all provinces, or one) and month: [24] per fuel. */
@@ -140,7 +207,108 @@ function scopeSeries(code: string | null): { fuel: Fuel; values: number[] }[] {
   }).filter((s) => s.values.some((v) => v > 0));
 }
 
-// --- Map geometry ------------------------------------------------------------------------
+/** Fuel shares of a province's generation at an hour. */
+function mixAt(code: string, hour = state.hour): Map<Fuel, number> {
+  const series = scopeSeries(code);
+  const total = series.reduce((s, f) => s + f.values[hour], 0) || 1;
+  return new Map(series.map((s) => [s.fuel, s.values[hour] / total]));
+}
+
+/** Fuel icons as images, for labels drawn on the canvas. */
+function iconImage(fuel: Fuel): HTMLImageElement {
+  let img = icons.get(fuel);
+  if (!img) {
+    img = new Image();
+    img.onload = () => request();
+    img.src = `data:image/svg+xml,${encodeURIComponent(fuelIcon(fuel, 32).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+    icons.set(fuel, img);
+  }
+  return img;
+}
+
+// --- Map geometry and camera -------------------------------------------------------------
+
+/** The part of the screen the map can use, around the panel. */
+function margins() {
+  const { innerWidth: w, innerHeight: h } = window;
+  const wide = w >= 980;
+  return {
+    left: wide ? 590 : 12,
+    top: wide ? 96 : 120,
+    bottom: wide ? 48 : h * 0.52 + 20, // the panel docks to the bottom, up to 52vh
+    right: wide ? 40 : 12,
+  };
+}
+
+/** The transform that fits a box into the free part of the screen. */
+function frame([x0, y0, x1, y1]: Box, minKm = 0): Transform {
+  const { innerWidth: w, innerHeight: h } = window;
+  const m = margins();
+  const min = minKm / EARTH_KM;
+  if (x1 - x0 < min) { const c = (x0 + x1) / 2; x0 = c - min / 2; x1 = c + min / 2; }
+  if (y1 - y0 < min) { const c = (y0 + y1) / 2; y0 = c - min / 2; y1 = c + min / 2; }
+  const availW = w - m.left - m.right;
+  const availH = Math.max(120, h - m.top - m.bottom);
+  const scale = Math.min(availW / (x1 - x0), availH / (y1 - y0));
+  return {
+    scale,
+    x: m.left + (availW - (x1 - x0) * scale) / 2 - x0 * scale,
+    y: m.top + (availH - (y1 - y0) * scale) / 2 - y0 * scale,
+  };
+}
+
+function countryBox(): Box {
+  return shapes.reduce<Box>(
+    ([a, b, c, d], { bounds: [e, f, g, k] }) => [Math.min(a, e), Math.min(b, f), Math.max(c, g), Math.max(d, k)],
+    [Infinity, Infinity, -Infinity, -Infinity],
+  );
+}
+
+/** Where the camera should be for the current state. */
+function target(): Transform {
+  if (state.trace) return frame(traceBox(state.trace), 160);
+  if (state.selected && state.view !== 'power') {
+    const s = shapes.find((x) => x.province.code === state.selected);
+    if (s) return frame(s.bounds);
+  }
+  return homeView;
+}
+
+function flyTo(to: Transform) {
+  const from = state.transform;
+  const same = Math.abs(from.scale / to.scale - 1) < 1e-6 && Math.abs(from.x - to.x) < 0.5 && Math.abs(from.y - to.y) < 0.5;
+  if (reducedMotion || same) {
+    state.transform = to;
+    flight = null;
+  } else {
+    flight = { from: { ...from }, to, start: performance.now() };
+  }
+  request();
+}
+
+const easeInOut = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
+const easeOut = (u: number) => 1 - (1 - u) ** 3;
+
+/** Advance the camera: zoom evenly in log space while the centre moves in step with the zoom. */
+function stepFlight(time: number) {
+  if (!flight) return;
+  const u = Math.min(1, (time - flight.start) / FLY_MS);
+  const e = easeInOut(u);
+  const { from, to } = flight;
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  const centre = (tr: Transform) => [(cx - tr.x) / tr.scale, (cy - tr.y) / tr.scale];
+  const [ax, ay] = centre(from), [bx, by] = centre(to);
+  const scale = Math.exp(Math.log(from.scale) + (Math.log(to.scale) - Math.log(from.scale)) * e);
+  // Moving the centre by the change in 1/scale keeps the target steady on screen as it nears.
+  const span = 1 / to.scale - 1 / from.scale;
+  const k = Math.abs(span) > 1e-12 ? Math.min(1, Math.max(0, (1 / scale - 1 / from.scale) / span)) : e;
+  const wx = ax + (bx - ax) * k, wy = ay + (by - ay) * k;
+  state.transform = { scale, x: cx - wx * scale, y: cy - wy * scale };
+  if (u >= 1) {
+    state.transform = to;
+    flight = null;
+  }
+}
 
 function fit() {
   const dpr = devicePixelRatio || 1;
@@ -149,37 +317,23 @@ function fit() {
   canvas.height = Math.round(h * dpr);
   canvas.style.width = `${w}px`;
   canvas.style.height = `${h}px`;
-
-  const wide = w >= 980;
-  const left = wide ? 590 : 12;
-  const top = wide ? 96 : 120;
-  const bottom = wide ? 48 : h * 0.52 + 20; // the panel docks to the bottom, up to 52vh
-  const right = wide ? 40 : 12;
-  const [x0, y0, x1, y1] = shapes.reduce(
-    ([a, b, c, d], { bounds: [e, f, g, k] }) => [Math.min(a, e), Math.min(b, f), Math.max(c, g), Math.max(d, k)],
-    [Infinity, Infinity, -Infinity, -Infinity],
-  );
-  const availW = w - left - right;
-  const availH = Math.max(120, h - top - bottom);
-  const scale = Math.min(availW / (x1 - x0), availH / (y1 - y0));
-  state.transform = {
-    scale,
-    x: left + (availW - (x1 - x0) * scale) / 2 - x0 * scale,
-    y: top + (availH - (y1 - y0) * scale) / 2 - y0 * scale,
-  };
+  homeView = frame(countryBox());
+  flight = null;
+  state.transform = target();
   buildGrid(w, h);
   fieldCache.clear();
-  draw();
+  layerKey = '';
+  request();
 }
 
-/** Which province each field cell lies in (0 = none). */
+/** Which province each field cell lies in (0 = none), in the whole-country frame. */
 function buildGrid(w: number, h: number) {
   const gw = Math.ceil(w / CELL);
   const gh = Math.ceil(h / CELL);
   const off = new OffscreenCanvas(gw, gh);
   const c = off.getContext('2d', { willReadFrequently: true })!;
   const regionOf = new Uint8Array(gw * gh);
-  const { scale, x, y } = state.transform;
+  const { scale, x, y } = homeView;
   for (const s of shapes) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, gw, gh);
@@ -192,15 +346,13 @@ function buildGrid(w: number, h: number) {
   state.grid = { w: gw, h: gh, regionOf };
 }
 
-const toScreen = ([px, py]: [number, number]): [number, number] => [
-  px * state.transform.scale + state.transform.x,
-  py * state.transform.scale + state.transform.y,
-];
+const toScreen = ([px, py]: [number, number], tr = state.transform): [number, number] => [px * tr.scale + tr.x, py * tr.scale + tr.y];
+const toWorld = (sx: number, sy: number): [number, number] => [(sx - state.transform.x) / state.transform.scale, (sy - state.transform.y) / state.transform.scale];
 const toGrid = (p: [number, number]): [number, number] => {
-  const [sx, sy] = toScreen(p);
+  const [sx, sy] = toScreen(p, homeView);
   return [sx / CELL, sy / CELL];
 };
-const sigmaCells = (km: number) => ((km / EARTH_KM) * state.transform.scale) / CELL;
+const sigmaCells = (km: number) => ((km / EARTH_KM) * homeView.scale) / CELL;
 
 // --- Fields ------------------------------------------------------------------------------
 
@@ -252,8 +404,7 @@ function retailField(): OffscreenCanvas {
     const region = regionOf[i];
     if (region && !covered.has(region)) continue;
     if (field.density[i] <= 0) continue;
-    const a = 0.92;
-    paint(img, i, priceColor(field.channels[0][i]), a);
+    paint(img, i, priceColor(field.channels[0][i]), 0.92);
   }
   return toCanvas(img);
 }
@@ -273,7 +424,7 @@ function toCanvas(img: ImageData): OffscreenCanvas {
 }
 
 function currentField(): OffscreenCanvas | null {
-  if (!state.grid.w) return null;
+  if (!state.grid.w || state.trace) return null;
   let key: string;
   let make: () => OffscreenCanvas;
   if (state.view === 'plants') {
@@ -319,37 +470,47 @@ let layerCanvas: OffscreenCanvas | null = null;
 function fieldLayer(): OffscreenCanvas | null {
   const field = currentField();
   if (!field) return null;
-  const key = `${state.view}|${state.priceMode}|${state.month}|${state.hour}|${canvas.width}x${canvas.height}`;
+  const { scale, x, y } = state.transform;
+  const key = `${state.view}|${state.priceMode}|${state.month}|${state.hour}|${canvas.width}x${canvas.height}|${scale}|${x}|${y}`;
   if (key === layerKey && layerCanvas) return layerCanvas;
   const dpr = devicePixelRatio || 1;
-  const { scale, x, y } = state.transform;
-  const c = (layerCanvas = new OffscreenCanvas(canvas.width, canvas.height));
-  const g = c.getContext('2d')!;
+  if (!layerCanvas || layerCanvas.width !== canvas.width || layerCanvas.height !== canvas.height) {
+    layerCanvas = new OffscreenCanvas(canvas.width, canvas.height);
+  }
+  const g = layerCanvas.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
-  const mask = new OffscreenCanvas(canvas.width, canvas.height);
-  const m = mask.getContext('2d')!;
-  m.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
-  m.lineWidth = 2 / scale;
-  m.lineJoin = 'round';
-  m.fill(country);
-  m.stroke(country);
-  g.drawImage(mask, 0, 0);
+  // Mask: the land filled and stroked a little wider, which closes the hairline gaps between
+  // separately simplified provincial outlines.
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
+  g.lineWidth = 2 / scale;
+  g.lineJoin = 'round';
+  g.fill(country);
+  g.stroke(country);
   g.globalCompositeOperation = 'source-in';
-  g.drawImage(field, 0, 0, state.grid.w * CELL * dpr, state.grid.h * CELL * dpr);
+  // The field lives in the whole-country frame: map it into the current one.
+  const k = scale / homeView.scale;
+  g.setTransform(k * dpr, 0, 0, k * dpr, (x - homeView.x * k) * dpr, (y - homeView.y * k) * dpr);
+  g.drawImage(field, 0, 0, state.grid.w * CELL, state.grid.h * CELL);
   layerKey = key;
-  return c;
+  return layerCanvas;
+}
+
+function inWorld(dpr: number) {
+  const { scale, x, y } = state.transform;
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
 }
 
 function draw(time = performance.now()) {
   const dpr = devicePixelRatio || 1;
-  const { scale, x, y } = state.transform;
+  const { scale } = state.transform;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Field, masked to the country. The mask is the land filled and stroked a little wider,
-  // which closes the hairline gaps between separately simplified provincial outlines.
-  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
+  inWorld(dpr);
   ctx.fillStyle = ctx.strokeStyle = 'rgb(239 235 225)';
   ctx.lineWidth = 2 / scale;
   ctx.fill(country);
@@ -358,11 +519,12 @@ function draw(time = performance.now()) {
   if (layer) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layer, 0, 0);
-    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
+    inWorld(dpr);
   }
 
   // Wholesale: Ontario in its price colour, everyone else hatched (no hourly market).
-  if (state.view === 'prices') {
+  if (state.view === 'prices' && !state.trace) {
+    const { x, y } = state.transform;
     for (const s of shapes) {
       const price = state.priceMode === 'wholesale' ? wholesaleAt(s.province.code) : null;
       const hasRetail = pricesFile.retail.some((r) => r[1] === s.province.code);
@@ -383,18 +545,284 @@ function draw(time = performance.now()) {
   }
 
   // Borders.
-  ctx.lineJoin = 'round';
+  ctx.lineJoin = ctx.lineCap = 'round';
   for (const s of shapes) {
-    const active = s.province.code === state.selected || (state.scope === 'provinces' && s.province.code === state.hovered);
+    const active = !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
     ctx.lineWidth = (active ? 1.6 : 0.7) / scale;
     ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.42)';
     ctx.stroke(s.path);
   }
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (state.view === 'plants') drawDots();
-  if (state.view === 'power') drawPulses(time);
+  if (state.view === 'power' || state.trace) {
+    drawWires(time, dpr);
+    drawRipples(time, dpr);
+    if (state.trace) drawTrace(state.trace, time, dpr);
+  } else {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (state.view === 'plants') drawDots();
+  }
 }
+
+/** Paths for the grid's lines, grouped by fuel and voltage band, in world units. */
+function getWirePaths(): Map<string, Path2D> {
+  if (wirePaths) return wirePaths;
+  wirePaths = new Map();
+  for (const e of grid?.edges ?? []) {
+    const key = `${e.fuel ?? '-'}|${band(e.kv)}`;
+    let p = wirePaths.get(key);
+    if (!p) wirePaths.set(key, (p = new Path2D()));
+    p.moveTo(e.xy[0], e.xy[1]);
+    for (let k = 2; k < e.xy.length; k += 2) p.lineTo(e.xy[k], e.xy[k + 1]);
+  }
+  return wirePaths;
+}
+
+const band = (kv: number) => (kv >= 450 ? 3 : kv >= 200 ? 2 : kv >= 100 ? 1 : 0);
+const BAND_WIDTH = [0.55, 0.8, 1.1, 1.5];
+const fuelRgb = (fuel: Fuel | null): readonly number[] => (fuel ? FUEL_COLOR[fuel] : [150, 144, 134]);
+const blend = (a: readonly number[], b: readonly number[], u: number) => a.map((v, i) => v + (b[i] - v) * u);
+
+/** The grid: faint lines, coloured by fuel on the landing map, with pulses running along them. */
+function drawWires(time: number, dpr: number) {
+  if (!grid) return;
+  const { scale } = state.transform;
+  const goal = state.trace ? 0 : 1;
+  wiresAlpha += (goal - wiresAlpha) * 0.08;
+  if (Math.abs(wiresAlpha - goal) < 0.01) wiresAlpha = goal;
+  inWorld(dpr);
+  ctx.setLineDash([]);
+  const zoom = Math.min(2.2, Math.max(1, Math.sqrt(scale / homeView.scale)));
+  for (const [key, path] of getWirePaths()) {
+    const [fuel, b] = key.split('|');
+    // Landing: tinted by fuel. Traced: neutral grid lines behind the routes.
+    const col = blend([120, 114, 104], fuelRgb(fuel === '-' ? null : (fuel as Fuel)), wiresAlpha);
+    ctx.strokeStyle = rgb(col, 0.22 + 0.16 * wiresAlpha);
+    ctx.lineWidth = (BAND_WIDTH[Number(b)] * zoom) / scale;
+    ctx.stroke(path);
+  }
+  if (wiresAlpha < 0.02 || reducedMotion) return;
+
+  // Pulses, set in screen pixels and converted to world units.
+  const spacing = WIRE.spacing / scale;
+  const trail = WIRE.trail / scale;
+  const travel = ((time / 1000) * WIRE.speed) / scale;
+  const [vx0, vy0] = toWorld(-20, -20);
+  const [vx1, vy1] = toWorld(innerWidth + 20, innerHeight + 20);
+  const steps = WIRE.steps.length;
+  const paths = new Map<string, Path2D>();
+  // Like the reference site, the lower voltages only pulse once you zoom in.
+  const minBand = scale / homeView.scale < 2.5 ? 1 : 0;
+  for (const e of grid.edges) {
+    if (band(e.kv) < minBand && e.kv !== 0) continue;
+    if (e.box[0] > vx1 || e.box[2] < vx0 || e.box[1] > vy1 || e.box[3] < vy0) continue;
+    const length = e.along[e.along.length - 1];
+    if (length * scale < 6) continue;
+    for (let n = (e.phase * spacing + travel) % spacing; n < length + trail; n += spacing) {
+      for (let j = 0; j < steps; j++) {
+        const s0 = Math.max(0, n - trail + (j * trail) / steps);
+        const s1 = Math.min(length, n - trail + ((j + 1) * trail) / steps);
+        if (s1 - s0 <= 0.5 / scale) continue;
+        const key = `${e.fuel ?? '-'}|${j}`;
+        let p = paths.get(key);
+        if (!p) paths.set(key, (p = new Path2D()));
+        addStretch(p, e, s0, s1);
+      }
+    }
+  }
+  for (const [key, path] of paths) {
+    const [fuel, j] = key.split('|');
+    const col = fuelRgb(fuel === '-' ? null : (fuel as Fuel));
+    const a = WIRE.steps[Number(j)] * wiresAlpha;
+    if (Number(j) === steps - 1) {
+      ctx.strokeStyle = rgb(col, 0.14 * a);
+      ctx.lineWidth = WIRE.glow / scale;
+      ctx.stroke(path);
+    }
+    ctx.strokeStyle = rgb(col, 0.95 * a);
+    ctx.lineWidth = WIRE.width / scale;
+    ctx.stroke(path);
+  }
+}
+
+function drawRipples(time: number, dpr: number) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const u = (time - ripples[i].start) / RIPPLE_MS;
+    if (u >= 1) { ripples.splice(i, 1); continue; }
+    if (u < 0) continue;
+    const [sx, sy] = toScreen(ripples[i].p);
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4 + 22 * easeOut(u), 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = rgb(INK, 0.6 * (1 - u));
+    ctx.stroke();
+  }
+}
+
+const routeWidth = (share: number) => 1.3 + 7 * Math.sqrt(share);
+const dotRadius = (share: number) => 3 + 5 * Math.sqrt(share);
+
+function drawTrace(trace: Trace, time: number, dpr: number) {
+  const { scale } = state.transform;
+  const u = Math.min(1, Math.max(0, (time - trace.startedAt) / DRAW_MS));
+  const drawn = easeInOut(u);
+  for (const s of trace.sources) s.shown += (s.share - s.shown) * 0.15;
+  const order = [...trace.sources].sort((a, b) => a.shown - b.shown);
+  inWorld(dpr);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const s of order) {
+    if (drawn <= 0) break;
+    const col = FUEL_COLOR[s.plant.fuel];
+    const focused = !state.focus || state.focus === s;
+    const alpha = (s.share > 0.002 ? 0.84 : 0.2) * (focused ? 1 : 0.3);
+    const length = s.line.along[s.line.along.length - 1];
+    const width = routeWidth(s.shown);
+    ctx.setLineDash(s.owned && s.mapped ? [] : [5 / scale, 4 / scale]);
+    ctx.strokeStyle = rgb(col, alpha);
+    ctx.lineWidth = width / scale;
+    ctx.beginPath();
+    const [, head] = addStretch(ctx, s.line, 0, drawn * length);
+    ctx.stroke();
+    if (drawn < 1) {
+      // A bright head while the route draws in.
+      ctx.setLineDash([]);
+      const s0 = Math.max(0, drawn * length - (ROUTE.trail * 0.6) / scale);
+      const tail = pointAt(s.line, s0);
+      const g = ctx.createLinearGradient(tail[0], tail[1], head[0], head[1]);
+      g.addColorStop(0, rgb(col, 0));
+      g.addColorStop(1, rgb(col, Math.min(1, alpha * 1.2)));
+      ctx.strokeStyle = g;
+      ctx.lineWidth = (width + 1.6) / scale;
+      ctx.beginPath();
+      addStretch(ctx, s.line, s0, drawn * length);
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+
+  // Pulses from each plant toward the place, once the routes are drawn.
+  if (drawn >= 1 && !reducedMotion) {
+    const seconds = (time - trace.startedAt - DRAW_MS) / 1000;
+    const speed = ROUTE.speed / scale;
+    const trail = ROUTE.trail / scale;
+    for (const s of order) {
+      if (s.share <= 0.002 || (state.focus && state.focus !== s)) continue;
+      const col = FUEL_COLOR[s.plant.fuel];
+      const length = s.line.along[s.line.along.length - 1];
+      ctx.lineWidth = (routeWidth(s.shown) + 1.6) / scale;
+      const first = Math.max(0, Math.ceil((seconds * speed - length - trail) / (ROUTE.every * speed)));
+      for (let k = first; k <= Math.floor(seconds / ROUTE.every); k++) {
+        const head = (seconds - k * ROUTE.every) * speed;
+        const s0 = Math.max(0, head - trail), s1 = Math.min(head, length);
+        if (s1 - s0 < 0.5 / scale) continue;
+        const a = pointAt(s.line, s0), b = pointAt(s.line, s1);
+        const fade = (d: number) => Math.max(0, Math.min(1, (d - head + trail) / trail));
+        const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
+        g.addColorStop(0, rgb(col, fade(s0)));
+        g.addColorStop(1, rgb(blend(col, [255, 255, 255], 0.35), fade(s1)));
+        ctx.strokeStyle = g;
+        ctx.beginPath();
+        addStretch(ctx, s.line, s0, s1);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Plants, the place, and labels, in screen space.
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const shown = Math.min(1, u / 0.15);
+  for (const s of order) {
+    const [sx, sy] = toScreen(s.plant.p);
+    const focused = !state.focus || state.focus === s;
+    ctx.globalAlpha = shown * (focused ? 1 : 0.4);
+    ctx.beginPath();
+    ctx.arc(sx, sy, dotRadius(s.shown), 0, Math.PI * 2);
+    ctx.fillStyle = rgb(FUEL_COLOR[s.plant.fuel]);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const [hx, hy] = toScreen(trace.fsa.p);
+  ctx.beginPath();
+  ctx.arc(hx, hy, 11, 0, Math.PI * 2);
+  ctx.fillStyle = rgb(INK, 0.1);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = rgb(INK);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#fff';
+  ctx.stroke();
+  drawLabels(trace, shown);
+}
+
+/** Plant names beside their dots, skipping any that would overlap. */
+function drawLabels(trace: Trace, alpha: number) {
+  if (alpha <= 0) return;
+  const [hx, hy] = toScreen(trace.fsa.p);
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  const taken: Box[] = [];
+  const m = margins();
+  const left = innerWidth >= 980 ? m.left - 50 : 4;
+  const free = (b: Box) =>
+    b[0] > left && b[2] < innerWidth - 4 && b[1] > 70 && b[3] < innerHeight - 4 &&
+    !taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  ctx.globalAlpha = alpha;
+  ctx.font = '500 15px Newsreader, Georgia, serif';
+  const place = trace.fsa.code;
+  taken.push([hx - 12, hy - 12, hx + 12, hy + 12]);
+  const placeBox: Box = [hx + 12, hy - 10, hx + 12 + ctx.measureText(place).width, hy + 10];
+  halo(place, placeBox[0], hy, INK);
+  taken.push(placeBox);
+  for (const s of trace.sources) {
+    const [sx, sy] = toScreen(s.plant.p);
+    const r = dotRadius(s.shown);
+    taken.push([sx - r, sy - r, sx + r, sy + r]);
+  }
+  ctx.font = '400 13px Newsreader, Georgia, serif';
+  for (const s of [...trace.sources].sort((a, b) => b.share - a.share)) {
+    if (state.focus && state.focus !== s) continue;
+    const [sx, sy] = toScreen(s.plant.p);
+    const r = dotRadius(s.shown) + 4;
+    const name = shorten(s.plant.name);
+    const w = 17 + ctx.measureText(name).width;
+    const h = 16;
+    const box = ([
+      [sx + r, sy - h / 2, sx + r + w, sy + h / 2],
+      [sx - r - w, sy - h / 2, sx - r, sy + h / 2],
+      [sx - w / 2, sy - r - h, sx + w / 2, sy - r],
+      [sx - w / 2, sy + r, sx + w / 2, sy + r + h],
+    ] as Box[]).find(free);
+    if (!box) continue;
+    taken.push(box);
+    ctx.globalAlpha = alpha * (s.share > 0.002 ? 1 : 0.55);
+    const img = iconImage(s.plant.fuel);
+    const cy = (box[1] + box[3]) / 2;
+    if (img.complete && img.naturalWidth) {
+      ctx.fillStyle = 'rgba(244, 241, 233, 0.9)';
+      ctx.beginPath();
+      ctx.arc(box[0] + 6.5, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, box[0], cy - 6.5, 13, 13);
+    }
+    halo(name, box[0] + 17, cy, INK);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function halo(label: string, x: number, y: number, col: readonly number[]) {
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(244, 241, 233, 0.94)';
+  ctx.strokeText(label, x, y);
+  ctx.fillStyle = rgb(col, 0.92);
+  ctx.fillText(label, x, y);
+}
+
+const shorten = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
 function visiblePlants(): Plant[] {
   return plants.filter((p) => state.allSites || p.mw >= 100);
@@ -414,44 +842,134 @@ function drawDots() {
   }
 }
 
-/** Power view: plants of 100 MW or more, sized by this hour's output, with soft pulses. */
-function drawPulses(time: number) {
-  const list = plants.filter((p) => p.mw >= 100).map((p) => ({ p, mw: output(p) })).filter((d) => d.mw > 0);
-  list.sort((a, b) => a.mw - b.mw);
-  for (const [i, { p, mw }] of list.entries()) {
-    const [sx, sy] = toScreen(p.p);
-    const r = 1.6 + Math.sqrt(mw) / 6.5;
-    const col = FUEL_COLOR[p.fuel];
-    const phase = ((time / 2600 + (i * 0.618) % 1) % 1);
-    ctx.beginPath();
-    ctx.arc(sx, sy, r + phase * r * 2.4, 0, Math.PI * 2);
-    ctx.strokeStyle = rgb(col, 0.5 * (1 - phase));
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(sx, sy, r, 0, Math.PI * 2);
-    ctx.fillStyle = rgb(col, 0.9);
-    ctx.fill();
+// --- Animation loop ----------------------------------------------------------------------
+
+let raf = 0;
+function request() {
+  if (!raf) raf = requestAnimationFrame(frameLoop);
+}
+
+function frameLoop(time: number) {
+  raf = 0;
+  stepFlight(time);
+  draw(time);
+  const moving =
+    flight !== null ||
+    ripples.length > 0 ||
+    (!reducedMotion && (state.view === 'power' || state.trace !== null)) ||
+    (state.trace?.sources.some((s) => Math.abs(s.shown - s.share) > 0.001) ?? false) ||
+    (wiresAlpha > 0 && wiresAlpha < 1);
+  if (moving) request();
+}
+
+// --- Tracing a place ---------------------------------------------------------------------
+
+/** The plants feeding a place, with routes along the grid where one reaches it. */
+function computeTrace(fsa: Fsa): Trace {
+  const code = fsa.province;
+  let km: Float64Array | null = null, via: Int32Array | null = null, homeLink = Infinity;
+  if (grid && grid.nodes.length) {
+    const node = grid.nearestNode(fsa.p);
+    homeLink = Math.hypot(grid.nodes[2 * node] - fsa.p[0], grid.nodes[2 * node + 1] - fsa.p[1]) * EARTH_KM;
+    if (homeLink < 80) ({ km, via } = grid.paths(node, 3000));
+  }
+  const owns = SUPPLIER[code]?.owns;
+  const all: Source[] = [];
+  plants.forEach((plant, i) => {
+    if (plant.code !== code) return;
+    const link = grid?.links[i];
+    let line: Polyline, dist: number, mapped = false;
+    if (grid && km && via && link && Number.isFinite(km[link[0]])) {
+      line = polyline([plant.p[0], plant.p[1], ...grid.route(link[0], via), fsa.p[0], fsa.p[1]]);
+      dist = km[link[0]] + link[1] + homeLink;
+      mapped = true;
+    } else {
+      line = polyline([plant.p[0], plant.p[1], fsa.p[0], fsa.p[1]]);
+      dist = Math.hypot(plant.p[0] - fsa.p[0], plant.p[1] - fsa.p[1]) * EARTH_KM * 1.25;
+    }
+    all.push({
+      plant, km: dist, mapped, line,
+      owned: !!owns && (owns.test(plant.owner) || owns.test(plant.name)),
+      weight: dayOutput(plant) / (1 + (dist / 300) ** 2),
+      share: 0, shown: 0,
+    });
+  });
+  const fuelWeight = new Map<Fuel, number>();
+  for (const s of all) fuelWeight.set(s.plant.fuel, (fuelWeight.get(s.plant.fuel) ?? 0) + s.weight);
+  // Keep the plants that matter most over the day.
+  const dayMix = new Map<Fuel, number>();
+  for (let h = 0; h < 24; h++) for (const [f, v] of mixAt(code, h)) dayMix.set(f, (dayMix.get(f) ?? 0) + v / 24);
+  const dayShare = (s: Source) => ((dayMix.get(s.plant.fuel) ?? 0) * s.weight) / (fuelWeight.get(s.plant.fuel) || 1);
+  all.sort((a, b) => dayShare(b) - dayShare(a));
+  const kept: Source[] = [];
+  let covered = 0;
+  for (const s of all) {
+    const v = dayShare(s);
+    if (v < 0.01 || kept.length >= 12 || (covered > 0.9 && kept.length >= 4)) break;
+    kept.push(s);
+    covered += v;
+  }
+  const trace: Trace = { fsa, sources: kept, fuelWeight, startedAt: 0 };
+  updateShares(trace);
+  for (const s of kept) s.shown = s.share;
+  return trace;
+}
+
+/** Each source's share of the place's power this hour: its fuel's share of the province's
+ *  generation, split among that fuel's plants by output and distance. */
+function updateShares(trace: Trace) {
+  const mix = mixAt(trace.fsa.province);
+  for (const s of trace.sources) {
+    const day = dayOutput(s.plant);
+    const hourFactor = day > 0 ? output(s.plant) / day : 0;
+    s.share = ((mix.get(s.plant.fuel) ?? 0) * s.weight * hourFactor) / (trace.fuelWeight.get(s.plant.fuel) || 1);
   }
 }
 
-let raf = 0;
-function animate() {
-  cancelAnimationFrame(raf);
-  if (state.view !== 'power' || matchMedia('(prefers-reduced-motion: reduce)').matches) return draw();
-  const loop = (time: number) => {
-    draw(time);
-    raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
+function traceBox(trace: Trace): Box {
+  let [x0, y0, x1, y1] = [trace.fsa.p[0], trace.fsa.p[1], trace.fsa.p[0], trace.fsa.p[1]];
+  // Frame the place and the plants giving most of its power, not every far-off source.
+  for (const s of [...trace.sources].sort((a, b) => b.share - a.share).slice(0, 6)) {
+    const { box } = measure(s.line.xy);
+    x0 = Math.min(x0, box[0]); y0 = Math.min(y0, box[1]); x1 = Math.max(x1, box[2]); y1 = Math.max(y1, box[3]);
+  }
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.08;
+  return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+}
+
+function startTrace(fsa: Fsa, from?: [number, number]) {
+  stopPlaying();
+  state.focus = null;
+  state.trace = computeTrace(fsa);
+  state.message = null;
+  ripples.push({ p: from ?? fsa.p, start: performance.now() });
+  flyTo(target());
+  state.trace.startedAt = performance.now() + (flight ? 0.55 * FLY_MS : 0);
+  $<HTMLInputElement>('place').value = fsa.code;
+  $('status').textContent = t('tracing', { fsa: fsa.code, city: fsa.city });
+  writeUrl();
+  render();
+}
+
+function clearTrace() {
+  state.trace = null;
+  state.focus = null;
+  $<HTMLInputElement>('place').value = '';
+  layerKey = '';
+  flyTo(target());
+  writeUrl();
+  render();
+}
+
+function stopPlaying() {
+  if (state.playing) clearInterval(state.playing);
+  state.playing = 0;
 }
 
 // --- Hit testing -------------------------------------------------------------------------
 
 function shapeAt(cx: number, cy: number): Shape | null {
-  const { scale, x, y } = state.transform;
-  const px = (cx - x) / scale;
-  const py = (cy - y) / scale;
+  const [px, py] = toWorld(cx, cy);
   for (const s of shapes) {
     const [x0, y0, x1, y1] = s.bounds;
     if (px < x0 || px > x1 || py < y0 || py > y1) continue;
@@ -461,14 +979,32 @@ function shapeAt(cx: number, cy: number): Shape | null {
 }
 
 function plantAt(cx: number, cy: number): Plant | null {
-  if (state.view === 'prices') return null;
-  const list = state.view === 'plants' ? visiblePlants() : plants.filter((p) => p.mw >= 100);
+  if (state.view !== 'plants' || state.trace) return null;
   let best: Plant | null = null;
   let bestD = 64;
-  for (const pl of list) {
+  for (const pl of visiblePlants()) {
     const [sx, sy] = toScreen(pl.p);
     const d = (sx - cx) ** 2 + (sy - cy) ** 2;
     if (d < bestD) { best = pl; bestD = d; }
+  }
+  return best;
+}
+
+/** The traced source under the cursor: its dot, or near its route. */
+function sourceAt(cx: number, cy: number): Source | null {
+  const trace = state.trace;
+  if (!trace) return null;
+  let best: Source | null = null, bestD = Infinity;
+  for (const s of trace.sources) {
+    const [sx, sy] = toScreen(s.plant.p);
+    const d = Math.hypot(sx - cx, sy - cy) - dotRadius(s.shown) - 4;
+    if (d < 0 && d < bestD) { best = s; bestD = d; }
+  }
+  if (best) return best;
+  const [wx, wy] = toWorld(cx, cy);
+  for (const s of trace.sources) {
+    const d = distanceTo(s.line.xy, wx, wy) * state.transform.scale - routeWidth(s.shown) / 2;
+    if (d < 5 && d < bestD) { best = s; bestD = d; }
   }
   return best;
 }
@@ -484,14 +1020,39 @@ function retailFor(code: string | null): number | null {
   return rows.length ? rows.reduce((s, r) => s + r[4], 0) / rows.length : null;
 }
 
+/** The nearest city with a published home price, in the same province. */
+function retailNear(fsa: Fsa): { city: string; cents: number } | null {
+  let best: { city: string; cents: number } | null = null, bestD = Infinity;
+  for (const [city, code, lon, lat, cents] of pricesFile.retail) {
+    if (code !== fsa.province) continue;
+    const [x, y] = project(lon, lat);
+    const d = Math.hypot(x - fsa.p[0], y - fsa.p[1]);
+    if (d < bestD) { bestD = d; best = { city, cents }; }
+  }
+  return best;
+}
+
+function ontarioPrices(code: string | null): number[] | null {
+  const row = code === 'ON' ? pricesFile.wholesale.ON?.[state.month] : null;
+  return row && row.every((v) => v !== null) ? (row as number[]) : null;
+}
+
 // --- Panel -------------------------------------------------------------------------------
 
 const provinceName = (code: string) => {
   const p = shapes.find((s) => s.province.code === code)?.province;
   return p ? (state.lang === 'fr' ? p.nameFr : p.name) : code;
 };
+const locale = () => (state.lang === 'fr' ? 'fr-CA' : 'en-CA');
 const fmtGW = (mw: number) => (mw >= 1000 ? `${(mw / 1000).toFixed(mw >= 10000 ? 0 : 1)} GW` : `${Math.round(mw)} MW`);
 const pct = (v: number) => (v > 0 && v < 0.01 ? '<1%' : `${Math.round(v * 100)}%`);
+const fmtKm = (km: number) => `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString(locale())} km`;
+const money = (v: number) => v.toLocaleString(locale(), { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
+const supplierName = (code: string) => {
+  const name = SUPPLIER[code]?.name;
+  if (!name) return '—';
+  return name === 'supplierON' || name === 'supplierAB' ? t(name) : name;
+};
 
 function dateControl() {
   const iso = `2026-${String(state.month + 1).padStart(2, '0')}-${String(state.day).padStart(2, '0')}`;
@@ -531,17 +1092,16 @@ function renderPlants() {
   const sub = code
     ? t('ofProvince', { province: provinceName(code), gw: `<strong>${fmtGW(total)}</strong>`, hour: hourLabel(state.lang, state.hour), date: dateControl() })
     : t('ofCountry', { gw: `<strong>${fmtGW(total)}</strong>`, hour: hourLabel(state.lang, state.hour), date: dateControl() });
-  const grid = shares
+  const fuels = shares
     .filter((s) => series.some((x) => x.fuel === s.fuel) || !code)
     .map(({ fuel, v }) => `<div class="fuel"><span class="fuel-name">${fuelIcon(fuel)}${t(fuel)}</span><span class="fuel-pct">${pct(v)}</span>
       <span class="fuel-bar"><i style="width:${Math.max(v * 100, v > 0 ? 1.5 : 0)}%;background:${rgb(FUEL_COLOR[fuel])}"></i></span></div>`)
     .join('');
-  const onRow = code === 'ON' ? pricesFile.wholesale.ON?.[state.month] : null;
-  const price = onRow && onRow.every((v) => v !== null) ? onRow : null;
+  const price = ontarioPrices(code);
   return `<h1 class="headline">${pct(top.v)} ${t(top.fuel).toLowerCase()}</h1>
     <p class="subline">${sub}</p>
     ${scopeToggle()}
-    <div class="fuels">${grid}</div>
+    <div class="fuels">${fuels}</div>
     <div class="row-links"><button type="button" class="pill" id="sites" aria-pressed="${state.allSites}">${t('allSites')}</button></div>
     <p class="note small">${t('mapColors')} ${code && code !== 'ON' ? t('estimated') : ''}</p>
     ${price ? `<p class="chart-key"><span class="chart-line"></span>${t('wholesale')} ${t('perMwh')}</p>` : ''}
@@ -554,9 +1114,7 @@ function renderPrices() {
     <button type="button" data-mode="retail" aria-pressed="${state.priceMode === 'retail'}">${t('retail')} <abbr>${t('avg')}</abbr></button>
   </div>`;
   if (state.priceMode === 'wholesale') {
-    const row = pricesFile.wholesale.ON?.[state.month];
-    const complete = row && row.every((v) => v !== null);
-    const price = complete ? (row as number[]) : null;
+    const price = ontarioPrices('ON');
     const avg = price ? price.reduce((a, b) => a + b, 0) / 24 : null;
     return `${tabs}
       <h1 class="headline">${price ? `$${Math.round(price[state.hour])}` : '—'}</h1>
@@ -584,22 +1142,61 @@ function renderPrices() {
 }
 
 function renderPower() {
+  const key = GRID_ORDER.filter((f) => f !== 'other' && f !== 'biomass')
+    .map((f) => `<span><i style="background:${rgb(FUEL_COLOR[f])}"></i>${t(f)}</span>`)
+    .join('');
   return `<h1 class="headline">${t('homeHeadline')}</h1>
     <p class="subline">${t('homeSubline')}</p>
     <p class="note">${state.message ?? t('homeNote')}</p>
+    <div class="mix-key">${key}</div>
     <p class="note small">${t('homeLines')}</p>`;
+}
+
+function renderPlace(trace: Trace) {
+  const { fsa } = trace;
+  const code = fsa.province;
+  const ranked = [...mixAt(code).entries()].sort((a, b) => b[1] - a[1]);
+  const [topFuel, topShare] = ranked[0] ?? (['other', 0] as [Fuel, number]);
+  const top = [...trace.sources].sort((a, b) => b.share - a.share).slice(0, 3);
+  const list = top
+    .map((s) => `<li data-source="${trace.sources.indexOf(s)}"><span class="src-name">${fuelIcon(s.plant.fuel, 15)}<span>${s.plant.name}</span></span>
+      <span class="src-km">${fmtKm(s.km)}</span><span class="src-pct">${pct(s.share)}</span></li>`)
+    .join('');
+  const retail = retailNear(fsa);
+  const cost = retail
+    ? `<div class="cost"><span class="cost-big">${money(retail.cents * 120)}</span><span class="cost-unit">${t('perYear')}</span></div>
+       <p class="note small">${t('costNote', { cents: retail.cents.toFixed(1), city: retail.city })}</p>`
+    : `<p class="note small">${t('noCost')}</p>`;
+  const price = ontarioPrices(code);
+  const anyMapped = trace.sources.some((s) => s.mapped);
+  return `<button type="button" class="back" id="back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>${t('canada')}</button>
+    <p class="eyebrow"><strong>${fsa.code}</strong> · ${fsa.city ? `${fsa.city}, ` : ''}${code}</p>
+    <h1 class="headline">${pct(topShare)} ${t(topFuel).toLowerCase()}</h1>
+    <p class="subline">${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
+    <p class="supplier"><span>${t('supplier')}</span><strong>${supplierName(code)}</strong></p>
+    <div class="place-mix">
+      ${pie(ranked.map(([fuel, value]) => ({ fuel, value })), fuelIcon(topFuel, 16))}
+      <div class="place-top"><p class="mini-title">${t('topSources')}</p>${trace.sources.length ? `<ol class="sources-list">${list}</ol>` : `<p class="note small">${t('noPlants')}</p>`}</div>
+    </div>
+    <div class="mix-key">${ranked.filter(([, v]) => v >= 0.005).map(([f, v]) => `<span><i style="background:${rgb(FUEL_COLOR[f])}"></i>${t(f)} ${pct(v)}</span>`).join('')}</div>
+    <p class="chart-key">${price ? `<span class="chart-line"></span>${t('wholesale')} ${t('perMwh')}` : `<span>${t('provinceDay', { province: provinceName(code) })}</span>`}</p>
+    <div class="chart-row">${playButton()}<div class="chart-box" id="chart">${stackedChart(scopeSeries(code), state.hour, price)}</div></div>
+    <p class="mini-title">${t('homeCost')}</p>
+    ${cost}
+    <p class="route-key"><span class="solid"></span>${t('owned')}<span class="dashed"></span>${t('estimatedSource')}</p>
+    <p class="note small">${anyMapped ? t('routeNote') : t('noLines')} ${code !== 'ON' ? t('estimated') : ''}</p>`;
 }
 
 function render() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => (el.textContent = t(el.dataset.text as Key)));
   $('lang').textContent = t('switchLang');
-  document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
-  panel.className = `panel view-${state.view}`;
+  document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(!state.trace && b.dataset.view === state.view)));
+  panel.className = `panel view-${state.trace ? 'place' : state.view}`;
   panel.innerHTML =
-    (state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : renderPower()) +
+    (state.trace ? renderPlace(state.trace) : state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : renderPower()) +
     `<details class="sources"><summary>${t('sources')}</summary><p>${t('sourcesText')}</p></details>`;
-  animate();
+  request();
 }
 
 // --- Interaction -------------------------------------------------------------------------
@@ -608,82 +1205,112 @@ function setHour(h: number) {
   const hour = ((h % 24) + 24) % 24;
   if (hour === state.hour) return;
   state.hour = hour;
+  if (state.trace) updateShares(state.trace);
   writeUrl();
   render();
 }
 
 function togglePlay() {
-  if (state.playing) {
-    clearInterval(state.playing);
-    state.playing = 0;
-  } else {
-    state.playing = window.setInterval(() => setHour(state.hour + 1), 700);
-  }
+  if (state.playing) stopPlaying();
+  else state.playing = window.setInterval(() => setHour(state.hour + 1), 700);
   render();
 }
 
-function showTip(pl: Plant | null, cx: number, cy: number) {
-  if (!pl) {
+function placeTip(html: string | null, cx: number, cy: number) {
+  if (!html) {
     tip.hidden = true;
     return;
   }
-  const mw = output(pl);
-  tip.innerHTML = `<strong>${pl.name}</strong><span>${fuelIcon(pl.fuel, 13)} ${t(pl.fuel)} · ${pl.mw.toLocaleString()} MW</span>
-    <span>${provinceName(pl.code)}${pl.owner ? ` · ${pl.owner}` : ''}</span>
-    <span class="tip-now">~${Math.round(mw).toLocaleString()} MW ${hourLabel(state.lang, state.hour)}</span>`;
+  tip.innerHTML = html;
   tip.hidden = false;
   const x = Math.min(cx + 14, innerWidth - tip.offsetWidth - 8);
   const y = Math.min(cy + 14, innerHeight - tip.offsetHeight - 8);
   tip.style.transform = `translate(${x}px, ${y}px)`;
 }
 
-function provinceForFsa(fsa: string): string | null {
-  if (fsa[0] === 'X') return ['X0A', 'X0B', 'X0C'].includes(fsa) ? 'NU' : 'NT';
-  const byLetter: Record<string, string> = {
-    A: 'NL', B: 'NS', C: 'PE', E: 'NB', G: 'QC', H: 'QC', J: 'QC', K: 'ON', L: 'ON', M: 'ON',
-    N: 'ON', P: 'ON', R: 'MB', S: 'SK', T: 'AB', V: 'BC', Y: 'YT',
-  };
-  return byLetter[fsa[0]] ?? null;
+function plantTip(pl: Plant): string {
+  return `<strong>${pl.name}</strong><span>${fuelIcon(pl.fuel, 13)} ${t(pl.fuel)} · ${pl.mw.toLocaleString()} MW</span>
+    <span>${provinceName(pl.code)}${pl.owner ? ` · ${pl.owner}` : ''}</span>
+    <span class="tip-now">~${Math.round(output(pl)).toLocaleString()} MW ${hourLabel(state.lang, state.hour)}</span>`;
+}
+
+function sourceTip(s: Source): string {
+  const basis = s.owned && s.mapped ? t('owned') : t('estimatedSource');
+  return `<strong>${s.plant.name}</strong><span>${fuelIcon(s.plant.fuel, 13)} ${t(s.plant.fuel)} · ${basis} · ${fmtKm(s.km)}</span>
+    <span>${s.plant.mw.toLocaleString()} MW${s.plant.owner ? ` · ${s.plant.owner}` : ''}</span>
+    <span class="tip-now">${t('shareNow', { pct: pct(s.share), hour: hourLabel(state.lang, state.hour) })}</span>
+    ${s.mapped ? '' : `<span>${t('notMapped')}</span>`}`;
+}
+
+function fsaFromInput(raw: string): Fsa | null {
+  const code = raw.toUpperCase().replace(/\s+/g, '').slice(0, 3);
+  return grid?.fsas.find((f) => f.code === code) ?? null;
 }
 
 function search(raw: string) {
-  const fsa = raw.toUpperCase().replace(/\s+/g, '').slice(0, 3);
-  const code = /^[ABCEGHJ-NPRSTVXY]\d[A-Z]$/.test(fsa) ? provinceForFsa(fsa) : null;
-  if (!code) {
-    state.message = t('fsaUnknown');
-  } else {
-    state.selected = code;
-    state.scope = 'provinces';
-    if (state.view === 'power') state.view = 'plants';
-    state.message = t('fsaFound', { fsa, province: provinceName(code) });
-  }
+  const code = raw.toUpperCase().replace(/\s+/g, '').slice(0, 3);
+  const fsa = fsaFromInput(code);
+  if (fsa) return startTrace(fsa);
+  state.trace = null;
+  state.view = 'power';
+  state.message = /^[ABCEGHJ-NPRSTVXY]\d[A-Z]$/.test(code) ? t('fsaNotFound', { fsa: code }) : t('fsaUnknown');
   $('status').textContent = state.message;
+  flyTo(target());
   writeUrl();
   render();
 }
 
 function wire() {
   canvas.addEventListener('pointermove', (e) => {
-    const pl = plantAt(e.clientX, e.clientY);
-    showTip(pl, e.clientX, e.clientY);
-    const code = shapeAt(e.clientX, e.clientY)?.province.code ?? null;
-    canvas.style.cursor = pl || (code && state.view !== 'power') ? 'pointer' : '';
+    const { clientX: cx, clientY: cy } = e;
+    if (state.trace) {
+      const s = sourceAt(cx, cy);
+      if (s !== state.focus) {
+        state.focus = s;
+        request();
+      }
+      placeTip(s ? sourceTip(s) : null, cx, cy);
+      canvas.style.cursor = s || shapeAt(cx, cy) ? 'pointer' : '';
+      return;
+    }
+    const shape = shapeAt(cx, cy);
+    const code = shape?.province.code ?? null;
+    if (state.view === 'power') {
+      const fsa = shape && grid ? grid.nearestFsa(toWorld(cx, cy), code) : null;
+      placeTip(fsa ? `<span>${t('traceHint', { fsa: `<strong>${fsa.code}</strong>`, city: fsa.city || provinceName(fsa.province) })}</span>` : null, cx, cy);
+      canvas.style.cursor = fsa ? 'pointer' : '';
+      return;
+    }
+    const pl = plantAt(cx, cy);
+    placeTip(pl ? plantTip(pl) : null, cx, cy);
+    canvas.style.cursor = pl || code ? 'pointer' : '';
     if (code !== state.hovered) {
       state.hovered = code;
-      if (state.view !== 'power') draw();
+      request();
     }
   });
   canvas.addEventListener('pointerleave', () => {
     state.hovered = null;
-    showTip(null, 0, 0);
-    draw();
+    state.focus = null;
+    placeTip(null, 0, 0);
+    request();
   });
   canvas.addEventListener('click', (e) => {
-    const code = shapeAt(e.clientX, e.clientY)?.province.code ?? null;
-    if (state.view === 'power' && code) state.view = 'plants';
+    const { clientX: cx, clientY: cy } = e;
+    const shape = shapeAt(cx, cy);
+    const code = shape?.province.code ?? null;
+    if (state.view === 'power' || state.trace) {
+      // Anywhere on land: find the postal area there and trace its power.
+      if (!shape || !grid) return;
+      const fsa = grid.nearestFsa(toWorld(cx, cy), code);
+      if (fsa) startTrace(fsa, toWorld(cx, cy));
+      placeTip(null, 0, 0);
+      return;
+    }
     state.selected = code === state.selected ? null : code;
     state.scope = state.selected ? 'provinces' : state.scope;
     state.message = null;
+    flyTo(target());
     writeUrl();
     render();
   });
@@ -693,16 +1320,30 @@ function wire() {
     if (!view) return;
     state.view = view;
     state.message = null;
+    state.trace = null;
+    state.focus = null;
+    $<HTMLInputElement>('place').value = '';
+    flyTo(target());
     writeUrl();
     render();
+  });
+
+  document.querySelector('.wordmark')!.addEventListener('click', (e) => {
+    e.preventDefault();
+    state.view = 'power';
+    state.selected = null;
+    state.scope = 'canada';
+    clearTrace();
   });
 
   panel.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!el) return;
+    if (el.id === 'back') return clearTrace();
     if (el.dataset.scope) {
       state.scope = el.dataset.scope as 'canada' | 'provinces';
       if (state.scope === 'canada') state.selected = null;
+      flyTo(target());
     } else if (el.dataset.mode) {
       state.priceMode = el.dataset.mode as PriceMode;
     } else if (el.id === 'sites') {
@@ -714,12 +1355,27 @@ function wire() {
     render();
   });
 
+  // Hovering a plant in the list highlights its route.
+  panel.addEventListener('pointerover', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-source]');
+    const s = li && state.trace ? state.trace.sources[Number(li.dataset.source)] ?? null : null;
+    if (s !== state.focus) {
+      state.focus = s;
+      request();
+    }
+  });
+
   panel.addEventListener('change', (e) => {
     const el = e.target as HTMLInputElement;
     if (el.id !== 'date' || !el.value) return;
     const [, m, d] = el.value.split('-').map(Number);
     state.month = m - 1;
     state.day = d;
+    if (state.trace) {
+      // A new month changes every plant's output: pick the sources again, keep the view.
+      const startedAt = state.trace.startedAt;
+      state.trace = { ...computeTrace(state.trace.fsa), startedAt };
+    }
     writeUrl();
     render();
   });
@@ -755,6 +1411,7 @@ function wire() {
     if ((e.target as HTMLElement).closest('input')) return;
     if (e.key === 'ArrowRight') setHour(state.hour + 1);
     if (e.key === 'ArrowLeft') setHour(state.hour - 1);
+    if (e.key === 'Escape' && state.trace) clearTrace();
   });
   addEventListener('resize', fit);
 }
@@ -763,10 +1420,14 @@ async function main() {
   panel.innerHTML = `<p class="subline">${t('loading')}</p>`;
   try {
     manifest = await loadManifest();
-    [plantsFile, pricesFile] = await Promise.all([
+    const [p, pr, g] = await Promise.all([
       load<PlantsFile>(`heat/${manifest.heat.plants}`),
       load<PricesFile>(`heat/${manifest.heat.prices}`),
+      manifest.grid ? load<GridFile>(`grid/${manifest.grid}`) : Promise.resolve(null),
     ]);
+    plantsFile = p;
+    pricesFile = pr;
+    if (g) grid = new Grid(g);
   } catch (error) {
     panel.innerHTML = `<p class="subline">${(error as Error).message}</p>`;
     return;
@@ -774,8 +1435,11 @@ async function main() {
   buildShapes(manifest.provinces);
   buildPlants();
   wire();
-  render();
+  const at = params.get('at');
+  const fsa = at ? fsaFromInput(at) : null;
   fit();
+  render();
+  if (fsa) startTrace(fsa); // arrive at the whole country, then fly to the place
 }
 
 main();
