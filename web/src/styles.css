@@ -336,3 +336,23 @@ button, input { font: inherit; color: inherit; }
 .live-go { margin-left: auto; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .prov-out { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .prov-out strong { color: var(--ink); font-weight: 500; margin-right: 3px; }
+
+/* One outage, in detail */
+.headline-event { font-size: 46px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 16px 0 0; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 15px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.facts a { color: var(--ink); text-underline-offset: 3px; }
+.check { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.check input { flex: 1 1 140px; min-width: 0; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font: inherit; font-size: 15px; text-transform: uppercase; }
+.check button[type='submit'] { padding: 8px 16px; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; font-size: 15px; cursor: pointer; }
+.link-button { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.verdict { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 15px; line-height: 1.4; }
+.verdict-inside, .verdict-near { background: rgb(214 64 44 / 0.1); color: rgb(150 40 25); }
+.verdict-nearby, .verdict-area { background: rgb(196 134 22 / 0.12); color: rgb(120 80 10); }
+.verdict-clear, .verdict-other { background: rgb(60 130 90 / 0.1); color: rgb(35 90 60); }
+.verdict-unknown { background: rgba(36, 34, 31, 0.06); }
+.advice { margin: 0; padding-left: 18px; font-size: 14.5px; line-height: 1.45; }
+.advice li { margin: 0 0 6px; }
+.trace-here { margin-top: 12px; }
+.check input::placeholder { text-transform: none; }

@@ -112,6 +112,10 @@ const state = {
   grid: { w: 0, h: 0, regionOf: new Uint8Array(0) },
   trace: null as Trace | null,
   focus: null as Source | null,
+  /** An outage or planned interruption opened for its details. */
+  event: null as GridEvent | null,
+  /** The answer to "does this affect me?" for the open event. */
+  check: null as { verdict: 'inside' | 'area' | 'near' | 'nearby' | 'clear' | 'other' | 'unknown'; km: number; label: string } | null,
 };
 
 let manifest: Manifest;
@@ -284,6 +288,11 @@ function countryBox(): Box {
 
 /** Where the camera should be for the current state. */
 function target(): Transform {
+  if (state.event) {
+    const [x, y] = state.event.p;
+    const r = 12 / EARTH_KM;
+    return frame([x - r, y - r, x + r, y + r]);
+  }
   if (state.trace) return frame(traceBox(state.trace), 160);
   if (state.view === 'outages' && live && live.provinces.size === 1) {
     // Only one utility's feed so far: frame where its customers live, not the whole province.
@@ -642,9 +651,10 @@ function draw(time = performance.now()) {
   }
 
   let taken: Box[] = [];
-  if (state.view === 'power' || state.view === 'outages' || state.trace) {
+  if (state.view === 'power' || state.view === 'outages' || state.trace || state.event) {
     drawWires(time, dpr);
     drawEvents(time, dpr);
+    drawSelected(time, dpr);
     drawRipples(time, dpr);
     if (state.trace) taken = drawTrace(state.trace, time, dpr);
   } else {
@@ -678,7 +688,7 @@ const blend = (a: readonly number[], b: readonly number[], u: number) => a.map((
 function drawWires(time: number, dpr: number) {
   if (!grid) return;
   const { scale } = state.transform;
-  const goal = state.trace || state.view === 'outages' ? 0 : 1;
+  const goal = state.trace || state.event || state.view === 'outages' ? 0 : 1;
   wiresAlpha += (goal - wiresAlpha) * 0.08;
   if (Math.abs(wiresAlpha - goal) < 0.01) wiresAlpha = goal;
   inWorld(dpr);
@@ -949,7 +959,7 @@ function frameLoop(time: number) {
   const moving =
     flight !== null ||
     ripples.length > 0 ||
-    (!reducedMotion && (state.view === 'power' || state.trace !== null || (state.view === 'outages' && !!live?.outages.length))) ||
+    (!reducedMotion && (state.view === 'power' || state.trace !== null || state.event !== null || (state.view === 'outages' && !!live?.outages.length))) ||
     (state.trace?.sources.some((s) => Math.abs(s.shown - s.share) > 0.001) ?? false) ||
     (wiresAlpha > 0 && wiresAlpha < 1);
   if (moving) request();
@@ -997,7 +1007,7 @@ function drawEvents(time: number, dpr: number) {
   // Planned: hollow amber rings, dashed.
   ctx.setLineDash([2.5, 2]);
   ctx.lineWidth = 1.4;
-  for (const e of state.view === 'power' && !state.trace ? [] : upcoming()) {
+  for (const e of state.view === 'power' && !state.trace && !state.event ? [] : upcoming()) {
     const [px, py] = at(e);
     if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
     ctx.beginPath();
@@ -1030,12 +1040,44 @@ function drawEvents(time: number, dpr: number) {
   }
 }
 
+/** A ring around the open event, and the checked place if there is one. */
+function drawSelected(time: number, dpr: number) {
+  const e = state.event;
+  if (!e) return;
+  const { scale, x, y } = state.transform;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const px = e.p[0] * scale + x, py = e.p[1] * scale + y;
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgb(36 34 31)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(px, py, eventRadius(e) + 6 + (reducedMotion ? 0 : Math.sin(time / 300) * 1.5), 0, Math.PI * 2);
+  ctx.stroke();
+  if (checkedAt) {
+    const cx = checkedAt[0] * scale + x, cy = checkedAt[1] * scale + y;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = 'rgba(36, 34, 31, 0.6)';
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(cx, cy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgb(36 34 31)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
 function eventAt(cx: number, cy: number): GridEvent | null {
-  if (!live || !(state.view === 'outages' || state.view === 'power' || state.trace)) return null;
+  if (!live || !(state.view === 'outages' || state.view === 'power' || state.trace || state.event)) return null;
   const { scale, x, y } = state.transform;
   let best: GridEvent | null = null;
   let bestD = Infinity;
-  for (const e of [...live.outages, ...(state.view === 'power' && !state.trace ? [] : upcoming())]) {
+  for (const e of [...live.outages, ...(state.view === 'power' && !state.trace && !state.event ? [] : upcoming())]) {
     const d = Math.hypot(e.p[0] * scale + x - cx, e.p[1] * scale + y - cy) - eventRadius(e);
     // Outages sit on top of planned work: prefer them when both are under the pointer.
     const rank = d + (e.kind === 'planned' ? 2 : 0);
@@ -1083,10 +1125,10 @@ function eventTip(e: GridEvent): string {
       ${e.start ? `<span>${t('since', { time: when(e.start, e.province) })}</span>` : ''}
       <span class="tip-now">${e.end ? t('eta', { time: when(e.end, e.province) }) : t('noEta')}</span>
       ${e.status ? `<span>${t(`crew_${e.status}` as Key)}</span>` : ''}
-      <span>${e.utility} · ${t('clickToTrace')}</span>`;
+      <span>${e.utility} · ${t('clickForDetails')}</span>`;
   }
   return `<strong>${t('plannedAt', { place: eventPlace(e) })}</strong><span>${customers}</span>
-    <span class="tip-now">${span(e)}</span><span>${e.utility}</span>`;
+    <span class="tip-now">${span(e)}</span><span>${e.utility} · ${t('clickForDetails')}</span>`;
 }
 
 function refreshLive() {
@@ -1096,6 +1138,169 @@ function refreshLive() {
     if (state.view === 'outages' && !state.trace) flyTo(target());
     render();
   });
+}
+
+// --- One outage, in detail ----------------------------------------------------------------
+
+let checkedAt: [number, number] | null = null; // the place checked against the open event
+let lastView: { trace: Trace | null } = { trace: null };
+
+function openEvent(e: GridEvent) {
+  stopPlaying();
+  lastView = { trace: state.trace };
+  state.event = e;
+  state.check = null;
+  checkedAt = null;
+  state.trace = null;
+  state.focus = null;
+  placeTip(null, 0, 0);
+  flyTo(target());
+  render();
+}
+
+function closeEvent() {
+  state.event = null;
+  state.check = null;
+  checkedAt = null;
+  state.trace = lastView.trace;
+  lastView = { trace: null };
+  flyTo(target());
+  render();
+}
+
+/** Is a point inside an area the utilities have drawn as out? */
+function insideOutageArea(p: [number, number]): boolean {
+  return !!live && hit.isPointInPath(live.areas, p[0], p[1], 'nonzero');
+}
+
+/** Compare a place with the open event: inside its area, close, nearby or clear. */
+function checkPlace(p: [number, number], label: string, province: string | null) {
+  const e = state.event;
+  if (!e) return;
+  const km = Math.hypot(p[0] - e.p[0], p[1] - e.p[1]) * EARTH_KM;
+  let verdict: 'inside' | 'near' | 'nearby' | 'clear' | 'other';
+  if (province && province !== e.province) verdict = 'other';
+  else if (km < 25 && insideOutageArea(p)) verdict = 'inside';
+  else if (km < 2) verdict = 'near';
+  else if (km < 10) verdict = 'nearby';
+  else verdict = 'clear';
+  state.check = { verdict, km, label };
+  checkedAt = p;
+  render();
+  request();
+}
+
+function checkPostal(raw: string) {
+  const fsa = fsaFromInput(raw);
+  if (!fsa) {
+    state.check = { verdict: 'unknown', km: 0, label: raw.toUpperCase().slice(0, 3) };
+    checkedAt = null;
+    return render();
+  }
+  checkPlace(fsa.p, `${fsa.code}${fsa.city ? `, ${fsa.city}` : ''}`, fsa.province);
+  // A rural postal area can stretch hundreds of km: its centre being far proves little if the
+  // outage itself is inside the area.
+  const e = state.event, c = state.check;
+  if (e && c && (c.verdict === 'nearby' || c.verdict === 'clear') && places?.holds(fsa.code, e.lon, e.lat)) {
+    state.check = { ...c, verdict: 'area', label: fsa.code };
+    render();
+  }
+}
+
+function checkHere() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const p = project(pos.coords.longitude, pos.coords.latitude);
+      const place = placeAt(p);
+      checkPlace(p, t('yourLocation'), place?.province ?? null);
+    },
+    () => {
+      state.check = { verdict: 'unknown', km: 0, label: t('yourLocation') };
+      render();
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+  );
+}
+
+/** "2 days 4 h", "5 h 10 min", "40 min". */
+function duration(ms: number): string {
+  const min = Math.max(0, Math.round(ms / 60000));
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  if (d) return t('durDays', { d: String(d), h: String(h) });
+  if (h) return t('durHours', { h: String(h), m: String(m) });
+  return t('durMinutes', { m: String(m) });
+}
+
+function verdictText(): string {
+  const c = state.check;
+  if (!c) return '';
+  const km = c.km < 1 ? '<1' : c.km.toFixed(c.km < 10 ? 1 : 0);
+  const key = ({ inside: 'checkInside', area: 'checkArea', near: 'checkNear', nearby: 'checkNearby', clear: 'checkClear', other: 'checkOther', unknown: 'checkUnknown' } as const)[c.verdict];
+  const text = t(key, { place: c.label, km, utility: state.event?.utility ?? '' });
+  return `<p class="verdict verdict-${c.verdict}">${text.charAt(0).toUpperCase()}${text.slice(1)}</p>`;
+}
+
+/** What to do, given how long the power has been out (or will be). */
+function adviceFor(e: GridEvent): string {
+  const now = Date.now();
+  const since = instant(e.start)?.getTime();
+  const until = instant(e.end)?.getTime();
+  const tips: Key[] = [];
+  if (e.kind === 'planned') {
+    tips.push('tipPlanCharge', 'tipPlanFridge', 'tipPlanHeat', 'tipPlanMedical', 'tipPlanWater');
+  } else {
+    const hours = since ? (now - since) / 3600000 : 0;
+    const left = until ? (until - now) / 3600000 : null;
+    tips.push('tipHeat', 'tipCO');
+    if (hours >= 4 || (left !== null && hours + left >= 4)) tips.push('tipFridge4h');
+    else tips.push('tipFridgeShut');
+    if (hours >= 12 || left === null || left > 8) tips.push('tipPipes', 'tipWarming');
+    tips.push('tipMedical', 'tipLines', 'tipNeighbours', 'tipRestore');
+  }
+  return `<ul class="advice">${tips.map((k) => `<li>${t(k)}</li>`).join('')}</ul>`;
+}
+
+function renderEvent(e: GridEvent): string {
+  const now = Date.now();
+  const since = instant(e.start);
+  const until = instant(e.end);
+  const source = live?.sources.find((x) => x.name === e.utility);
+  const near = (live ? [...live.outages, ...upcoming()] : [])
+    .filter((x) => x !== e && Math.hypot(x.p[0] - e.p[0], x.p[1] - e.p[1]) * EARTH_KM <= 25);
+  const index = (x: GridEvent) => (x.kind === 'outage' ? live!.outages : live!.planned).indexOf(x);
+  let headline: string, status: string;
+  if (e.kind === 'outage') {
+    headline = e.customers ? t('evOutHeadline', { n: fmtNumber(e.customers) }) : t('evOutHeadlineUnknown');
+    status = since ? t('evOutFor', { d: duration(now - since.getTime()), time: when(e.start, e.province) }).replace('..', '.') : t('evOutSinceUnknown');
+  } else {
+    headline = e.customers ? t('evPlanHeadline', { n: fmtNumber(e.customers) }) : t('evPlanHeadlineUnknown');
+    status = since && since.getTime() > now ? t('evPlanIn', { d: duration(since.getTime() - now) }) : t('evPlanNow');
+  }
+  const eta = e.kind === 'outage'
+    ? (until ? (until.getTime() > now ? t('evEtaIn', { time: when(e.end, e.province), d: duration(until.getTime() - now) }) : t('evEtaPassed', { time: when(e.end, e.province) })) : t('noEta'))
+    : span(e);
+  const facts: [string, string][] = [
+    [t(e.kind === 'outage' ? 'factEta' : 'factWindow'), eta],
+    ...(e.kind === 'outage' ? [[t('factCause'), t(`cause_${e.cause || 'unknown'}` as Key)] as [string, string]] : []),
+    ...(e.status ? [[t('factCrew'), t(`crew_${e.status}` as Key)] as [string, string]] : []),
+    [t('factUtility'), source?.map ? `<a href="${source.map}" target="_blank" rel="noopener">${e.utility} ↗</a>` : e.utility],
+  ];
+  return `<button type="button" class="back" id="back-event"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>${t('back')}</button>
+    <p class="eyebrow">${e.kind === 'outage' ? `<span class="live-dot"></span>${t('evOutage')}` : t('evPlanned')} · ${eventPlace(e)}, ${e.province}</p>
+    <h1 class="headline headline-event">${headline}</h1>
+    <p class="subline">${status}</p>
+    <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <p class="mini-title">${t('checkTitle')}</p>
+    <form class="check" id="check-form"><input id="check-input" autocomplete="postal-code" placeholder="${t('checkPlaceholder')}" aria-label="${t('checkPlaceholder')}" maxlength="7" />
+      <button type="submit">${t('checkButton')}</button><button type="button" id="check-here" class="link-button">${t('checkHere')}</button></form>
+    ${verdictText()}
+    <p class="note small">${t('checkNote', { utility: e.utility })}</p>
+    <p class="mini-title">${t(e.kind === 'outage' ? 'adviceTitle' : 'advicePlanTitle')}</p>
+    ${adviceFor(e)}
+    <button type="button" class="pill trace-here" id="trace-event">${t('traceThis')}</button>
+    ${near.length ? `<p class="mini-title">${t('alsoNear')}</p><ol class="events-list">${near.slice(0, 4).map((x) => eventItem(x, index(x))).join('')}</ol>` : ''}
+    <p class="note small">${t('adviceSource')}</p>`;
 }
 
 // --- Tracing a place ---------------------------------------------------------------------
@@ -1541,11 +1746,11 @@ function render() {
   document.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => (el.textContent = t(el.dataset.text as Key)));
   $('lang').textContent = t('switchLang');
   document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(!state.trace && b.dataset.view === state.view)));
-  panel.className = `panel view-${state.trace ? 'place' : state.view}`;
+  panel.className = `panel view-${state.event ? 'event' : state.trace ? 'place' : state.view}`;
   // For checks: how many traced sources lack a route along the lines.
   panel.dataset.unmapped = state.trace ? String(state.trace.sources.filter((s) => !s.mapped).length) : '';
   panel.innerHTML =
-    (state.trace ? renderPlace(state.trace) : state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : state.view === 'outages' ? renderOutages() : renderPower()) +
+    (state.event ? renderEvent(state.event) : state.trace ? renderPlace(state.trace) : state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : state.view === 'outages' ? renderOutages() : renderPower()) +
     `<details class="sources"><summary>${t('sources')}</summary><p>${t('sourcesText')}</p></details>`;
   request();
 }
@@ -1595,7 +1800,12 @@ function sourceTip(s: Source): string {
 
 function fsaFromInput(raw: string): Fsa | null {
   const code = raw.toUpperCase().replace(/\s+/g, '').slice(0, 3);
-  return grid?.fsas.find((f) => f.code === code) ?? null;
+  const known = grid?.fsas.find((f) => f.code === code);
+  if (known) return known;
+  // Some rural areas have no address centre; the place grid still knows where they are.
+  const spot = places?.centre(code);
+  const place = spot ? placeAt(project(spot.lon, spot.lat)) : null;
+  return spot && place ? { code, p: place.p, province: place.province, city: spot.city || place.city } : null;
 }
 
 function search(raw: string) {
@@ -1657,12 +1867,8 @@ function wire() {
     const shape = shapeAt(cx, cy);
     const code = shape?.province.code ?? null;
     const ev = eventAt(cx, cy);
-    if (ev) {
-      const place = placeAt(ev.p);
-      if (place) startTrace(place);
-      placeTip(null, 0, 0);
-      return;
-    }
+    if (ev) return openEvent(ev);
+    if (state.event) return; // a detail is open: clicks elsewhere on the map do nothing
     if (state.view === 'power' || state.view === 'outages' || state.trace) {
       // Anywhere on land: find the postal area there and trace its power.
       if (!shape) return;
@@ -1679,9 +1885,18 @@ function wire() {
     render();
   });
 
+  panel.addEventListener('submit', (e) => {
+    if ((e.target as HTMLElement).id !== 'check-form') return;
+    e.preventDefault();
+    checkPostal($<HTMLInputElement>('check-input').value);
+  });
+
   $('views').addEventListener('click', (e) => {
     const view = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.view as View | undefined;
     if (!view) return;
+    state.event = null;
+    state.check = null;
+    checkedAt = null;
     state.view = view;
     state.message = null;
     state.trace = null;
@@ -1705,13 +1920,22 @@ function wire() {
     if (item && live) {
       const [kind, i] = item.dataset.event!.split(':');
       const ev = (kind === 'outage' ? live.outages : live.planned)[Number(i)];
-      const place = ev ? placeAt(ev.p) : null;
-      if (place) startTrace(place);
+      if (ev) openEvent(ev);
       return;
     }
     const el = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!el) return;
     if (el.id === 'back') return clearTrace();
+    if (el.id === 'back-event') return closeEvent();
+    if (el.id === 'check-here') return checkHere();
+    if (el.id === 'trace-event' && state.event) {
+      const place = placeAt(state.event.p);
+      state.event = null;
+      state.check = null;
+      checkedAt = null;
+      if (place) startTrace(place);
+      return;
+    }
     if (el.dataset.scope) {
       state.scope = el.dataset.scope as 'canada' | 'provinces';
       if (state.scope === 'canada') state.selected = null;
@@ -1786,7 +2010,8 @@ function wire() {
     if ((e.target as HTMLElement).closest('input')) return;
     if (e.key === 'ArrowRight') setHour(state.hour + 1);
     if (e.key === 'ArrowLeft') setHour(state.hour - 1);
-    if (e.key === 'Escape' && state.trace) clearTrace();
+    if (e.key === 'Escape' && state.event) closeEvent();
+    else if (e.key === 'Escape' && state.trace) clearTrace();
   });
   addEventListener('resize', fit);
 }

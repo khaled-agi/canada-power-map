@@ -105,6 +105,34 @@ export class Places {
     if (!best) return null;
     return { fsa: this.file.fsas[best[0]], city: this.file.cities[best[1]], km: Math.sqrt(bestD) * this.cell * 111 };
   }
+
+  /** Whether a point lies in a postal area: its own square, or one next to it, belongs to it. */
+  holds(code: string, lon: number, lat: number): boolean {
+    const index = this.file.fsas.indexOf(code);
+    const cx = Math.floor(lon / this.cell), cy = Math.floor(lat / this.cell);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.cells.get(key(cx + dx, cy + dy))?.[0] === index) return true;
+    return false;
+  }
+
+  /** Where a postal area is, from the squares it holds: the square nearest their middle (so it
+   *  lands where people live) and the city most of them name. For areas with no address centre. */
+  centre(code: string): { lon: number; lat: number; city: string } | null {
+    const index = this.file.fsas.indexOf(code);
+    if (index < 0) return null;
+    const mine: [number, number, number][] = [];
+    for (const [k, [fsa, city]] of this.cells) if (fsa === index) { const ix = Math.floor(k / 4096); mine.push([ix, k - ix * 4096, city]); }
+    if (!mine.length) return null;
+    const mx = mine.reduce((a, c) => a + c[0], 0) / mine.length, my = mine.reduce((a, c) => a + c[1], 0) / mine.length;
+    let best = mine[0], bestD = Infinity;
+    const votes = new Map<number, number>();
+    for (const c of mine) {
+      const d = (c[0] - mx) ** 2 + (c[1] - my) ** 2;
+      if (d < bestD) { bestD = d; best = c; }
+      votes.set(c[2], (votes.get(c[2]) ?? 0) + 1);
+    }
+    const city = [...votes].sort((a, b) => b[1] - a[1])[0][0];
+    return { lon: (best[0] + 0.5) * this.cell, lat: (best[1] + 0.5) * this.cell, city: this.file.cities[city] };
+  }
 }
 
 const key = (ix: number, iy: number) => ix * 4096 + iy;
