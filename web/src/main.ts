@@ -53,7 +53,7 @@ interface Trace {
 }
 
 const CELL = 4; // CSS px per field cell
-const PAPER: [number, number, number] = [239, 235, 225]; // the land colour fields fade into
+const PAPER: [number, number, number] = [245, 242, 235]; // the land colour fields fade into
 const INK: [number, number, number] = [36, 34, 31];
 const FLY_MS = 1400;
 const DRAW_MS = 1000;
@@ -515,8 +515,8 @@ const zoomK = () => state.transform.scale / homeView.scale;
 const detailed = () => !!base && zoomK() > 1.8;
 const landPath = () => (detailed() ? base!.country : country);
 const provincePath = (s: Shape) => (detailed() && base!.provinces.get(s.province.code)) || s.path;
-const WATER = 'rgb(226 231 231)'; // sea and lakes: a pale cool grey against the warm land
-const COAST = 'rgba(36, 34, 31, 0.3)';
+const WATER = 'rgb(236 237 233)'; // sea and lakes: a shade cooler than the land, barely there
+const COAST = 'rgba(36, 34, 31, 0.16)';
 
 /** Lakes (and rivers, closer in) over the land, ranked so only the important ones show far out. */
 function drawWater(dpr: number) {
@@ -535,7 +535,7 @@ function drawWater(dpr: number) {
   });
   if (k < 2.5) return;
   const riverRank = k < 5 ? 5 : k < 12 ? 7 : 12;
-  ctx.strokeStyle = 'rgba(112, 146, 170, 0.38)';
+  ctx.strokeStyle = 'rgba(112, 146, 170, 0.2)';
   ctx.lineWidth = 0.8 / scale;
   base.rivers.forEach((path, rank) => {
     if (path && rank <= riverRank) ctx.stroke(path);
@@ -587,14 +587,14 @@ function draw(time = performance.now()) {
   inWorld(dpr);
   if (base) {
     // The neighbours, faintly, so the border doesn't float in space.
-    ctx.fillStyle = 'rgb(234 232 226)';
+    ctx.fillStyle = 'rgb(240 239 233)';
     ctx.fill(base.neighbours, 'evenodd');
-    ctx.strokeStyle = 'rgba(36, 34, 31, 0.12)';
+    ctx.strokeStyle = 'rgba(36, 34, 31, 0.07)';
     ctx.lineWidth = 0.6 / scale;
     ctx.stroke(base.neighbours);
   }
   const land = landPath();
-  ctx.fillStyle = ctx.strokeStyle = 'rgb(239 235 225)';
+  ctx.fillStyle = ctx.strokeStyle = 'rgb(245 242 235)';
   ctx.lineWidth = 2 / scale;
   ctx.fill(land);
   ctx.stroke(land);
@@ -635,7 +635,7 @@ function draw(time = performance.now()) {
   for (const s of shapes) {
     const active = !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
     ctx.lineWidth = (active ? 1.6 : 0.7) / scale;
-    ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.42)';
+    ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.26)';
     ctx.stroke(provincePath(s));
   }
 
@@ -685,7 +685,7 @@ function drawWires(time: number, dpr: number) {
     const [fuel, b] = key.split('|');
     // Landing: tinted by fuel. Traced: neutral grid lines behind the routes.
     const col = blend([120, 114, 104], fuelRgb(fuel === '-' ? null : (fuel as Fuel)), wiresAlpha);
-    ctx.strokeStyle = rgb(col, 0.22 + 0.16 * wiresAlpha);
+    ctx.strokeStyle = rgb(col, 0.16 + 0.22 * wiresAlpha);
     ctx.lineWidth = (BAND_WIDTH[Number(b)] * zoom) / scale;
     ctx.stroke(path);
   }
@@ -959,9 +959,19 @@ function computeTrace(fsa: Fsa): Trace {
   const code = fsa.province;
   let km: Float64Array | null = null, via: Int32Array | null = null, homeLink = Infinity;
   if (grid && grid.nodes.length) {
-    const node = grid.nearestNode(fsa.p);
+    // Start on the piece of grid that carries most of the province's power, not an isolated stub.
+    const weight = new Map<number, number>();
+    plants.forEach((pl, i) => {
+      const link = grid!.links[i];
+      if (pl.code !== code || !link) return;
+      const c = grid!.component[link[0]];
+      weight.set(c, (weight.get(c) ?? 0) + pl.mw);
+    });
+    const main = [...weight.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? -1;
+    const node = grid.nearestNode(fsa.p, main);
     homeLink = Math.hypot(grid.nodes[2 * node] - fsa.p[0], grid.nodes[2 * node + 1] - fsa.p[1]) * EARTH_KM;
-    if (homeLink < 80) ({ km, via } = grid.paths(node, 3000));
+    // Always route along the lines; only the leg from the place to the nearest line is straight.
+    ({ km, via } = grid.paths(node, 4000));
   }
   const owns = SUPPLIER[code]?.owns;
   const all: Source[] = [];

@@ -53,6 +53,8 @@ export class Grid {
   adjacent: number[][];
   links: ([number, number] | null)[];
   fsas: Fsa[];
+  /** Which connected piece of the grid each node belongs to. */
+  component: Int32Array;
 
   constructor(file: GridFile) {
     const count = file.nodes.length / 2;
@@ -94,15 +96,31 @@ export class Grid {
       this.adjacent[b].push(this.edges.length);
       this.edges.push({ a, b, kv, fuel: fuel >= 0 ? (file.fuels[fuel] as Fuel) : null, xy, along, box, phase: seed / 2147483647 });
     }
+    this.component = new Int32Array(count).fill(-1);
+    for (let start = 0, id = 0; start < count; start++) {
+      if (this.component[start] >= 0) continue;
+      const stack = [start];
+      this.component[start] = id;
+      while (stack.length) {
+        const node = stack.pop()!;
+        for (const k of this.adjacent[node]) {
+          const other = this.edges[k].a === node ? this.edges[k].b : this.edges[k].a;
+          if (this.component[other] < 0) { this.component[other] = id; stack.push(other); }
+        }
+      }
+      id++;
+    }
     this.links = file.plants;
     this.fsas = Object.entries(file.fsa).map(([code, [lon, lat, province, city]]) => ({
       code, p: project(lon / 1000, lat / 1000), province, city,
     }));
   }
 
-  nearestNode([px, py]: [number, number]): number {
+  /** The nearest node, optionally only on one connected piece of the grid. */
+  nearestNode([px, py]: [number, number], component = -1): number {
     let best = -1, bestD = Infinity;
     for (let i = 0; i < this.nodes.length / 2; i++) {
+      if (component >= 0 && this.component[i] !== component) continue;
       const d = (this.nodes[2 * i] - px) ** 2 + (this.nodes[2 * i + 1] - py) ** 2;
       if (d < bestD) { bestD = d; best = i; }
     }
