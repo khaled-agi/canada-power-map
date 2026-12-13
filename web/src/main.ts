@@ -7,7 +7,7 @@ import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type Pr
 import { globalField, regionalField, type FieldPoint } from './field';
 import { FUEL_COLOR, FUELS, GRID_ORDER, fuelIcon, priceColor, rgb, type Fuel } from './fuels';
 import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Fsa, type GridFile, type Polyline } from './grid';
-import { loadLive, utilityNow, utilityToday, type GridEvent, type Live } from './live';
+import { instant, loadLive, PROVINCE_ZONE, stampIn, type GridEvent, type Live } from './live';
 import { project, unproject } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
 
@@ -963,8 +963,8 @@ const PLANNED: [number, number, number] = [196, 134, 22];
 /** Planned interruptions worth drawing: those under way or starting in the next week. */
 function upcoming(): GridEvent[] {
   if (!live) return [];
-  const week = utilityToday(7);
-  return live.planned.filter((e) => e.start.slice(0, 10) <= week);
+  const week = stampIn(7);
+  return live.planned.filter((e) => !e.start || e.start <= week);
 }
 
 function eventRadius(e: GridEvent): number {
@@ -1046,39 +1046,47 @@ function eventAt(cx: number, cy: number): GridEvent | null {
 
 /** The postal area and town nearest an event, for naming it. */
 function eventPlace(e: GridEvent): string {
+  if (e.place) return e.place;
   const near = places?.at(e.lon, e.lat, 12);
   if (near?.city) return near.city;
   const fsa = grid?.nearestFsa(e.p);
   return fsa ? `${fsa.city || fsa.code}` : provinceName(e.province);
 }
 
-/** "2026-12-13 14:05" (utility time) → "2:05 p.m." today, or "Dec 14, 2:05 p.m.". */
-function when(stamp: string): string {
-  const m = stamp.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
-  if (!m) return '—';
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+/** A UTC stamp → "2:05 p.m." if it's today where the event is, else "Dec 14, 2:05 p.m.",
+ *  in the province's own time. */
+function when(stamp: string, province: string): string {
+  const d = instant(stamp);
+  if (!d) return '—';
   const locale = state.lang === 'fr' ? 'fr-CA' : 'en-CA';
-  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-  return stamp.slice(0, 10) === utilityNow().slice(0, 10) ? time : `${d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${time}`;
+  const timeZone = PROVINCE_ZONE[province] ?? 'America/Toronto';
+  const day = (x: Date) => x.toLocaleDateString('en-CA', { timeZone });
+  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone });
+  return day(d) === day(new Date()) ? time : `${d.toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone })}, ${time}`;
 }
 
 /** A planned window, without repeating the day when it ends the day it starts. */
 function span(e: GridEvent): string {
-  const end = e.end.slice(0, 10) === e.start.slice(0, 10) ? when(e.end).split(', ').pop() : when(e.end);
-  return `${when(e.start)} – ${end}`;
+  const start = when(e.start, e.province);
+  const end = when(e.end, e.province);
+  return `${start} – ${end.includes(', ') && start.split(', ')[0] === end.split(', ')[0] ? end.split(', ').pop() : end}`;
+}
+
+function customersText(e: GridEvent): string {
+  return e.customers ? t('customers', { n: fmtNumber(e.customers) }) : t('customersUnknown');
 }
 
 function eventTip(e: GridEvent): string {
-  const customers = t('customers', { n: e.customers.toLocaleString(state.lang === 'fr' ? 'fr-CA' : 'en-CA') });
+  const customers = customersText(e);
   if (e.kind === 'outage') {
     return `<strong>${t('outageAt', { place: eventPlace(e) })}</strong><span>${customers} · ${t(`cause_${e.cause || 'unknown'}` as Key)}</span>
-      <span>${t('since', { time: when(e.start) })}</span>
-      <span class="tip-now">${e.end ? t('eta', { time: when(e.end) }) : t('noEta')}</span>
+      ${e.start ? `<span>${t('since', { time: when(e.start, e.province) })}</span>` : ''}
+      <span class="tip-now">${e.end ? t('eta', { time: when(e.end, e.province) }) : t('noEta')}</span>
       ${e.status ? `<span>${t(`crew_${e.status}` as Key)}</span>` : ''}
-      <span>${t('clickToTrace')}</span>`;
+      <span>${e.utility} · ${t('clickToTrace')}</span>`;
   }
   return `<strong>${t('plannedAt', { place: eventPlace(e) })}</strong><span>${customers}</span>
-    <span class="tip-now">${span(e)}</span>`;
+    <span class="tip-now">${span(e)}</span><span>${e.utility}</span>`;
 }
 
 function refreshLive() {
@@ -1423,11 +1431,12 @@ function fmtNumber(n: number): string {
 
 function eventItem(e: GridEvent, i: number): string {
   const detail = e.kind === 'outage'
-    ? `${t('since', { time: when(e.start) })}${e.end ? ` · ${t('eta', { time: when(e.end) })}` : ''}`
+    ? [e.start ? t('since', { time: when(e.start, e.province) }) : '', e.end ? t('eta', { time: when(e.end, e.province) }) : '']
+        .filter(Boolean).join(' · ') || t('noEta')
     : span(e);
   return `<li data-event="${e.kind}:${i}"><span class="ev-dot ev-${e.kind}"></span>
-    <span class="ev-text"><span class="ev-place">${eventPlace(e)}</span><span class="ev-when">${detail}</span></span>
-    <span class="ev-n">${fmtNumber(e.customers)}</span></li>`;
+    <span class="ev-text"><span class="ev-place">${eventPlace(e)}, ${e.province}</span><span class="ev-when">${detail} · ${e.utility}</span></span>
+    <span class="ev-n">${e.customers ? fmtNumber(e.customers) : '—'}</span></li>`;
 }
 
 function eventsLegend(): string {
@@ -1453,15 +1462,24 @@ function renderOutages() {
   const causes = new Map<string, number>();
   for (const e of out) causes.set(e.cause || 'unknown', (causes.get(e.cause || 'unknown') ?? 0) + e.customers);
   const largest = [...out].sort((a, b) => b.customers - a.customers).slice(0, 6);
+  const byProvince = new Map<string, number>();
+  const countIn = new Map<string, number>();
+  for (const e of out) {
+    byProvince.set(e.province, (byProvince.get(e.province) ?? 0) + e.customers);
+    countIn.set(e.province, (countIn.get(e.province) ?? 0) + 1);
+  }
+  const covered = live.sources.filter((x) => x.ok).map((x) => x.name);
+  const failed = live.sources.filter((x) => !x.ok).map((x) => x.name);
   const index = (e: GridEvent) => (e.kind === 'outage' ? live!.outages : live!.planned).indexOf(e);
   return `<p class="eyebrow"><span class="live-dot"></span>${t('liveEyebrow')} · ${t('updated', { time: updated })}</p>
     <h1 class="headline">${out.length ? t('outagesHeadline', { n: fmtNumber(customers) }) : t('outagesNone')}</h1>
     <p class="subline">${t('outagesSub', { outages: fmtNumber(out.length), planned: fmtNumber(planned.length), customers: fmtNumber(planned.reduce((s, e) => s + e.customers, 0)) })}</p>
     ${eventsLegend()}
+    ${byProvince.size ? `<p class="mini-title">${t('outByProvince')}</p><div class="prov-out">${[...byProvince].sort((a, b) => b[1] - a[1]).map(([code, n]) => `<span><strong>${code}</strong> ${n ? fmtNumber(n) : t('nOutages', { n: String(countIn.get(code)) })}</span>`).join('')}</div>` : ''}
     ${causes.size ? `<div class="mix-key">${[...causes].sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span><i style="background:${rgb(OUTAGE)}"></i>${t(`cause_${c}` as Key)} ${fmtNumber(n)}</span>`).join('')}</div>` : ''}
     ${largest.length ? `<p class="mini-title">${t('largestOutages')}</p><ol class="events-list">${largest.map((e) => eventItem(e, index(e))).join('')}</ol>` : ''}
     ${planned.length ? `<p class="mini-title">${t('plannedNext')}</p><ol class="events-list">${planned.slice(0, 6).map((e) => eventItem(e, index(e))).join('')}</ol>` : ''}
-    <p class="note small">${t('outagesOnly')}</p>
+    <p class="note small">${t('outagesCoverage', { list: covered.join(', ') })}${failed.length ? ` ${t('outagesFailed', { list: failed.join(', ') })}` : ''}</p>
     <p class="note small">${t('outagesCredit')}</p>`;
 }
 

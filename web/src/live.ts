@@ -3,15 +3,25 @@
 
 import { project } from './projection';
 
+export interface LiveSource {
+  name: string;
+  province: string;
+  map: string;
+  licence: string;
+  ok: boolean;
+  outages: number;
+  planned: number;
+}
+
 export interface LiveFile {
   updated: string;
-  sources: { name: string; licence: string; url: string; ok: boolean; version?: string }[];
-  /** [lon, lat, customers, start, estimated restoration, status, cause, province] */
-  outages: [number, number, number, string, string, string, string, string][];
+  sources: LiveSource[];
+  /** [lon, lat, customers, start, estimated restoration, status, cause, province, place, source] */
+  outages: [number, number, number, string, string, string, string, string, string, number][];
   /** [lon0, lat0, dlon, dlat, …] in 1/10000 degree */
   areas: number[][];
-  /** [lon, lat, customers, start, end, cause, province] */
-  planned: [number, number, number, string, string, string, string][];
+  /** [lon, lat, customers, start, end, cause, province, place, source] */
+  planned: [number, number, number, string, string, string, string, string, number][];
 }
 
 export interface GridEvent {
@@ -19,21 +29,23 @@ export interface GridEvent {
   lon: number;
   lat: number;
   p: [number, number];
-  customers: number;
-  start: string;
+  customers: number; // 0 when the utility doesn't say
+  start: string; // UTC, "YYYY-MM-DDTHH:MMZ", or empty
   end: string; // estimated restoration for an outage, planned end otherwise
   status: string;
   cause: string;
   province: string;
+  place: string; // the utility's own name for where it is, or empty
+  utility: string;
 }
 
 export interface Live {
   updated: Date;
-  sources: LiveFile['sources'];
+  sources: LiveSource[];
   outages: GridEvent[];
   planned: GridEvent[];
   areas: Path2D;
-  provinces: Set<string>; // provinces whose utility feed was read
+  provinces: Set<string>; // provinces with at least one utility feed read
 }
 
 /** Where the live file is: the `live` branch of the repository serving this site, or the
@@ -55,7 +67,9 @@ export async function loadLive(): Promise<Live | null> {
     try {
       const response = await fetch(`${url}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
       if (!response.ok) continue;
-      return parse(await response.json());
+      const file = (await response.json()) as LiveFile;
+      if (!file.sources?.[0] || !('province' in file.sources[0])) continue; // an older file
+      return parse(file);
     } catch {
       // try the next place
     }
@@ -76,32 +90,32 @@ function parse(file: LiveFile): Live {
     }
     areas.closePath();
   }
-  const outages = file.outages.map(([lon, lat, customers, start, end, status, cause, province]) => ({
-    kind: 'outage' as const, lon, lat, p: project(lon, lat), customers, start, end, status, cause, province,
+  const utility = (i: number) => file.sources[i]?.name ?? '';
+  const outages = file.outages.map(([lon, lat, customers, start, end, status, cause, province, place, source]) => ({
+    kind: 'outage' as const, lon, lat, p: project(lon, lat), customers, start, end, status, cause, province, place, utility: utility(source),
   }));
-  const planned = file.planned.map(([lon, lat, customers, start, end, cause, province]) => ({
-    kind: 'planned' as const, lon, lat, p: project(lon, lat), customers, start, end, status: '', cause, province,
+  const planned = file.planned.map(([lon, lat, customers, start, end, cause, province, place, source]) => ({
+    kind: 'planned' as const, lon, lat, p: project(lon, lat), customers, start, end, status: '', cause, province, place, utility: utility(source),
   }));
-  const provinces = new Set<string>();
-  if (file.sources.some((s) => s.ok && s.name === 'Hydro-Québec')) provinces.add('QC');
+  const provinces = new Set(file.sources.filter((s) => s.ok).map((s) => s.province));
   return { updated: new Date(file.updated), sources: file.sources, outages, planned, areas, provinces };
 }
 
-/** "YYYY-MM-DD HH:MM" (utility local time) → parts, without guessing a time zone. */
-export function parts(stamp: string): { day: string; hour: number; minute: number } | null {
-  const m = stamp.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/);
-  return m ? { day: m[1], hour: Number(m[2]), minute: Number(m[3]) } : null;
+/** Each province's clock, for showing a utility's times the way its customers read them. */
+export const PROVINCE_ZONE: Record<string, string> = {
+  BC: 'America/Vancouver', AB: 'America/Edmonton', SK: 'America/Regina', MB: 'America/Winnipeg',
+  ON: 'America/Toronto', QC: 'America/Toronto', NB: 'America/Moncton', NS: 'America/Halifax',
+  PE: 'America/Halifax', NL: 'America/St_Johns', YT: 'America/Whitehorse', NT: 'America/Yellowknife', NU: 'America/Iqaluit',
+};
+
+/** "YYYY-MM-DDTHH:MMZ" → a Date, or null. */
+export function instant(stamp: string): Date | null {
+  if (!stamp) return null;
+  const d = new Date(stamp.replace('Z', ':00Z'));
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Today's date where the utility is (Eastern time for Hydro-Québec), as YYYY-MM-DD. */
-export function utilityToday(offsetDays = 0): string {
-  const d = new Date(Date.now() + offsetDays * 86400000);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-}
-
-export function utilityNow(): string {
-  const d = new Date();
-  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+/** A stamp this many days from now, comparable with the file's stamps. */
+export function stampIn(days: number): string {
+  return new Date(Date.now() + days * 86400000).toISOString().slice(0, 16) + 'Z';
 }

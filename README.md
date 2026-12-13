@@ -30,10 +30,14 @@ This project follows its architecture and ideas with its own code and Canadian d
   the top plants with their distances, the day's output
   chart and the yearly cost of 1,000 kWh a month. A click is named by the postal area most
   addresses around it share (in 0.05° squares), and the route ends at the exact point clicked.
-- **Outages (live):** current power outages, the areas out, and planned interruptions for the
-  next week, from Hydro-Québec's Info-pannes feed (Québec only for now). A traced place lists
-  outages and planned work within 25 km. The **Live grid events** workflow reads the feed every
+- **Outages (live):** current outages, the areas out, and planned interruptions for the next
+  week across Canada, from 17 utilities: Hydro-Québec (open data), BC Hydro, FortisBC, ENMAX,
+  FortisAlberta, EPCOR, SaskPower, Manitoba Hydro, Hydro One, Toronto Hydro, Hydro Ottawa,
+  Alectra, NB Power, Nova Scotia Power, Maritime Electric, Newfoundland Power and NL Hydro. They
+  show on the landing map too; click one to trace the lines feeding it, and a traced place lists
+  outages and planned work within 25 km. The **Live grid events** workflow reads every feed each
   15 minutes and publishes `live.json` to the `live` branch; the site re-reads it every 5 minutes.
+  Not covered yet: ATCO (its map needs a sign-in), the territories, and smaller local utilities.
 - **Base map:** Canada alone, drawn on the page itself: OpenStreetMap's provincial borders and
   coastline (via Overture), simplified together so neighbouring provinces share one border, with
   a finer set once zoomed in; lakes and rivers cut at the border, and city names.
@@ -91,7 +95,10 @@ by `.github/workflows/live.yml` on its own branch, so it doesn't redeploy the si
 - Retail prices: Hydro-Québec, *Comparison of Electricity Prices in Major North American Cities*, 2025
 - Power lines and postal areas: [Overture Maps](https://overturemaps.org/) infrastructure and address layers; the lines come from OpenStreetMap (© OpenStreetMap contributors, ODbL)
 - Province and territory outlines: OpenStreetMap boundaries and coastline via Overture Maps' divisions layer (ODbL); lakes, rivers and city names: Natural Earth (public domain)
-- Outages and planned interruptions: Hydro-Québec, Info-pannes (CC BY-NC 4.0: non-commercial use only)
+- Outages and planned interruptions: Hydro-Québec, Info-pannes (CC BY-NC 4.0: non-commercial use
+  only). Every other utility's outages are read from its own public outage map: the feeds are
+  public but undocumented, the data belongs to each utility, and none is published under an open
+  licence. Ask the utility before any commercial use.
 
 The map's look follows Headwatts: a hand-drawn canvas, a warm price ramp and fuel colours,
 and Gaussian-blurred colour fields clipped to land.

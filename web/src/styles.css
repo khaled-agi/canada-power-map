@@ -334,3 +334,5 @@ button, input { font: inherit; color: inherit; }
 .live-strip .live-dot { margin-right: 7px; vertical-align: 1px; }
 .live-strip:hover { border-color: var(--ink); }
 .live-go { margin-left: auto; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.prov-out { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prov-out strong { color: var(--ink); font-weight: 500; margin-right: 3px; }
