@@ -6,9 +6,24 @@ plants and lines behind its electricity, hour by hour, on a typical day of the y
 Inspired by [Headwatts](https://headwatts.rmcentush.com/), which does this for the United States.
 This project follows its architecture and ideas with its own code and Canadian data.
 
-> **Status:** scaffold. The map of provinces and territories, the three views, postal-code lookup
-> to province, and English/French are in place. Data arrives province by province, starting with
-> Ontario.
+> **Status:** the national **Plants** and **Prices** maps run on real data. Power lines and
+> tracing a postal code to its plants are next.
+
+**What's on the site now**
+
+- **Plants:** 744 generating stations of 10 MW or more, and a smooth map of the fuel making the
+  most power nearby, hour by hour for a typical day of any month. Canada-wide or by province,
+  with a 24-hour stacked chart you can scrub or play.
+- **Prices → Retail:** home electricity prices per kWh in 12 cities (Hydro-Québec's 2025
+  comparison), shaded across each province.
+- **Prices → Wholesale:** Ontario's hourly market price (IESO). Provinces with regulated
+  utilities and no hourly market are hatched.
+- **Power:** plants of 100 MW or more, sized by this hour's output.
+
+**Reported vs estimated:** Ontario's hourly output and prices are reported by IESO, and monthly
+generation by province comes from Statistics Canada. Outside Ontario, each fuel's hour-by-hour
+shape is estimated from those monthly totals, and each plant's output is its share of its
+province's capacity for that fuel.
 
 ## Docs
 
@@ -28,7 +43,11 @@ web/        Vite + TypeScript site; the map is drawn by hand on a 2D canvas (no 
 Needs Python 3.11+ and Node 20+.
 
 ```bash
-python3 pipeline/build_map.py
+python3 pipeline/download.py
+```
+
+```bash
+python3 pipeline/build_map.py && python3 pipeline/build_heat.py
 ```
 
 ```bash
@@ -42,6 +61,11 @@ In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**
 
 ## Data credits
 
-Province outlines: Natural Earth (public domain), to be replaced by Statistics Canada boundary
-files (Open Government Licence – Canada). Further sources are listed in the data plan and will be
-credited on the site as each is added.
+- Plants: [WRI Global Power Plant Database](https://datasets.wri.org/datasets/global-power-plant-database) (CC BY 4.0), mostly from Natural Resources Canada
+- Generation: Statistics Canada, table 25-10-0015-01 (Open Government Licence – Canada)
+- Ontario hourly output and prices: [IESO](https://reports-public.ieso.ca/public/)
+- Retail prices: Hydro-Québec, *Comparison of Electricity Prices in Major North American Cities*, 2025
+- Outlines: Natural Earth (public domain)
+
+The map's look follows Headwatts: a hand-drawn canvas, a warm price ramp and fuel colours,
+and Gaussian-blurred colour fields clipped to land.

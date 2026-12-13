@@ -12,14 +12,6 @@ export interface Province {
   rings: number[][];
 }
 
-export interface Manifest {
-  notice: string;
-  provinces: Province[];
-  files: Record<string, string>;
-  grids: Record<string, string>;
-  heat: Record<string, string>;
-  months: string[];
-}
 
 export async function load<T>(name: string): Promise<T> {
   const url = `${import.meta.env.BASE_URL}data/${name}.json`;
@@ -39,4 +31,34 @@ export function* decodeRing(ring: number[]): Generator<[number, number]> {
     y += ring[i + 1];
     yield [x / 1000, y / 1000];
   }
+}
+
+/** heat/plants: one row per plant ≥ 10 MW, and hourly profiles per province and fuel. */
+export interface PlantsFile {
+  fuels: string[];
+  months: string[];
+  columns: string[];
+  /** [name, province, fuel index, lon, lat, MW, share of its province's output for that fuel, owner] */
+  rows: [string, string, number, number, number, number, number, string][];
+  /** province → fuel → [12 calendar months][24 hours] average MW */
+  profiles: Record<string, Record<string, number[][]>>;
+  notes: Record<string, string>;
+}
+
+/** heat/prices: hourly wholesale where a market publishes it, and retail by city. */
+export interface PricesFile {
+  /** province → [12 calendar months][24 hours] $/MWh, null where not published */
+  wholesale: Record<string, (number | null)[][]>;
+  /** [city, province, lon, lat, ¢/kWh] */
+  retail: [string, string, number, number, number][];
+  notes: Record<string, string>;
+}
+
+export interface Manifest {
+  notice: string;
+  provinces: Province[];
+  files: Record<string, string>;
+  grids: Record<string, string>;
+  heat: { plants?: string; prices?: string };
+  months: string[];
 }
