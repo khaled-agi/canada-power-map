@@ -34,7 +34,7 @@ RAW = CACHE / "raw"
 MIN_KV = 60  # below this a line is distribution, not transmission
 TOLERANCE = 0.003  # degrees, about 300 m: enough detail for a city-scale zoom
 SUBSTATION_KM = 1.5
-LINK_KM = 40  # plants farther than this from any line are left unlinked
+LINK_KM = 300  # every plant joins the grid; far ones by one straight leg
 MIN_COMPONENT_KM = 25  # isolated stubs shorter than this are dropped
 KM_PER_DEG = 111.32
 

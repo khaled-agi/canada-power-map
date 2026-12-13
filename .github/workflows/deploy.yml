@@ -41,6 +41,7 @@ jobs:
           python3 pipeline/build_heat.py
           python3 pipeline/build_grid.py
           python3 pipeline/build_base.py
+          python3 pipeline/live.py || true  # a snapshot; the site prefers the live branch
       - name: Build site
         working-directory: web
         run: |

@@ -24,9 +24,15 @@ This project follows its architecture and ideas with its own code and Canadian d
   (FSA, the first three characters of a postal code) there, flies to it, and draws the routes
   along the power lines from the plants that feed it. Solid routes are plants owned by the
   supplier (Hydro-Québec, BC Hydro, OPG…); dashed ones are likely grid sources. The panel gives
-  the supplier, the fuel mix at that hour, the top plants with their distances, the day's output
+  the supplier, the place's own fuel mix at that hour (every plant in the province counts by its
+  output that hour and its distance along the lines, so two postal areas in one province differ),
+  the top plants with their distances, the day's output
   chart and the yearly cost of 1,000 kWh a month. A click is named by the postal area most
   addresses around it share (in 0.05° squares), and the route ends at the exact point clicked.
+- **Outages (live):** current power outages, the areas out, and planned interruptions for the
+  next week, from Hydro-Québec's Info-pannes feed (Québec only for now). A traced place lists
+  outages and planned work within 25 km. The **Live grid events** workflow reads the feed every
+  15 minutes and publishes `live.json` to the `live` branch; the site re-reads it every 5 minutes.
 - **Base map:** sea and lakes, 1:10m coastlines and rivers once zoomed in, city names, and the
   neighbouring United States and Greenland for context.
 
@@ -72,7 +78,8 @@ cd web && npm install && npm run dev
 ## Deploy
 
 In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. Every push to
-`main` then rebuilds the data and publishes the site.
+`main` then rebuilds the data and publishes the site. The live outage file is refreshed separately
+by `.github/workflows/live.yml` on its own branch, so it doesn't redeploy the site.
 
 ## Data credits
 
@@ -82,6 +89,7 @@ In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**
 - Retail prices: Hydro-Québec, *Comparison of Electricity Prices in Major North American Cities*, 2025
 - Power lines and postal areas: [Overture Maps](https://overturemaps.org/) infrastructure and address layers; the lines come from OpenStreetMap (© OpenStreetMap contributors, ODbL)
 - Outlines: Natural Earth (public domain)
+- Outages and planned interruptions: Hydro-Québec, Info-pannes (CC BY-NC 4.0: non-commercial use only)
 
 The map's look follows Headwatts: a hand-drawn canvas, a warm price ramp and fuel colours,
 and Gaussian-blurred colour fields clipped to land.

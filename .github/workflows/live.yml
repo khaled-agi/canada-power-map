@@ -1,0 +1,40 @@
+name: Live grid events
+
+# Every 15 minutes (the outage feed's own update rate), collect outages and planned
+# interruptions and publish them as live.json on the `live` branch. The site reads it from
+# raw.githubusercontent.com, so live data never needs a full rebuild of the site.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Collect
+        run: python3 pipeline/live.py "$RUNNER_TEMP/live.json"
+      - name: Publish to the live branch
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf publish && mkdir publish && cd publish
+          git init -q -b live
+          cp ../live.json .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live.json
+          git commit -q -m "Live grid events $(date -u +%FT%TZ)"
+          # One commit, replaced each time, so the branch never grows.
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live

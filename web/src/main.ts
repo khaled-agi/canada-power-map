@@ -7,10 +7,11 @@ import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type Pr
 import { globalField, regionalField, type FieldPoint } from './field';
 import { FUEL_COLOR, FUELS, GRID_ORDER, fuelIcon, priceColor, rgb, type Fuel } from './fuels';
 import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Fsa, type GridFile, type Polyline } from './grid';
+import { loadLive, utilityNow, utilityToday, type GridEvent, type Live } from './live';
 import { project, unproject } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
 
-type View = 'power' | 'plants' | 'prices';
+type View = 'power' | 'plants' | 'prices' | 'outages';
 type PriceMode = 'wholesale' | 'retail';
 type Transform = { scale: number; x: number; y: number };
 type Box = [number, number, number, number];
@@ -47,8 +48,10 @@ interface Source {
 interface Trace {
   fsa: Fsa;
   sources: Source[];
-  /** Sum of weights by fuel over all of the province's plants, kept or not. */
-  fuelWeight: Map<Fuel, number>;
+  /** Every plant in the province with its distance to the place, kept or not. */
+  pool: { plant: Plant; decay: number }[];
+  /** This place's mix this hour: nearer plants count for more. */
+  mix: Map<Fuel, number>;
   startedAt: number;
 }
 
@@ -129,11 +132,15 @@ const ripples: { p: [number, number]; start: number }[] = [];
 let wiresAlpha = 1; // the landing map's colours and pulses fade out while a place is traced
 let wirePaths: Map<string, Path2D> | null = null;
 const icons = new Map<Fuel, HTMLImageElement>();
+let live: Live | null = null;
+let liveTried = false;
+const LIVE_MS = 5 * 60 * 1000; // re-read the live file this often
 
 const t = (key: Key, vars?: Record<string, string>) => text(state.lang, key, vars);
 
 function viewFromUrl(): View {
   const heat = params.get('heat');
+  if (params.get('show') === 'outages') return 'outages';
   if (heat === 'plants') return 'plants';
   if (heat === 'prices' || heat === 'retail' || heat === 'wholesale') return 'prices';
   return 'power';
@@ -151,6 +158,7 @@ function writeUrl() {
   }
   else {
     if (state.view === 'plants') p.set('heat', 'plants');
+    if (state.view === 'outages') p.set('show', 'outages');
     if (state.view === 'prices') p.set('heat', state.priceMode === 'wholesale' ? 'wholesale' : 'retail');
     if (state.scope === 'provinces') p.set('by', 'provinces');
     if (state.selected) p.set('in', state.selected.toLowerCase());
@@ -277,6 +285,11 @@ function countryBox(): Box {
 /** Where the camera should be for the current state. */
 function target(): Transform {
   if (state.trace) return frame(traceBox(state.trace), 160);
+  if (state.view === 'outages' && live && live.provinces.size === 1) {
+    // Only one utility's feed so far: frame where its customers live, not the whole province.
+    const box = eventsBox([...live.outages, ...live.planned]);
+    if (box) return frame(box, 300);
+  }
   if (state.selected && state.view !== 'power') {
     const s = shapes.find((x) => x.province.code === state.selected);
     if (s) return frame(s.bounds);
@@ -640,8 +653,9 @@ function draw(time = performance.now()) {
   }
 
   let taken: Box[] = [];
-  if (state.view === 'power' || state.trace) {
+  if (state.view === 'power' || state.view === 'outages' || state.trace) {
     drawWires(time, dpr);
+    if (state.view === 'outages' || state.trace) drawEvents(time, dpr);
     drawRipples(time, dpr);
     if (state.trace) taken = drawTrace(state.trace, time, dpr);
   } else {
@@ -675,7 +689,7 @@ const blend = (a: readonly number[], b: readonly number[], u: number) => a.map((
 function drawWires(time: number, dpr: number) {
   if (!grid) return;
   const { scale } = state.transform;
-  const goal = state.trace ? 0 : 1;
+  const goal = state.trace || state.view === 'outages' ? 0 : 1;
   wiresAlpha += (goal - wiresAlpha) * 0.08;
   if (Math.abs(wiresAlpha - goal) < 0.01) wiresAlpha = goal;
   inWorld(dpr);
@@ -946,10 +960,144 @@ function frameLoop(time: number) {
   const moving =
     flight !== null ||
     ripples.length > 0 ||
-    (!reducedMotion && (state.view === 'power' || state.trace !== null)) ||
+    (!reducedMotion && (state.view === 'power' || state.trace !== null || (state.view === 'outages' && !!live?.outages.length))) ||
     (state.trace?.sources.some((s) => Math.abs(s.shown - s.share) > 0.001) ?? false) ||
     (wiresAlpha > 0 && wiresAlpha < 1);
   if (moving) request();
+}
+
+// --- Live outages and planned work -------------------------------------------------------
+
+const OUTAGE: [number, number, number] = [214, 64, 44];
+const PLANNED: [number, number, number] = [196, 134, 22];
+
+/** Planned interruptions worth drawing: those under way or starting in the next week. */
+function upcoming(): GridEvent[] {
+  if (!live) return [];
+  const week = utilityToday(7);
+  return live.planned.filter((e) => e.start.slice(0, 10) <= week);
+}
+
+function eventRadius(e: GridEvent): number {
+  // Outages are the news: they stay larger than planned work of the same size.
+  return e.kind === 'outage' ? Math.min(14, 4.5 + Math.sqrt(e.customers) * 0.5) : Math.min(9, 2.5 + Math.sqrt(e.customers) * 0.3);
+}
+
+function eventsBox(events: GridEvent[]): Box | null {
+  if (!events.length) return null;
+  const xs = events.map((e) => e.p[0]).sort((a, b) => a - b);
+  const ys = events.map((e) => e.p[1]).sort((a, b) => a - b);
+  // The middle 96%, so one remote event doesn't zoom the map out.
+  const q = (v: number[], f: number) => v[Math.min(v.length - 1, Math.max(0, Math.round(f * (v.length - 1))))];
+  return [q(xs, 0.02), q(ys, 0.02), q(xs, 0.98), q(ys, 0.98)];
+}
+
+/** Outage areas, outages (pulsing) and planned work, in screen pixels over the map. */
+function drawEvents(time: number, dpr: number) {
+  if (!live) return;
+  const { scale, x, y } = state.transform;
+  const faded = state.trace ? 0.75 : 1;
+  inWorld(dpr);
+  ctx.fillStyle = rgb(OUTAGE, 0.16 * faded);
+  ctx.strokeStyle = rgb(OUTAGE, 0.5 * faded);
+  ctx.lineWidth = 0.8 / scale;
+  ctx.fill(live.areas, 'nonzero');
+  ctx.stroke(live.areas);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const at = (e: GridEvent) => [e.p[0] * scale + x, e.p[1] * scale + y];
+  // Planned: hollow amber rings, dashed.
+  ctx.setLineDash([2.5, 2]);
+  ctx.lineWidth = 1.4;
+  for (const e of upcoming()) {
+    const [px, py] = at(e);
+    if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
+    ctx.beginPath();
+    ctx.arc(px, py, eventRadius(e), 0, Math.PI * 2);
+    ctx.fillStyle = rgb(PLANNED, 0.06 * faded);
+    ctx.fill();
+    ctx.strokeStyle = rgb(PLANNED, 0.6 * faded);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Outages: solid red, with a ring spreading out from each.
+  for (const e of live.outages) {
+    const [px, py] = at(e);
+    const r = eventRadius(e);
+    if (!reducedMotion) {
+      const phase = ((time / 1600 + (e.lon * 7.3) % 1) % 1 + 1) % 1;
+      ctx.beginPath();
+      ctx.arc(px, py, r + phase * 14, 0, Math.PI * 2);
+      ctx.strokeStyle = rgb(OUTAGE, 0.45 * (1 - phase) * faded);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = rgb(OUTAGE, 0.9 * faded);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+}
+
+function eventAt(cx: number, cy: number): GridEvent | null {
+  if (!live || !(state.view === 'outages' || state.trace)) return null;
+  const { scale, x, y } = state.transform;
+  let best: GridEvent | null = null;
+  let bestD = Infinity;
+  for (const e of [...live.outages, ...upcoming()]) {
+    const d = Math.hypot(e.p[0] * scale + x - cx, e.p[1] * scale + y - cy) - eventRadius(e);
+    // Outages sit on top of planned work: prefer them when both are under the pointer.
+    const rank = d + (e.kind === 'planned' ? 2 : 0);
+    if (d < 5 && rank < bestD) { best = e; bestD = rank; }
+  }
+  return best;
+}
+
+/** The postal area and town nearest an event, for naming it. */
+function eventPlace(e: GridEvent): string {
+  const near = places?.at(e.lon, e.lat, 12);
+  if (near?.city) return near.city;
+  const fsa = grid?.nearestFsa(e.p);
+  return fsa ? `${fsa.city || fsa.code}` : provinceName(e.province);
+}
+
+/** "2026-12-13 14:05" (utility time) → "2:05 p.m." today, or "Dec 14, 2:05 p.m.". */
+function when(stamp: string): string {
+  const m = stamp.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+  if (!m) return '—';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+  const locale = state.lang === 'fr' ? 'fr-CA' : 'en-CA';
+  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  return stamp.slice(0, 10) === utilityNow().slice(0, 10) ? time : `${d.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${time}`;
+}
+
+/** A planned window, without repeating the day when it ends the day it starts. */
+function span(e: GridEvent): string {
+  const end = e.end.slice(0, 10) === e.start.slice(0, 10) ? when(e.end).split(', ').pop() : when(e.end);
+  return `${when(e.start)} – ${end}`;
+}
+
+function eventTip(e: GridEvent): string {
+  const customers = t('customers', { n: e.customers.toLocaleString(state.lang === 'fr' ? 'fr-CA' : 'en-CA') });
+  if (e.kind === 'outage') {
+    return `<strong>${t('outageAt', { place: eventPlace(e) })}</strong><span>${customers} · ${t(`cause_${e.cause || 'unknown'}` as Key)}</span>
+      <span>${t('since', { time: when(e.start) })}</span>
+      <span class="tip-now">${e.end ? t('eta', { time: when(e.end) }) : t('noEta')}</span>
+      ${e.status ? `<span>${t(`crew_${e.status}` as Key)}</span>` : ''}`;
+  }
+  return `<strong>${t('plannedAt', { place: eventPlace(e) })}</strong><span>${customers}</span>
+    <span class="tip-now">${span(e)}</span>`;
+}
+
+function refreshLive() {
+  loadLive().then((l) => {
+    liveTried = true;
+    if (l) live = l;
+    if (state.view === 'outages' && !state.trace) flyTo(target());
+    render();
+  });
 }
 
 // --- Tracing a place ---------------------------------------------------------------------
@@ -957,31 +1105,30 @@ function frameLoop(time: number) {
 /** The plants feeding a place, with routes along the grid where one reaches it. */
 function computeTrace(fsa: Fsa): Trace {
   const code = fsa.province;
-  let km: Float64Array | null = null, via: Int32Array | null = null, homeLink = Infinity;
-  if (grid && grid.nodes.length) {
-    // Start on the piece of grid that carries most of the province's power, not an isolated stub.
-    const weight = new Map<number, number>();
-    plants.forEach((pl, i) => {
-      const link = grid!.links[i];
-      if (pl.code !== code || !link) return;
-      const c = grid!.component[link[0]];
-      weight.set(c, (weight.get(c) ?? 0) + pl.mw);
-    });
-    const main = [...weight.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? -1;
-    const node = grid.nearestNode(fsa.p, main);
-    homeLink = Math.hypot(grid.nodes[2 * node] - fsa.p[0], grid.nodes[2 * node + 1] - fsa.p[1]) * EARTH_KM;
-    // Always route along the lines; only the leg from the place to the nearest line is straight.
-    ({ km, via } = grid.paths(node, 4000));
-  }
+  // One search per connected piece of grid, each starting at the line nearest the place, so
+  // plants on a separate grid (Newfoundland's island and Labrador, say) still route along lines.
+  // Only the leg from the place to that nearest line is straight.
+  const searches = new Map<number, { km: Float64Array; via: Int32Array; homeLink: number }>();
+  const searchFor = (component: number) => {
+    let s = searches.get(component);
+    if (!s && grid) {
+      const node = grid.nearestNode(fsa.p, component);
+      const homeLink = Math.hypot(grid.nodes[2 * node] - fsa.p[0], grid.nodes[2 * node + 1] - fsa.p[1]) * EARTH_KM;
+      s = { ...grid.paths(node, 4000), homeLink };
+      searches.set(component, s);
+    }
+    return s;
+  };
   const owns = SUPPLIER[code]?.owns;
   const all: Source[] = [];
   plants.forEach((plant, i) => {
     if (plant.code !== code) return;
     const link = grid?.links[i];
     let line: Polyline, dist: number, mapped = false;
-    if (grid && km && via && link && Number.isFinite(km[link[0]])) {
-      line = polyline([plant.p[0], plant.p[1], ...grid.route(link[0], via), fsa.p[0], fsa.p[1]]);
-      dist = km[link[0]] + link[1] + homeLink;
+    const search = grid && link ? searchFor(grid.component[link[0]]) : undefined;
+    if (grid && link && search && Number.isFinite(search.km[link[0]])) {
+      line = polyline([plant.p[0], plant.p[1], ...grid.route(link[0], search.via), fsa.p[0], fsa.p[1]]);
+      dist = search.km[link[0]] + link[1] + search.homeLink;
       mapped = true;
     } else {
       line = polyline([plant.p[0], plant.p[1], fsa.p[0], fsa.p[1]]);
@@ -990,40 +1137,47 @@ function computeTrace(fsa: Fsa): Trace {
     all.push({
       plant, km: dist, mapped, line,
       owned: !!owns && (owns.test(plant.owner) || owns.test(plant.name)),
-      weight: dayOutput(plant) / (1 + (dist / 300) ** 2),
+      weight: dayOutput(plant) * decay(dist),
       share: 0, shown: 0,
     });
   });
-  const fuelWeight = new Map<Fuel, number>();
-  for (const s of all) fuelWeight.set(s.plant.fuel, (fuelWeight.get(s.plant.fuel) ?? 0) + s.weight);
   // Keep the plants that matter most over the day.
-  const dayMix = new Map<Fuel, number>();
-  for (let h = 0; h < 24; h++) for (const [f, v] of mixAt(code, h)) dayMix.set(f, (dayMix.get(f) ?? 0) + v / 24);
-  const dayShare = (s: Source) => ((dayMix.get(s.plant.fuel) ?? 0) * s.weight) / (fuelWeight.get(s.plant.fuel) || 1);
-  all.sort((a, b) => dayShare(b) - dayShare(a));
+  const totalWeight = all.reduce((sum, s) => sum + s.weight, 0) || 1;
+  all.sort((a, b) => b.weight - a.weight);
   const kept: Source[] = [];
   let covered = 0;
   for (const s of all) {
-    const v = dayShare(s);
+    const v = s.weight / totalWeight;
     if (v < 0.01 || kept.length >= 12 || (covered > 0.9 && kept.length >= 4)) break;
     kept.push(s);
     covered += v;
   }
-  const trace: Trace = { fsa, sources: kept, fuelWeight, startedAt: 0 };
+  const pool = all.map((s) => ({ plant: s.plant, decay: decay(s.km) }));
+  const trace: Trace = { fsa, sources: kept, pool, mix: new Map(), startedAt: 0 };
   updateShares(trace);
   for (const s of kept) s.shown = s.share;
   return trace;
 }
 
-/** Each source's share of the place's power this hour: its fuel's share of the province's
- *  generation, split among that fuel's plants by output and distance. */
+/** How much a plant's output counts at a place this far away along the lines. Power mixes
+ *  across a whole grid, but nearby plants make up more of what reaches a place. */
+function decay(km: number): number {
+  return 1 / (1 + (km / 300) ** 2);
+}
+
+/** Each source's share of the place's power this hour, and the place's mix: every plant in
+ *  the province counts by its output this hour, discounted by distance along the lines. */
 function updateShares(trace: Trace) {
-  const mix = mixAt(trace.fsa.province);
-  for (const s of trace.sources) {
-    const day = dayOutput(s.plant);
-    const hourFactor = day > 0 ? output(s.plant) / day : 0;
-    s.share = ((mix.get(s.plant.fuel) ?? 0) * s.weight * hourFactor) / (trace.fuelWeight.get(s.plant.fuel) || 1);
+  let total = 0;
+  const byFuel = new Map<Fuel, number>();
+  for (const { plant, decay: d } of trace.pool) {
+    const v = output(plant) * d;
+    total += v;
+    byFuel.set(plant.fuel, (byFuel.get(plant.fuel) ?? 0) + v);
   }
+  total ||= 1;
+  trace.mix = new Map([...byFuel].map(([f, v]) => [f, v / total]));
+  for (const s of trace.sources) s.share = (output(s.plant) * decay(s.km)) / total;
 }
 
 function traceBox(trace: Trace): Box {
@@ -1272,10 +1426,65 @@ function renderPower() {
     <p class="note small">${t('homeLines')}</p>`;
 }
 
+function fmtNumber(n: number): string {
+  return n.toLocaleString(state.lang === 'fr' ? 'fr-CA' : 'en-CA');
+}
+
+function eventItem(e: GridEvent, i: number): string {
+  const detail = e.kind === 'outage'
+    ? `${t('since', { time: when(e.start) })}${e.end ? ` · ${t('eta', { time: when(e.end) })}` : ''}`
+    : span(e);
+  return `<li data-event="${e.kind}:${i}"><span class="ev-dot ev-${e.kind}"></span>
+    <span class="ev-text"><span class="ev-place">${eventPlace(e)}</span><span class="ev-when">${detail}</span></span>
+    <span class="ev-n">${fmtNumber(e.customers)}</span></li>`;
+}
+
+function eventsLegend(): string {
+  return `<p class="ev-legend"><span><i class="ev-dot ev-outage"></i>${t('legendOutage')}</span><span><i class="ev-dot ev-planned"></i>${t('legendPlanned')}</span><span><i class="ev-area"></i>${t('legendArea')}</span></p>`;
+}
+
+function renderOutages() {
+  if (!live) return `<p class="eyebrow">${t('liveEyebrow')}</p><h1 class="headline">${t('outages')}</h1>
+    <p class="subline">${liveTried ? t('outagesUnavailable') : t('loading')}</p>`;
+  const out = live.outages;
+  const planned = upcoming().sort((a, b) => a.start.localeCompare(b.start));
+  const customers = out.reduce((sum, e) => sum + e.customers, 0);
+  const updated = live.updated.toLocaleTimeString(state.lang === 'fr' ? 'fr-CA' : 'en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
+  const causes = new Map<string, number>();
+  for (const e of out) causes.set(e.cause || 'unknown', (causes.get(e.cause || 'unknown') ?? 0) + e.customers);
+  const largest = [...out].sort((a, b) => b.customers - a.customers).slice(0, 6);
+  const index = (e: GridEvent) => (e.kind === 'outage' ? live!.outages : live!.planned).indexOf(e);
+  return `<p class="eyebrow"><span class="live-dot"></span>${t('liveEyebrow')} · ${t('updated', { time: updated })}</p>
+    <h1 class="headline">${out.length ? t('outagesHeadline', { n: fmtNumber(customers) }) : t('outagesNone')}</h1>
+    <p class="subline">${t('outagesSub', { outages: fmtNumber(out.length), planned: fmtNumber(planned.length), customers: fmtNumber(planned.reduce((s, e) => s + e.customers, 0)) })}</p>
+    ${eventsLegend()}
+    ${causes.size ? `<div class="mix-key">${[...causes].sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span><i style="background:${rgb(OUTAGE)}"></i>${t(`cause_${c}` as Key)} ${fmtNumber(n)}</span>`).join('')}</div>` : ''}
+    ${largest.length ? `<p class="mini-title">${t('largestOutages')}</p><ol class="events-list">${largest.map((e) => eventItem(e, index(e))).join('')}</ol>` : ''}
+    ${planned.length ? `<p class="mini-title">${t('plannedNext')}</p><ol class="events-list">${planned.slice(0, 6).map((e) => eventItem(e, index(e))).join('')}</ol>` : ''}
+    <p class="note small">${t('outagesOnly')}</p>
+    <p class="note small">${t('outagesCredit')}</p>`;
+}
+
+/** Outages and planned work within reach of a traced place. */
+function nearbyEvents(fsa: Fsa): string {
+  if (!live) return '';
+  if (!live.provinces.has(fsa.province)) return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>`;
+  const km = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM;
+  const near = [...live.outages, ...upcoming()].filter((e) => km(e) <= 25).sort((a, b) => (a.kind === b.kind ? km(a) - km(b) : a.kind === 'outage' ? -1 : 1));
+  const index = (e: GridEvent) => (e.kind === 'outage' ? live!.outages : live!.planned).indexOf(e);
+  return `<p class="mini-title">${t('nearbyTitle')}</p>
+    ${near.length ? `<ol class="events-list">${near.slice(0, 4).map((e) => eventItem(e, index(e))).join('')}</ol>${near.length > 4 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 4) })}</p>` : ''}` : `<p class="note small">${t('nearbyNone')}</p>`}`;
+}
+
+function provinceLine(code: string): string {
+  const [fuel, share] = [...mixAt(code).entries()].sort((a, b) => b[1] - a[1])[0] ?? ['other', 0];
+  return t('provinceMix', { province: provinceName(code), share: pct(share), fuel: t(fuel as Fuel).toLowerCase() });
+}
+
 function renderPlace(trace: Trace) {
   const { fsa } = trace;
   const code = fsa.province;
-  const ranked = [...mixAt(code).entries()].sort((a, b) => b[1] - a[1]);
+  const ranked = [...trace.mix.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const [topFuel, topShare] = ranked[0] ?? (['other', 0] as [Fuel, number]);
   const top = [...trace.sources].sort((a, b) => b.share - a.share).slice(0, 3);
   const list = top
@@ -1299,8 +1508,10 @@ function renderPlace(trace: Trace) {
       <div class="place-top"><p class="mini-title">${t('topSources')}</p>${trace.sources.length ? `<ol class="sources-list">${list}</ol>` : `<p class="note small">${t('noPlants')}</p>`}</div>
     </div>
     <div class="mix-key">${ranked.filter(([, v]) => v >= 0.005).map(([f, v]) => `<span><i style="background:${rgb(FUEL_COLOR[f])}"></i>${t(f)} ${pct(v)}</span>`).join('')}</div>
+    <p class="note small">${provinceLine(code)}</p>
     <p class="chart-key">${price ? `<span class="chart-line"></span>${t('wholesale')} ${t('perMwh')}` : `<span>${t('provinceDay', { province: provinceName(code) })}</span>`}</p>
     <div class="chart-row">${playButton()}<div class="chart-box" id="chart">${stackedChart(scopeSeries(code), state.hour, price)}</div></div>
+    ${nearbyEvents(fsa)}
     <p class="mini-title">${t('homeCost')}</p>
     ${cost}
     <p class="route-key"><span class="solid"></span>${t('owned')}<span class="dashed"></span>${t('estimatedSource')}</p>
@@ -1313,8 +1524,10 @@ function render() {
   $('lang').textContent = t('switchLang');
   document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(!state.trace && b.dataset.view === state.view)));
   panel.className = `panel view-${state.trace ? 'place' : state.view}`;
+  // For checks: how many traced sources lack a route along the lines.
+  panel.dataset.unmapped = state.trace ? String(state.trace.sources.filter((s) => !s.mapped).length) : '';
   panel.innerHTML =
-    (state.trace ? renderPlace(state.trace) : state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : renderPower()) +
+    (state.trace ? renderPlace(state.trace) : state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : state.view === 'outages' ? renderOutages() : renderPower()) +
     `<details class="sources"><summary>${t('sources')}</summary><p>${t('sourcesText')}</p></details>`;
   request();
 }
@@ -1383,6 +1596,12 @@ function search(raw: string) {
 function wire() {
   canvas.addEventListener('pointermove', (e) => {
     const { clientX: cx, clientY: cy } = e;
+    const ev = eventAt(cx, cy);
+    if (ev) {
+      placeTip(eventTip(ev), cx, cy);
+      canvas.style.cursor = 'default';
+      return;
+    }
     if (state.trace) {
       const s = sourceAt(cx, cy);
       if (s !== state.focus) {
@@ -1395,7 +1614,7 @@ function wire() {
     }
     const shape = shapeAt(cx, cy);
     const code = shape?.province.code ?? null;
-    if (state.view === 'power') {
+    if (state.view === 'power' || state.view === 'outages') {
       const fsa = shape ? placeAt(toWorld(cx, cy)) : null;
       placeTip(fsa ? `<span>${t('traceHint', { fsa: `<strong>${fsa.code}</strong>`, city: fsa.city || provinceName(fsa.province) })}</span>` : null, cx, cy);
       canvas.style.cursor = fsa ? 'pointer' : '';
@@ -1419,7 +1638,7 @@ function wire() {
     const { clientX: cx, clientY: cy } = e;
     const shape = shapeAt(cx, cy);
     const code = shape?.province.code ?? null;
-    if (state.view === 'power' || state.trace) {
+    if (state.view === 'power' || state.view === 'outages' || state.trace) {
       // Anywhere on land: find the postal area there and trace its power.
       if (!shape) return;
       const fsa = placeAt(toWorld(cx, cy));
@@ -1457,6 +1676,14 @@ function wire() {
   });
 
   panel.addEventListener('click', (e) => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>('[data-event]');
+    if (item && live) {
+      const [kind, i] = item.dataset.event!.split(':');
+      const ev = (kind === 'outage' ? live.outages : live.planned)[Number(i)];
+      const place = ev ? placeAt(ev.p) : null;
+      if (place) startTrace(place);
+      return;
+    }
     const el = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!el) return;
     if (el.id === 'back') return clearTrace();
@@ -1559,6 +1786,8 @@ async function main() {
   const fsa = at ? fsaFromInput(at) : null;
   fit();
   render();
+  refreshLive();
+  setInterval(refreshLive, LIVE_MS);
   // The detailed map and the place lookup aren't needed for the first paint.
   const extras = Promise.all([
     manifest.base ? load<BaseFile>(`base/${manifest.base}`).then((f) => { base = new Base(f); layerKey = ''; request(); }) : null,
