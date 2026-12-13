@@ -18,8 +18,9 @@ This project follows its architecture and ideas with its own code and Canadian d
   comparison), shaded across each province.
 - **Prices → Wholesale:** Ontario's hourly market price (IESO). Provinces with regulated
   utilities and no hourly market are hatched.
-- **Power (landing):** Canada's high-voltage grid (146,000 km of lines), each line coloured by
-  the large plant nearest along the wires, with pulses running out from the plants.
+- **Power (landing):** Canada's high-voltage grid (146,000 km of lines) in grey, with pulses in
+  the colour of the large plant nearest along the wires, and live outages on top (click one to
+  trace the lines feeding it).
 - **Trace:** click anywhere, or enter a postal code. The map finds the forward sortation area
   (FSA, the first three characters of a postal code) there, flies to it, and draws the routes
   along the power lines from the plants that feed it. Solid routes are plants owned by the
@@ -33,8 +34,9 @@ This project follows its architecture and ideas with its own code and Canadian d
   next week, from Hydro-Québec's Info-pannes feed (Québec only for now). A traced place lists
   outages and planned work within 25 km. The **Live grid events** workflow reads the feed every
   15 minutes and publishes `live.json` to the `live` branch; the site re-reads it every 5 minutes.
-- **Base map:** sea and lakes, 1:10m coastlines and rivers once zoomed in, city names, and the
-  neighbouring United States and Greenland for context.
+- **Base map:** Canada alone, drawn on the page itself: OpenStreetMap's provincial borders and
+  coastline (via Overture), simplified together so neighbouring provinces share one border, with
+  a finer set once zoomed in; lakes and rivers cut at the border, and city names.
 
 **Reported vs estimated:** Ontario's hourly output and prices are reported by IESO, and monthly
 generation by province comes from Statistics Canada. Outside Ontario, each fuel's hour-by-hour
@@ -88,7 +90,7 @@ by `.github/workflows/live.yml` on its own branch, so it doesn't redeploy the si
 - Ontario hourly output and prices: [IESO](https://reports-public.ieso.ca/public/)
 - Retail prices: Hydro-Québec, *Comparison of Electricity Prices in Major North American Cities*, 2025
 - Power lines and postal areas: [Overture Maps](https://overturemaps.org/) infrastructure and address layers; the lines come from OpenStreetMap (© OpenStreetMap contributors, ODbL)
-- Outlines: Natural Earth (public domain)
+- Province and territory outlines: OpenStreetMap boundaries and coastline via Overture Maps' divisions layer (ODbL); lakes, rivers and city names: Natural Earth (public domain)
 - Outages and planned interruptions: Hydro-Québec, Info-pannes (CC BY-NC 4.0: non-commercial use only)
 
 The map's look follows Headwatts: a hand-drawn canvas, a warm price ramp and fuel colours,

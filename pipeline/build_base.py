@@ -66,19 +66,50 @@ def rings_of(geometry: dict, tol: float, min_area: float) -> list[list[int]]:
     return out
 
 
+import shapely  # noqa: E402
+import shapely.geometry  # noqa: E402
+
+import provinces_geo  # noqa: E402
+
+
 def main() -> None:
     provinces = {}
     for f in load("ne_10m_admin_1_states_provinces"):
         p = f["properties"]
         if p.get("adm0_a3") == "CAN":
             provinces[p["postal"]] = rings_of(f["geometry"], DETAIL_TOL, 0.0004)
+    if provinces_geo.available():
+        # OpenStreetMap's boundaries and coastline (via Overture): finer, with shared borders.
+        for code, rings in provinces_geo.outlines(0.003, 0.0004).items():
+            provinces[code] = [e for e in (encode(r) for r in rings) if len(e) >= 8]
+
+    # Canada only: lakes and rivers are cut at the border (the provinces include their lakes).
+    canada = provinces_geo.canada() if provinces_geo.available() else None
+
+    def clip(geometry: dict) -> dict | None:
+        shape = shapely.geometry.shape(geometry)
+        if not shape.intersects(canada):
+            return None
+        if canada.contains(shape):
+            return geometry
+        part = shape.intersection(canada)
+        # Keep only parts of the original kind (a clip can leave stray points or lines).
+        dim = shapely.get_dimensions(shape)
+        keep = [g for g in getattr(part, "geoms", [part]) if not g.is_empty and shapely.get_dimensions(g) == dim]
+        if not keep:
+            return None
+        merged = shapely.MultiPolygon(keep) if dim == 2 else shapely.MultiLineString(keep)
+        return shapely.geometry.mapping(merged)
 
     lakes = []
     seen = set()
     for name in ("ne_10m_lakes", "ne_10m_lakes_north_america"):
         for f in load(name):
             p = f["properties"]
-            rings = rings_of(f["geometry"], DETAIL_TOL, 0.003)
+            geometry = clip(f["geometry"]) if canada is not None else f["geometry"]
+            if geometry is None:
+                continue
+            rings = rings_of(geometry, DETAIL_TOL, 0.003)
             key = (p.get("name"), len(rings))
             if not rings or key in seen:
                 continue
@@ -88,17 +119,17 @@ def main() -> None:
     rivers = []
     for f in load("ne_10m_rivers_lake_centerlines"):
         p = f["properties"]
-        for line in lines(f["geometry"]):
+        geometry = clip(f["geometry"]) if canada is not None else f["geometry"]
+        if geometry is None:
+            continue
+        for line in lines(geometry):
             if len(line) < 2 or not in_box(line):
                 continue
             simple = simplify(line, DETAIL_TOL * 1.5)
             if len(simple) >= 2:
                 rivers.append([rank(p), encode(simple)])
 
-    neighbours = []
-    for f in load("ne_50m_admin_0_countries"):
-        if f["properties"].get("ADM0_A3") in ("USA", "GRL"):
-            neighbours += rings_of(f["geometry"], CONTEXT_TOL, 0.05)
+    neighbours: list = []  # the map shows Canada alone
 
     cities = []
     for f in load("ne_10m_populated_places_simple"):

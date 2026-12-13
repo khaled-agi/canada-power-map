@@ -56,7 +56,7 @@ interface Trace {
 }
 
 const CELL = 4; // CSS px per field cell
-const PAPER: [number, number, number] = [245, 242, 235]; // the land colour fields fade into
+const PAPER: [number, number, number] = [244, 241, 233]; // the page, the land and the water: fields fade into it
 const INK: [number, number, number] = [36, 34, 31];
 const FLY_MS = 1400;
 const DRAW_MS = 1000;
@@ -528,8 +528,8 @@ const zoomK = () => state.transform.scale / homeView.scale;
 const detailed = () => !!base && zoomK() > 1.8;
 const landPath = () => (detailed() ? base!.country : country);
 const provincePath = (s: Shape) => (detailed() && base!.provinces.get(s.province.code)) || s.path;
-const WATER = 'rgb(236 237 233)'; // sea and lakes: a shade cooler than the land, barely there
-const COAST = 'rgba(36, 34, 31, 0.16)';
+const WATER = 'rgb(244 241 233)'; // the page: sea and lakes are drawn by their shores only
+const COAST = 'rgba(36, 34, 31, 0.3)';
 
 /** Lakes (and rivers, closer in) over the land, ranked so only the important ones show far out. */
 function drawWater(dpr: number) {
@@ -538,9 +538,10 @@ function drawWater(dpr: number) {
   const { scale } = state.transform;
   inWorld(dpr);
   const lakeRank = k < 1.8 ? 2 : k < 4 ? 5 : k < 10 ? 8 : 12;
-  ctx.fillStyle = WATER;
+  // Far out the lakes are shorelines on the page; closer in, a faint tint helps the eye.
+  ctx.fillStyle = k < 1.8 ? WATER : 'rgb(232 235 233)';
   ctx.strokeStyle = COAST;
-  ctx.lineWidth = 0.5 / scale;
+  ctx.lineWidth = 0.6 / scale;
   base.lakes.forEach((path, rank) => {
     if (!path || rank > lakeRank) return;
     ctx.fill(path, 'evenodd');
@@ -598,19 +599,7 @@ function draw(time = performance.now()) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   inWorld(dpr);
-  if (base) {
-    // The neighbours, faintly, so the border doesn't float in space.
-    ctx.fillStyle = 'rgb(240 239 233)';
-    ctx.fill(base.neighbours, 'evenodd');
-    ctx.strokeStyle = 'rgba(36, 34, 31, 0.07)';
-    ctx.lineWidth = 0.6 / scale;
-    ctx.stroke(base.neighbours);
-  }
-  const land = landPath();
-  ctx.fillStyle = ctx.strokeStyle = 'rgb(245 242 235)';
-  ctx.lineWidth = 2 / scale;
-  ctx.fill(land);
-  ctx.stroke(land);
+  // Canada alone, on the page: the land is the page's colour; the borders below draw its coast.
   const layer = fieldLayer();
   if (layer) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -648,14 +637,14 @@ function draw(time = performance.now()) {
   for (const s of shapes) {
     const active = !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
     ctx.lineWidth = (active ? 1.6 : 0.7) / scale;
-    ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.26)';
+    ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.3)';
     ctx.stroke(provincePath(s));
   }
 
   let taken: Box[] = [];
   if (state.view === 'power' || state.view === 'outages' || state.trace) {
     drawWires(time, dpr);
-    if (state.view === 'outages' || state.trace) drawEvents(time, dpr);
+    drawEvents(time, dpr);
     drawRipples(time, dpr);
     if (state.trace) taken = drawTrace(state.trace, time, dpr);
   } else {
@@ -697,9 +686,9 @@ function drawWires(time: number, dpr: number) {
   const zoom = Math.min(2.2, Math.max(1, Math.sqrt(scale / homeView.scale)));
   for (const [key, path] of getWirePaths()) {
     const [fuel, b] = key.split('|');
-    // Landing: tinted by fuel. Traced: neutral grid lines behind the routes.
-    const col = blend([120, 114, 104], fuelRgb(fuel === '-' ? null : (fuel as Fuel)), wiresAlpha);
-    ctx.strokeStyle = rgb(col, 0.16 + 0.22 * wiresAlpha);
+    // Crisp grey lines, a hint of their fuel on the landing map; the pulses carry the colour.
+    const col = blend([128, 122, 112], fuelRgb(fuel === '-' ? null : (fuel as Fuel)), 0.3 * wiresAlpha);
+    ctx.strokeStyle = rgb(col, 0.3 + 0.1 * wiresAlpha);
     ctx.lineWidth = (BAND_WIDTH[Number(b)] * zoom) / scale;
     ctx.stroke(path);
   }
@@ -1008,7 +997,7 @@ function drawEvents(time: number, dpr: number) {
   // Planned: hollow amber rings, dashed.
   ctx.setLineDash([2.5, 2]);
   ctx.lineWidth = 1.4;
-  for (const e of upcoming()) {
+  for (const e of state.view === 'power' && !state.trace ? [] : upcoming()) {
     const [px, py] = at(e);
     if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
     ctx.beginPath();
@@ -1042,11 +1031,11 @@ function drawEvents(time: number, dpr: number) {
 }
 
 function eventAt(cx: number, cy: number): GridEvent | null {
-  if (!live || !(state.view === 'outages' || state.trace)) return null;
+  if (!live || !(state.view === 'outages' || state.view === 'power' || state.trace)) return null;
   const { scale, x, y } = state.transform;
   let best: GridEvent | null = null;
   let bestD = Infinity;
-  for (const e of [...live.outages, ...upcoming()]) {
+  for (const e of [...live.outages, ...(state.view === 'power' && !state.trace ? [] : upcoming())]) {
     const d = Math.hypot(e.p[0] * scale + x - cx, e.p[1] * scale + y - cy) - eventRadius(e);
     // Outages sit on top of planned work: prefer them when both are under the pointer.
     const rank = d + (e.kind === 'planned' ? 2 : 0);
@@ -1085,7 +1074,8 @@ function eventTip(e: GridEvent): string {
     return `<strong>${t('outageAt', { place: eventPlace(e) })}</strong><span>${customers} · ${t(`cause_${e.cause || 'unknown'}` as Key)}</span>
       <span>${t('since', { time: when(e.start) })}</span>
       <span class="tip-now">${e.end ? t('eta', { time: when(e.end) }) : t('noEta')}</span>
-      ${e.status ? `<span>${t(`crew_${e.status}` as Key)}</span>` : ''}`;
+      ${e.status ? `<span>${t(`crew_${e.status}` as Key)}</span>` : ''}
+      <span>${t('clickToTrace')}</span>`;
   }
   return `<strong>${t('plannedAt', { place: eventPlace(e) })}</strong><span>${customers}</span>
     <span class="tip-now">${span(e)}</span>`;
@@ -1162,7 +1152,7 @@ function computeTrace(fsa: Fsa): Trace {
 /** How much a plant's output counts at a place this far away along the lines. Power mixes
  *  across a whole grid, but nearby plants make up more of what reaches a place. */
 function decay(km: number): number {
-  return 1 / (1 + (km / 300) ** 2);
+  return 1 / (1 + (km / 150) ** 2);
 }
 
 /** Each source's share of the place's power this hour, and the place's mix: every plant in
@@ -1423,7 +1413,8 @@ function renderPower() {
     <p class="subline">${t('homeSubline')}</p>
     <p class="note">${state.message ?? t('homeNote')}</p>
     <div class="mix-key">${key}</div>
-    <p class="note small">${t('homeLines')}</p>`;
+    <p class="note small">${t('homeLines')}</p>
+    ${liveStrip()}`;
 }
 
 function fmtNumber(n: number): string {
@@ -1441,6 +1432,15 @@ function eventItem(e: GridEvent, i: number): string {
 
 function eventsLegend(): string {
   return `<p class="ev-legend"><span><i class="ev-dot ev-outage"></i>${t('legendOutage')}</span><span><i class="ev-dot ev-planned"></i>${t('legendPlanned')}</span><span><i class="ev-area"></i>${t('legendArea')}</span></p>`;
+}
+
+/** The landing page's line about the grid right now, linking to the Outages view. */
+function liveStrip(): string {
+  if (!live) return '';
+  const customers = live.outages.reduce((sum, e) => sum + e.customers, 0);
+  return `<button type="button" class="live-strip" data-goto="outages">
+    <span class="live-text"><span class="live-dot"></span><strong>${t('liveEyebrow')}</strong> · ${live.outages.length ? t('liveStrip', { n: fmtNumber(customers), outages: fmtNumber(live.outages.length) }) : t('outagesNone')} · ${t('plannedStrip', { n: fmtNumber(upcoming().length) })}</span>
+    <span class="live-go">${t('seeOutages')} →</span></button>`;
 }
 
 function renderOutages() {
@@ -1599,7 +1599,7 @@ function wire() {
     const ev = eventAt(cx, cy);
     if (ev) {
       placeTip(eventTip(ev), cx, cy);
-      canvas.style.cursor = 'default';
+      canvas.style.cursor = 'pointer';
       return;
     }
     if (state.trace) {
@@ -1638,6 +1638,13 @@ function wire() {
     const { clientX: cx, clientY: cy } = e;
     const shape = shapeAt(cx, cy);
     const code = shape?.province.code ?? null;
+    const ev = eventAt(cx, cy);
+    if (ev) {
+      const place = placeAt(ev.p);
+      if (place) startTrace(place);
+      placeTip(null, 0, 0);
+      return;
+    }
     if (state.view === 'power' || state.view === 'outages' || state.trace) {
       // Anywhere on land: find the postal area there and trace its power.
       if (!shape) return;
@@ -1695,6 +1702,9 @@ function wire() {
       state.priceMode = el.dataset.mode as PriceMode;
     } else if (el.id === 'sites') {
       state.allSites = !state.allSites;
+    } else if (el.dataset.goto) {
+      state.view = el.dataset.goto as View;
+      flyTo(target());
     } else if (el.id === 'play') {
       return togglePlay();
     } else return;

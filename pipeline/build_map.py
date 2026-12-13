@@ -92,6 +92,8 @@ def encode(ring: list[list[float]]) -> list[int]:
 
 def provinces() -> list[dict]:
     data = json.loads(fetch(NE_URL, "ne_admin1_50m.geojson").read_text())
+    import provinces_geo
+    fine = provinces_geo.outlines(0.025, 0.02) if provinces_geo.available() else None
     result = []
     for feature in data["features"]:
         p = feature["properties"]
@@ -107,6 +109,11 @@ def provinces() -> list[dict]:
                 encoded = encode(simplify(ring, TOLERANCE))
                 if len(encoded) >= 8:
                     rings.append(encoded)
+        if fine:
+            # OpenStreetMap's boundaries and coastline (via Overture), simplified together so
+            # neighbouring provinces share one border.
+            polygons = [fine[p["postal"]]]
+            rings = [e for e in (encode(r) for r in fine[p["postal"]]) if len(e) >= 8]
         lons = [x for poly in polygons for ring in poly for x, _ in ring]
         lats = [y for poly in polygons for ring in poly for _, y in ring]
         result.append({
@@ -136,7 +143,7 @@ def write_hashed(folder: str, stem: str, payload: object) -> str:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {
-        "notice": "Province outlines from Natural Earth (public domain).",
+        "notice": "Province outlines from OpenStreetMap via Overture Maps (ODbL), or Natural Earth.",
         "provinces": provinces(),
         # Filled in by later pipeline steps (see docs/canada-data-plan.md):
         "files": {},  # province code → region file

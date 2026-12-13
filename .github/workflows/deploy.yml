@@ -32,8 +32,9 @@ jobs:
       - name: Download sources
         run: |
           python3 pipeline/download.py
-          pip install --quiet pyarrow
+          pip install --quiet pyarrow shapely
           python3 pipeline/fetch_overture.py
+          python3 pipeline/fetch_divisions.py
           python3 pipeline/fetch_fsa.py
       - name: Build data
         run: |

@@ -6,7 +6,7 @@
   --panel: rgba(244, 241, 233, 0.94);
   font-family: 'Newsreader', Georgia, serif;
   color: var(--ink);
-  background: rgb(236 237 233);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -100,6 +100,11 @@ button, input { font: inherit; color: inherit; }
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* The landing panel sits straight on the page, like the map. */
+@media (min-width: 980px) {
+  .panel.view-power { border-color: transparent; background: none; }
 }
 
 /* Panel */
@@ -319,3 +324,13 @@ button, input { font: inherit; color: inherit; }
 .ev-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .ev-when { font-size: 12.5px; color: var(--muted); }
 .ev-n { font-variant-numeric: tabular-nums; color: var(--ink); }
+.live-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; margin-top: 16px; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 14px; background: none; font: inherit; font-size: 14px;
+  color: var(--muted); text-align: left; cursor: pointer;
+}
+.live-strip strong { color: rgb(214 64 44); font-weight: 500; }
+.live-text { flex: 1 1 240px; }
+.live-strip .live-dot { margin-right: 7px; vertical-align: 1px; }
+.live-strip:hover { border-color: var(--ink); }
+.live-go { margin-left: auto; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
