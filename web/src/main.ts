@@ -1,4 +1,5 @@
 import { initWeather, drawWeather, weatherMoving } from './weather';
+import { initLayers, drawLayers, layerClick } from './layers';
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
@@ -664,6 +665,7 @@ function draw(time = performance.now()) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawWeather(ctx, state.transform, time, reducedMotion);
+  drawLayers(ctx, state.transform);
   drawCities(taken);
 }
 
@@ -1871,6 +1873,7 @@ function wire() {
     const code = shape?.province.code ?? null;
     const ev = eventAt(cx, cy);
     if (ev) return openEvent(ev);
+    if (layerClick(cx, cy)) return;
     if (state.event) return; // a detail is open: clicks elsewhere on the map do nothing
     if (state.view === 'power' || state.view === 'outages' || state.trace) {
       // Anywhere on land: find the postal area there and trace its power.
@@ -2039,6 +2042,7 @@ async function main() {
   buildPlants();
   wire();
   initWeather(request);
+  initLayers(request);
   const at = params.get('at');
   const fsa = at ? fsaFromInput(at) : null;
   fit();

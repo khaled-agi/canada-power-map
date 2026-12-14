@@ -1,0 +1,142 @@
+import { project } from './projection';
+
+type Point = [number, number];
+type Transform = { scale: number; x: number; y: number };
+type Row = {
+  id?:string; name?:string; nameFr?:string; lon?:number; lat?:number; province?:string; time?:string;
+  level?:number|null; flow?:number|null; aqhi?:number; kind?:string; severity?:string; description?:string;
+  status?:string; eta?:string|number; impact?:string|number; sensor?:string; address?:string;
+  region?:string; system?:string; issued?:string; details?:string;
+  properties?:Record<string,unknown>; geometry?:{type:string;coordinates:unknown};
+};
+type Layer = { ok:boolean; updated:string; rows:Row[]; source?:string };
+type Key = 'warnings'|'water'|'air'|'roads'|'fires'|'municipal'|'drinking'|'warming'|'telecom';
+const defs:Record<Key,{en:string;fr:string;color:string;scope:string;scopeFr:string;url:string;map:boolean}>={
+ warnings:{en:'Weather alerts',fr:'Alertes météo',color:'#b14b32',scope:'ECCC warning areas',scopeFr:'Zones d’alerte ECCC',url:'https://weather.gc.ca/warnings/index_e.html',map:true},
+ water:{en:'Water levels',fr:'Niveaux d’eau',color:'#167a9f',scope:'National monitoring stations',scopeFr:'Stations nationales',url:'https://wateroffice.ec.gc.ca/',map:true},
+ air:{en:'Air quality',fr:'Qualité de l’air',color:'#728236',scope:'AQHI reporting locations',scopeFr:'Stations CAS',url:'https://weather.gc.ca/airquality/pages/index_e.html',map:true},
+ roads:{en:'Road disruptions',fr:'Perturbations routières',color:'#895793',scope:'British Columbia only',scopeFr:'Colombie-Britannique seulement',url:'https://www.drivebc.ca/',map:true},
+ fires:{en:'Satellite hotspots',fr:'Points chauds satellites',color:'#d36b24',scope:'Latest dated CWFIS archive; not fire perimeters',scopeFr:'Archive CWFIS datée; pas des périmètres',url:'https://cwfis.cfs.nrcan.gc.ca/',map:true},
+ municipal:{en:'Municipal water',fr:'Eau municipale',color:'#1763bc',scope:'Kitchener pilot only',scopeFr:'Projet pilote de Kitchener',url:'https://www.kitchenerutilities.ca/',map:true},
+ drinking:{en:'Drinking-water advisories',fr:'Avis sur l’eau potable',color:'#187f9b',scope:'ISC short-term records; no precise mapped location',scopeFr:'Avis à court terme de SAC; sans coordonnées précises',url:'https://isc.gc.ca/eng/1562856509704/1562856530304',map:false},
+ warming:{en:'Warming centres',fr:'Centres de réchauffement',color:'#996431',scope:'Toronto directory; open status unconfirmed',scopeFr:'Répertoire de Toronto; ouverture non confirmée',url:'https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/',map:false},
+ telecom:{en:'Internet disruption signals',fr:'Perturbations Internet',color:'#7951a5',scope:'Canada-wide IODA signals; not tower status',scopeFr:'Signaux nationaux IODA; pas d’état des antennes',url:'https://ioda.inetintel.cc.gatech.edu/country/CA',map:false},
+};
+const keys=Object.keys(defs) as Key[];
+const enabled=new Set<Key>();let layers:Partial<Record<Key,Layer>>={};
+let changed=()=>{};let hitPoints:{x:number;y:number;key:Key;row:Row}[]=[];
+let hitAreas:{path:Path2D;row:Row}[]=[];
+const hitCtx=document.createElement('canvas').getContext('2d')!;
+let opened:{key:Key;row:Row}|null=null;
+const fr=()=>document.documentElement.lang==='fr';
+const t=(a:string,b:string)=>fr()?b:a;
+const $=(id:string)=>document.getElementById(id)!;
+const label=(k:Key)=>fr()?defs[k].fr:defs[k].en;
+function node<K extends keyof HTMLElementTagNameMap>(tag:K,value?:string){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n}
+function date(v:unknown){const n=new Date(String(v??''));return Number.isFinite(+n)?n.toLocaleString(fr()?'fr-CA':'en-CA'):'—'}
+function fresh(k:Key){const l=layers[k];const age=Date.now()-Date.parse(l?.updated??'');return !!l?.ok&&age>=-600000&&age<3*3600000}
+function name(k:Key,r:Row){const p=r.properties;return k==='warnings'?String(p?.[fr()?'feature_name_fr':'feature_name_en']??label(k)):(fr()&&r.nameFr)||r.name||label(k)}
+function value(v:unknown){return v==null||v===''?'—':String(v)}
+function description(k:Key,r:Row):string[]{
+ if(k==='warnings'){const p=r.properties??{};return [String(p[fr()?'alert_name_fr':'alert_name_en']??''),t('Issued: ','Émis : ')+date(p.publication_datetime),t('Expires: ','Expire : ')+date(p.expiration_datetime),String(p[fr()?'alert_text_fr':'alert_text_en']??'')]}
+ if(k==='water')return [t('Water level: ','Niveau : ')+value(r.level)+' m',t('Discharge: ','Débit : ')+value(r.flow)+' m³/s',t('Gauge readings are not a flood warning or drinking-water test.','Ces mesures ne sont pas une alerte ni un test de salubrité.')];
+ if(k==='air')return ['AQHI / CAS: '+value(r.aqhi)];
+ if(k==='roads')return [value(r.kind)+' · '+value(r.severity),r.description??''];
+ if(k==='fires')return [value(r.sensor),t('Satellite detection, not a confirmed active fire perimeter.','Détection satellite, pas un périmètre confirmé.')];
+ if(k==='municipal')return [value(r.status),t('Estimated repair: ','Réparation estimée : ')+value(r.eta),t('Units affected: ','Unités touchées : ')+value(r.impact)];
+ if(k==='drinking')return [value(r.region),value(r.system),({BWA:t('Boil water','Faire bouillir l’eau'),DNC:t('Do not consume','Ne pas consommer'),DNU:t('Do not use','Ne pas utiliser')} as Record<string,string>)[r.kind??'']??value(r.kind),value(r.issued)];
+ if(k==='warming')return [value(r.address),t('Opening status unconfirmed; check the city.','Ouverture non confirmée; vérifiez auprès de la ville.'),value(r.details)];
+ return [t('National internet observation, not a local cellular outage.','Observation nationale, pas une panne cellulaire locale.')];
+}
+function detail(k:Key,r:Row){
+ opened={key:k,row:r};const box=$('layer-detail');box.replaceChildren(node('strong',name(k,r)),node('p',label(k)+(r.province?' · '+r.province:'')));
+ if(r.time)box.append(node('p',date(r.time)));
+ if(!fresh(k))box.append(node('p',t('Source stale or unavailable.','Source ancienne ou indisponible.')));
+ for(const d of description(k,r))if(d)box.append(node('p',d));
+ const a=node('a',t('Official source','Source officielle'));a.href=defs[k].url;a.target='_blank';a.rel='noopener';box.append(a);box.hidden=false;
+}
+function updateList(){
+ const list=$('layer-options');list.replaceChildren();
+ for(const k of keys){
+  const d=defs[k],l=layers[k],row=node('div');row.className='layer-row';
+  const line=node('label'),check=node('input');check.type='checkbox';check.checked=enabled.has(k);check.onchange=()=>{check.checked?enabled.add(k):enabled.delete(k);if(opened?.key===k&&!check.checked){opened=null;$('layer-detail').hidden=true}updateList();changed()};
+  const sw=node('span');sw.className='layer-swatch';sw.style.background=d.color;
+  const labelText=node('span',label(k));line.append(check,sw,labelText);row.append(line);
+  const status=node('small',!l?t('Loading / unavailable','Chargement / indisponible'):!l.ok?t('Unavailable','Indisponible'):!fresh(k)?t('Stale','Ancien'):l.rows.length+' '+t('records','relevés'));status.className=l?.ok&&fresh(k)?'layer-ok':'layer-muted';row.append(status);
+  if(enabled.has(k)){
+   const info=node('small',(fr()?d.scopeFr:d.scope)+(l?.updated?' · '+date(l.updated):''));info.className='layer-scope';row.append(info);
+   if(!d.map&&l?.ok){
+    const result=node('div');result.className='layer-directory';
+    if(!l.rows.length)result.append(node('p',t('No matching records in this source.','Aucun relevé correspondant dans cette source.')));
+    for(const r of l.rows.slice(0,50)){const b=node('button',name(k,r));b.type='button';b.onclick=()=>detail(k,r);result.append(b)}
+    row.append(result);
+   }
+  }
+  list.append(row);
+ }
+ $('layer-count').textContent=String(enabled.size);
+ $('layers-toggle').setAttribute('aria-label',t('Map layers','Couches de la carte')+' ('+enabled.size+')');
+ if(opened)detail(opened.key,opened.row);
+}
+export function initLayers(redraw:()=>void){
+ changed=redraw;const toggle=$('layers-toggle'),controls=$('layer-controls');
+ toggle.onclick=()=>{controls.hidden=!controls.hidden;toggle.setAttribute('aria-expanded',String(!controls.hidden));if(!controls.hidden)updateList()};
+ $('layers-close').onclick=()=>{controls.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus()};
+ $('layers-clear').onclick=()=>{enabled.clear();opened=null;$('layer-detail').hidden=true;updateList();changed()};
+ $('layers-all').onclick=()=>{for(const k of keys)if(defs[k].map)enabled.add(k);updateList();changed()};
+ $('layers-detail-link').setAttribute('href',fr()?'./resilience.html?lang=fr':'./resilience.html');
+ const p=new URLSearchParams(location.search).get('layers');
+ if(p){for(const k of keys)if(p==='all'&&defs[k].map||p.split(',').includes(k))enabled.add(k);toggle.click()}
+ new MutationObserver(()=>{updateList();$('layers-detail-link').setAttribute('href',fr()?'./resilience.html?lang=fr':'./resilience.html')}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ updateList();
+ async function load(){
+  try{
+   const r=await fetch('https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json?m='+Math.floor(Date.now()/60000),{cache:'no-store'});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const d=await r.json();if(d.schema!==1||!d.layers)throw Error('schema');
+   layers=d.layers;
+  }catch{layers={}}
+  updateList();changed();
+ }
+ void load();setInterval(load,15*60000);
+}
+function xy(lon:number,lat:number,tr:Transform):Point {const [a,b]=project(lon,lat);return [a*tr.scale+tr.x,b*tr.scale+tr.y]}
+function polygon(r:Row,tr:Transform):Path2D|null{
+ const g=r.geometry;if(!g||!Array.isArray(g.coordinates))return null;
+ const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+ const path=new Path2D();let any=false;
+ for(const poly of polys){if(!Array.isArray(poly))continue;for(const ring of poly){if(!Array.isArray(ring))continue;let first=true;for(const coord of ring){if(!Array.isArray(coord)||!Number.isFinite(coord[0])||!Number.isFinite(coord[1]))continue;const [x,y]=xy(coord[0],coord[1],tr);if(first){path.moveTo(x,y);first=false;any=true}else path.lineTo(x,y)}if(!first)path.closePath()}}
+ return any?path:null;
+}
+export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform){
+ hitPoints=[];hitAreas=[];if(!enabled.size)return;
+ ctx.save();
+ if(enabled.has('warnings')&&fresh('warnings'))for(const r of layers.warnings?.rows??[]){
+  if(Date.parse(String(r.properties?.expiration_datetime??''))<=Date.now())continue;
+  const p=polygon(r,tr);if(!p)continue;
+  const color=String(r.properties?.risk_colour_en??'').toLowerCase();const stroke=color==='red'?'#b52b30':color==='orange'?'#d06b22':color==='yellow'?'#b89012':'#b15c35';
+  ctx.fillStyle=stroke+'28';ctx.strokeStyle=stroke+'aa';ctx.lineWidth=1.15;ctx.fill(p,'evenodd');ctx.stroke(p);hitAreas.push({path:p,row:r});
+ }
+ const seen=new Set<string>();
+ for(const k of keys){if(k==='warnings'||!enabled.has(k)||!defs[k].map||!fresh(k))continue;
+  for(const r of layers[k]?.rows??[]){
+   if(!Number.isFinite(r.lon)||!Number.isFinite(r.lat))continue;
+   const [x,y]=xy(r.lon!,r.lat!,tr);if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
+   const cell=k+':'+Math.floor(x/11)+','+Math.floor(y/11);if(seen.has(cell))continue;seen.add(cell);
+   let color=defs[k].color;if(k==='air'&&r.aqhi!=null)color=r.aqhi>=7?'#b13d37':r.aqhi>=4?'#bd8a2d':'#558745';
+   const radius=k==='municipal'?5:k==='fires'?3.8:3.4;
+   ctx.fillStyle=color;ctx.strokeStyle='#f4f1e9';ctx.lineWidth=1;ctx.beginPath();
+   if(k==='roads'){ctx.moveTo(x,y-radius-1);ctx.lineTo(x+radius+1,y+radius);ctx.lineTo(x-radius-1,y+radius);ctx.closePath()}
+   else if(k==='municipal'){ctx.rect(x-radius,y-radius,radius*2,radius*2)}
+   else ctx.arc(x,y,radius,0,Math.PI*2);
+   ctx.fill();ctx.stroke();hitPoints.push({x,y,key:k,row:r});
+  }
+ }
+ ctx.restore();
+}
+export function layerClick(x:number,y:number):boolean{
+ let best:typeof hitPoints[number]|undefined,d=9;for(const p of hitPoints){const n=Math.hypot(x-p.x,y-p.y);if(n<d){best=p;d=n}}
+ if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('layers-toggle').setAttribute('aria-expanded','true');return true}
+ for(const p of hitAreas){if(hitCtx.isPointInPath(p.path,x,y,'evenodd')){detail('warnings',p.row);$('layer-controls').hidden=false;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
+ return false;
+}
