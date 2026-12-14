@@ -3,8 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Canada Power Map · See where your power comes from</title>
-    <meta name="description" content="Enter a postal code to see the power plants and lines behind its electricity, hour by hour." />
+    <title>Canada Power Map · Where your power comes from, live outages and weather</title>
+    <meta name="description" content="Where does your electricity come from? Trace the plants and lines behind any Canadian postal code, check live outages and weather near you, and help others when the power goes out." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#f4f1e9" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.2 1.6 3.6 9.1h4.1l-1.1 5.3 5.8-7.6H8.3z' fill='%23221f1a'/%3E%3C/svg%3E" />
     <link rel="preload" href="./data/map.json" as="fetch" crossorigin="anonymous" />
@@ -13,18 +15,12 @@
       html:not([lang="fr"]) .about-link-fr, html[lang="fr"] .about-link-en { display: none; }
     </style>
     <style>
-      #weather-toggle { border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:6px 11px;white-space:nowrap;cursor:pointer }
-      #weather-toggle[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-      #weather-controls { position:fixed;right:16px;top:86px;z-index:4;max-width:275px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:14px }
+      #weather-controls { position:fixed;z-index:7;padding:12px;border:1px solid var(--line);background:var(--paper);font-size:14px }
       #weather-controls input{width:100%}#weather-status{font-size:12px;color:var(--muted)}
       html[lang="fr"] .weather-en,html:not([lang="fr"]) .weather-fr{display:none}
-      @media(max-width:979px){#weather-controls{top:145px;right:12px;max-width:215px}}
     </style>
     <style>
-      .top { flex-wrap:wrap; gap:10px 14px; }
-      #layers-toggle { border:1px solid var(--ink); background:var(--paper); border-radius:999px; padding:6px 11px; white-space:nowrap;cursor:pointer }
-      #layers-toggle[aria-expanded="true"]{background:var(--ink);color:var(--paper)}
-      #layer-controls {position:fixed;right:16px;top:108px;z-index:6;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - 130px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px;font-size:15px;box-shadow:0 8px 28px #221f1a18}
+      #layer-controls {position:fixed;right:16px;top:108px;z-index:7;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - 130px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px;font-size:15px;box-shadow:0 8px 28px #221f1a18}
       #layer-controls[hidden],#layer-detail[hidden]{display:none}
       #layer-controls h2{font-size:22px;font-weight:400;margin:0}
       .layer-head,.layer-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -40,7 +36,6 @@
       #layer-detail{border-top:1px solid var(--line);padding-top:12px;line-height:1.4;overflow-wrap:anywhere}
       #layer-detail p{white-space:pre-line;margin:6px 0;font-size:14px}
       #layer-controls a{color:inherit}
-      @media(max-width:979px){#layer-controls{top:158px;right:12px;max-height:calc(100dvh - 180px)}}
     </style>
   </head>
   <body>
@@ -49,7 +44,7 @@
     </svg>
     <canvas id="map" aria-label="Map of Canada's provinces and territories"></canvas>
     <header class="top">
-      <a class="wordmark" href="./" data-text="name">Canada Power Map</a>
+      <a class="wordmark" href="./"><svg class="bolt" aria-hidden="true"><use href="#bolt" /></svg><span data-text="name">Canada Power Map</span></a>
       <div id="views" class="views" role="group" aria-label="Map">
         <button type="button" data-view="power" aria-pressed="true" data-text="power">Power</button>
         <button type="button" data-view="plants" aria-pressed="false" data-text="plants">Plants</button>
@@ -63,14 +58,20 @@
         </label>
         <button type="submit"><svg class="bolt" aria-hidden="true"><use href="#bolt" /></svg><span data-text="trace">Trace</span></button>
       </form>
-      <a href="./resilience.html" class="inline-link about-link about-link-en" lang="en">Resilience</a>
-      <a href="./resilience.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">Résilience</a>
-      <a href="./about.html" class="inline-link about-link about-link-en" lang="en">About</a>
-      <a href="./about.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">À propos</a>
-      <button type="button" id="layers-toggle" aria-expanded="false" aria-controls="layer-controls"><span class="weather-en">Layers</span><span class="weather-fr">Couches</span> (<span id="layer-count">0</span>)</button>
-      <button type="button" id="weather-toggle" aria-pressed="false" aria-controls="weather-controls"><span class="weather-en">Weather</span><span class="weather-fr">Météo</span></button>
-      <button type="button" id="lang" class="inline-link">Français</button>
+      <button type="button" id="search-toggle" class="icon-button" aria-expanded="false" aria-controls="place-form" aria-label="Search a postal code / Chercher un code postal"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg></button>
+      <button type="button" id="menu-toggle" class="icon-button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
+      <nav id="site-nav" class="site-nav" aria-label="Site">
+        <a href="./resilience.html" class="inline-link about-link about-link-en" lang="en">Resilience</a>
+        <a href="./resilience.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">Résilience</a>
+        <a href="./about.html" class="inline-link about-link about-link-en" lang="en">About</a>
+        <a href="./about.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">À propos</a>
+        <button type="button" id="lang" class="inline-link">Français</button>
+      </nav>
     </header>
+    <div class="map-chips" role="group" aria-label="Map overlays / Superpositions">
+      <button type="button" id="weather-toggle" class="chip" aria-pressed="false" aria-controls="weather-controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15h8.5a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 5.3 9.2 3 3 0 0 0 6 15z"/></svg><span class="weather-en">Weather</span><span class="weather-fr">Météo</span></button>
+      <button type="button" id="layers-toggle" class="chip" aria-expanded="false" aria-controls="layer-controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 3 7 4-7 4-7-4z"/><path d="m3 11 7 4 7-4"/></svg><span class="weather-en">Layers</span><span class="weather-fr">Couches</span> <span class="chip-count" id="layer-count">0</span></button>
+    </div>
     <section id="weather-controls" hidden>
       <div class="weather-head"><div><p class="control-eyebrow"><span class="weather-en">ENVIRONMENT CANADA</span><span class="weather-fr">ENVIRONNEMENT CANADA</span></p><h2><span class="weather-en">Weather</span><span class="weather-fr">Météo</span></h2></div><button id="weather-close" type="button" aria-label="Close weather / Fermer la météo">×</button></div>
       <div class="weather-modes" role="group" aria-label="Weather display / Affichage météo">

@@ -22,7 +22,7 @@
     .hero { position:relative; padding:0 0 48px; border-bottom:1px solid var(--rule); }
     .eyebrow { font-family:system-ui,sans-serif; font-size:11px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
     h1,h2,h3,p { margin:0; }
-    h1 { font-weight:400; font-size:clamp(44px,7vw,88px); line-height:1.04; letter-spacing:-.045em; max-width:900px; margin:18px 0 24px; }
+    h1 { font-weight:400; font-size:clamp(38px,5.2vw,68px); line-height:1.04; letter-spacing:-.045em; max-width:900px; margin:18px 0 24px; }
     .lede { font-size:clamp(20px,2.5vw,27px); line-height:1.48; max-width:780px; color:var(--muted); }
     .button { display:inline-block; border:1px solid var(--ink); border-radius:999px; padding:11px 19px; text-decoration:none; margin-top:26px; font-size:16px; box-shadow:0 2px 0 var(--ink); }
     .button:hover { background:var(--ink); color:var(--paper); }
@@ -30,6 +30,8 @@
     .section h2 { font-size:26px; font-weight:400; letter-spacing:-.02em; line-height:1.2; }
     .copy { font-size:18px; line-height:1.65; max-width:760px; }
     .copy p+p { margin-top:15px; }
+    .copy strong { font-weight:500; }
+    .copy .principles { margin-top:0; }
     .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
     .feature { border:1px solid var(--rule); padding:20px; border-radius:14px; }
     .feature .number { font-family:system-ui,sans-serif; color:var(--accent); font-size:12px; letter-spacing:.1em; }
@@ -51,14 +53,25 @@
   <div class="wrap" id="en-content">
     <header>
       <a class="wordmark" href="./">Canada Power Map</a>
-      <nav aria-label="Site navigation"><a href="./">Back to the map</a><a href="?lang=fr" lang="fr">Français</a></nav>
+      <nav aria-label="Site navigation"><a href="./">Back to the map</a><a href="#about-me">About me</a><a href="?lang=fr" lang="fr">Français</a></nav>
     </header>
     <main>
       <section class="hero" aria-labelledby="en-title">
         <p class="eyebrow">An independent public-interest initiative</p>
-        <h1 id="en-title">Built for Canada.<br>Built for Canadians.</h1>
-        <p class="lede">A more informed, connected and resilient Canada starts with information that everyone can access and understand.</p>
+        <h1 id="en-title">Know where your power comes from.<br>Help the people around you when it goes out.</h1>
+        <p class="lede">Canada Power Map traces the plants and power lines behind any postal code, shows live outages from 17 utilities, and puts weather and preparedness information in the same place, so you can look after your household and your neighbours.</p>
         <a class="button" href="./">Explore the map →</a>
+      </section>
+      <section class="section">
+        <h2>How people use it</h2>
+        <div class="copy">
+          <ul class="principles">
+            <li><strong>Where is my power from?</strong><span>Enter a postal code to see the plants and lines feeding your area, and its fuel mix hour by hour.</span></li>
+            <li><strong>Is the power out near me?</strong><span>Live outages and planned work within 25 km, with what to do and when power is expected back.</span></li>
+            <li><strong>Is a storm coming?</strong><span>City forecasts, radar and Environment Canada warnings on the same map as the grid.</span></li>
+            <li><strong>Who needs a hand?</strong><span>Check on neighbours, find warming centres, and share a link to an outage with people who don’t follow the news.</span></li>
+          </ul>
+        </div>
       </section>
       <section class="section">
         <h2>Why this exists</h2>
@@ -97,6 +110,15 @@
           <li><strong>Responsible information</strong><span>Complement, never replace, official emergency guidance.</span></li>
         </ul>
       </section>
+      <section class="section" id="about-me">
+        <h2>About me</h2>
+        <div class="copy">
+          <p><strong>Khaled</strong> · Business Systems Specialist</p>
+          <p>I work where business needs meet technology: designing and connecting the systems organizations run on, and using AI and code to make them simpler and more useful. My background spans business systems, software development, data integration and applied AI.</p>
+          <p>I built Canada Power Map in my own time as a way to give back: the same skills I use to connect systems at work, pointed at a question every Canadian has during a storm. Who supplies my power, is it out, and who around me might need help?</p>
+          <div class="actions"><a class="button" href="https://github.com/khaled-agi">GitHub profile</a></div>
+        </div>
+      </section>
       <section class="section">
         <h2>Help shape it</h2>
         <div class="copy">
@@ -111,14 +133,25 @@
   <div class="wrap" id="fr-content" lang="fr" hidden>
     <header>
       <a class="wordmark" href="./?lang=fr">Carte de l’électricité au Canada</a>
-      <nav aria-label="Navigation du site"><a href="./?lang=fr">Retour à la carte</a><a href="?lang=en" lang="en">English</a></nav>
+      <nav aria-label="Navigation du site"><a href="./?lang=fr">Retour à la carte</a><a href="#a-propos-de-moi">À propos de moi</a><a href="?lang=en" lang="en">English</a></nav>
     </header>
     <main>
       <section class="hero" aria-labelledby="fr-title">
         <p class="eyebrow">Une initiative indépendante d’intérêt public</p>
-        <h1 id="fr-title">Pour le Canada.<br>Pour les Canadiens.</h1>
-        <p class="lede">Un Canada mieux informé, mieux connecté et plus résilient commence par une information accessible et compréhensible pour tous.</p>
+        <h1 id="fr-title">Sachez d’où vient votre électricité.<br>Aidez votre entourage quand elle manque.</h1>
+        <p class="lede">La carte retrace les centrales et les lignes derrière chaque code postal, affiche les pannes en direct de 17 distributeurs et réunit météo et conseils de préparation au même endroit, pour veiller sur votre foyer et vos voisins.</p>
         <a class="button" href="./?lang=fr">Explorer la carte →</a>
+      </section>
+      <section class="section">
+        <h2>À quoi sert la carte</h2>
+        <div class="copy">
+          <ul class="principles">
+            <li><strong>D’où vient mon électricité?</strong><span>Entrez un code postal pour voir les centrales et les lignes qui alimentent votre secteur, et son bouquet énergétique heure par heure.</span></li>
+            <li><strong>Y a-t-il une panne près de chez moi?</strong><span>Pannes et travaux prévus à moins de 25 km, avec les consignes et l’heure de rétablissement prévue.</span></li>
+            <li><strong>Une tempête approche-t-elle?</strong><span>Prévisions locales, radar et alertes d’Environnement Canada sur la même carte que le réseau.</span></li>
+            <li><strong>Qui a besoin d’aide?</strong><span>Prenez des nouvelles de vos voisins, trouvez un centre de réchauffement et partagez le lien d’une panne.</span></li>
+          </ul>
+        </div>
       </section>
       <section class="section">
         <h2>Pourquoi ce projet existe</h2>
@@ -156,6 +189,15 @@
           <li><strong>Toutes les communautés comptent</strong><span>Inclure progressivement les régions rurales, éloignées et nordiques.</span></li>
           <li><strong>Information responsable</strong><span>Compléter les consignes d’urgence officielles sans jamais les remplacer.</span></li>
         </ul>
+      </section>
+      <section class="section" id="a-propos-de-moi">
+        <h2>À propos de moi</h2>
+        <div class="copy">
+          <p><strong>Khaled</strong> · Spécialiste des systèmes d’affaires</p>
+          <p>Je travaille au croisement des besoins d’affaires et de la technologie : concevoir et relier les systèmes dont les organisations dépendent, et utiliser l’IA et le code pour les rendre plus simples et plus utiles. Mon parcours couvre les systèmes d’affaires, le développement logiciel, l’intégration de données et l’IA appliquée.</p>
+          <p>J’ai créé cette carte sur mon temps personnel pour redonner à la collectivité : les mêmes compétences que j’utilise pour relier des systèmes au travail, appliquées à une question que chacun se pose pendant une tempête. Qui me fournit l’électricité, y a-t-il une panne, et qui autour de moi pourrait avoir besoin d’aide?</p>
+          <div class="actions"><a class="button" href="https://github.com/khaled-agi">Profil GitHub</a></div>
+        </div>
       </section>
       <section class="section">
         <h2>Contribuez au projet</h2>
