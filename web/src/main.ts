@@ -374,6 +374,13 @@ function stepFlight(time: number) {
   }
 }
 
+/** Redraw at the new density when a window moves between a Retina and a standard screen,
+ *  which changes devicePixelRatio without a resize event. */
+function watchDensity() {
+  const query = matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`);
+  query.addEventListener('change', () => { hatch = null; fit(); watchDensity(); }, { once: true });
+}
+
 function fit() {
   const dpr = devicePixelRatio || 1;
   const { innerWidth: w, innerHeight: h } = window;
@@ -535,7 +542,7 @@ function fieldLayer(): OffscreenCanvas | null {
   const field = currentField();
   if (!field) return null;
   const { scale, x, y } = state.transform;
-  const key = `${state.view}|${state.priceMode}|${state.month}|${state.hour}|${canvas.width}x${canvas.height}|${scale}|${x}|${y}`;
+  const key = `${state.view}|${state.priceMode}|${state.month}|${state.hour}|${canvas.width}x${canvas.height}|${scale}|${x}|${y}|${detailed()}`;
   if (key === layerKey && layerCanvas) return layerCanvas;
   const dpr = devicePixelRatio || 1;
   if (!layerCanvas || layerCanvas.width !== canvas.width || layerCanvas.height !== canvas.height) {
@@ -550,7 +557,7 @@ function fieldLayer(): OffscreenCanvas | null {
   // Mask: the land filled and stroked a little wider, which closes the hairline gaps between
   // separately simplified provincial outlines.
   g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
-  g.lineWidth = 2 / scale;
+  g.lineWidth = 0.8 / (scale * dpr); // under a device pixel: no halo past the coast
   g.lineJoin = 'round';
   g.fill(landPath());
   g.stroke(landPath());
@@ -566,14 +573,35 @@ function fieldLayer(): OffscreenCanvas | null {
 /** Zoom relative to the whole-country view. */
 const zoomK = () => state.transform.scale / homeView.scale;
 /** Use the 1:10m outlines once zoomed in enough for the national ones to look coarse. */
-const detailed = () => !!base && zoomK() > 1.8;
+/** Use the detailed outlines whenever the national ones (simplified by about 0.025°, ~2.8 km)
+ *  would be off by more than about half a device pixel. Counted in device pixels, so Retina
+ *  laptops and phones get the detailed coast right away instead of jagged national outlines. */
+const NATIONAL_TOL = (0.025 * Math.PI) / 180; // in projected units (unit sphere)
+const detailed = () => !!base && (zoomK() > 1.8 || (!cameraMoving() && state.transform.scale * (devicePixelRatio || 1) * NATIONAL_TOL > 0.5));
+
+/** While the camera flies, zooms or is dragged, the lighter national outlines keep frames
+ *  fast; a moment after it stops, the map redraws with the detailed ones. */
+const SETTLE_MS = 160;
+let lastMove = 0;
+let lastCamera = '';
+let settleTimer = 0;
+const cameraMoving = () => performance.now() - lastMove < SETTLE_MS;
+function noteCamera() {
+  const { scale, x, y } = state.transform;
+  const camera = `${scale}|${x}|${y}`;
+  if (camera === lastCamera) return;
+  lastCamera = camera;
+  lastMove = performance.now();
+  clearTimeout(settleTimer);
+  settleTimer = window.setTimeout(request, SETTLE_MS + 20);
+}
 const landPath = () => (detailed() ? base!.country : country);
 const provincePath = (s: Shape) => (detailed() && base!.provinces.get(s.province.code)) || s.path;
 const WATER = rgb(PAGE); // sea and lakes are the page
 const LAND = rgb(PAPER);
 const COAST = 'rgba(36, 34, 31, 0.16)';
 
-/** Canada as one filled shape, with a hairline shadow below it, cached until the camera moves. */
+/** Canada as one filled shape, cached until the camera moves. */
 let landKey = '';
 let landCanvas: OffscreenCanvas | null = null;
 function landLayer(): OffscreenCanvas {
@@ -589,17 +617,38 @@ function landLayer(): OffscreenCanvas {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, landCanvas.width, landCanvas.height);
   g.lineJoin = 'round';
-  g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, (y + 1.5) * dpr);
-  g.fillStyle = 'rgba(36, 34, 31, 0.07)';
-  g.fill(path);
   g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
   // Stroked in its own colour too, which closes hairline gaps between provincial outlines.
   g.fillStyle = g.strokeStyle = LAND;
-  g.lineWidth = 1 / scale;
+  g.lineWidth = 0.8 / (scale * dpr);
   g.fill(path);
   g.stroke(path);
   landKey = key;
   return landCanvas;
+}
+
+/** The borders between provinces, cached like the land: the detailed outlines are too heavy
+ *  to stroke on every frame of the animation. */
+let bordersKey = '';
+let bordersCanvas: OffscreenCanvas | null = null;
+function bordersLayer(): OffscreenCanvas {
+  const { scale, x, y } = state.transform;
+  const key = `${canvas.width}x${canvas.height}|${scale}|${x}|${y}|${detailed()}`;
+  if (key === bordersKey && bordersCanvas) return bordersCanvas;
+  const dpr = devicePixelRatio || 1;
+  if (!bordersCanvas || bordersCanvas.width !== canvas.width || bordersCanvas.height !== canvas.height) {
+    bordersCanvas = new OffscreenCanvas(canvas.width, canvas.height);
+  }
+  const g = bordersCanvas.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, bordersCanvas.width, bordersCanvas.height);
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
+  g.lineJoin = g.lineCap = 'round';
+  g.lineWidth = 1.1 / scale;
+  g.strokeStyle = WATER;
+  for (const sh of shapes) g.stroke(provincePath(sh));
+  bordersKey = key;
+  return bordersCanvas;
 }
 
 /** Lakes (and rivers, closer in) over the land, ranked so only the important ones show far out. */
@@ -665,6 +714,7 @@ function inWorld(dpr: number) {
 function draw(time = performance.now()) {
   const dpr = devicePixelRatio || 1;
   const { scale } = state.transform;
+  noteCamera();
   canvas.dataset.cameraScale=String(scale);
   canvas.dataset.cameraX=String(state.transform.x);canvas.dataset.cameraY=String(state.transform.y);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -712,9 +762,9 @@ function draw(time = performance.now()) {
   // islands too small to read), and the chosen province outlined in ink on top.
   ctx.lineJoin = ctx.lineCap = 'round';
   const isActive = (s: Shape) => !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
-  ctx.lineWidth = 1.1 / scale;
-  ctx.strokeStyle = WATER;
-  for (const s of shapes) ctx.stroke(provincePath(s));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bordersLayer(), 0, 0);
+  inWorld(dpr);
   ctx.lineWidth = 1.6 / scale;
   ctx.strokeStyle = 'rgb(36 34 31)';
   for (const s of shapes) if (isActive(s)) ctx.stroke(provincePath(s));
@@ -2365,6 +2415,7 @@ function wire() {
     else if (e.key === 'Escape' && state.trace) clearTrace();
   });
   addEventListener('resize', fit);
+  watchDensity();
   wireChrome();
 }
 

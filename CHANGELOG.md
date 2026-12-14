@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 — sharper map on Retina screens and phones (local only; not committed)
+- The detailed 1:10m outlines are now chosen by device pixels, not by zoom alone: whenever the national outlines (simplified by ~0.025°, ~2.8 km) would be off by more than half a device pixel. Retina laptops and phones get the detailed coast at the national view instead of jagged outlines; standard screens are unchanged until 1.8× zoom as before.
+- While the camera moves, the lighter national outlines are used below 1.8× zoom and the map sharpens ~160 ms after it stops, so animation and zooming stay as fast as before.
+- Province borders are cached like the land layer instead of re-stroked every frame.
+- Removed the land's offset shadow, which doubled coastlines at 2×; land and field masks now stay under one device pixel past the coast.
+- The map redraws at the new density when a window moves between a Retina and a standard screen.
+- Verified locally at 1280×800@2, 1728×1117@2 and 390×844@3 on fixture data, plus build and Chromium smoke tests; frame times match the current release in a software-rendered browser.
+
 ## 2026-12-14 — map restyle (local only; not committed, CI not run)
 - Canada is now a solid filled shape (warm sand) on the page, with a hairline shadow; sea and lakes are the page colour. Province borders are thin page-coloured cuts, which also trims specks of Arctic islands too small to read; the selected province is still outlined in ink.
 - Heat fields fade into the land colour; city label halos match it.
