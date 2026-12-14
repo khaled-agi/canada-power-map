@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Canada Power Map · Where your power comes from, live outages and weather</title>
+    <meta name="description" content="Where does your electricity come from? Trace the plants and lines behind any Canadian postal code, check live outages and weather near you, and help others when the power goes out." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#f4f1e9" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.2 1.6 3.6 9.1h4.1l-1.1 5.3 5.8-7.6H8.3z' fill='%23221f1a'/%3E%3C/svg%3E" />
+    <link rel="preload" href="./data/map.json" as="fetch" crossorigin="anonymous" />
+    <style>.about-link{color:inherit;white-space:nowrap}html:not([lang=fr]) .about-link-fr,html[lang=fr] .about-link-en{display:none}</style>
+    <style>#weather-controls{z-index:7;border:1px solid var(--line);background:var(--paper);padding:12px;font-size:14px;position:fixed}#weather-controls input{width:100%}#weather-status{color:var(--muted);font-size:12px}html[lang=fr] .weather-en,html:not([lang=fr]) .weather-fr{display:none}</style>
+    <style>#layer-controls{z-index:7;background:var(--paper);border:1px solid var(--line);border-radius:16px;width:min(330px,100vw - 24px);max-height:calc(100dvh - 130px);padding:15px;font-size:15px;position:fixed;top:108px;right:16px;overflow:auto;box-shadow:0 8px 28px #221f1a18}#layer-controls[hidden],#layer-detail[hidden]{display:none}#layer-controls h2{margin:0;font-size:22px;font-weight:400}.layer-head,.layer-actions{justify-content:space-between;align-items:center;gap:8px;display:flex}.layer-actions{margin:10px 0}.layer-actions button,#layers-close{border:1px solid var(--line);cursor:pointer;background:0 0;border-radius:999px;padding:4px 9px}.layer-row{border-top:1px solid var(--line);grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 8px;padding:9px 0;display:grid}.layer-row label{cursor:pointer;align-items:center;gap:6px;display:flex}.layer-swatch{border-radius:50%;flex:none;width:10px;height:10px}.layer-row small{text-align:right;font-size:11px;line-height:1.3}.layer-ok{color:#356b4b}.layer-muted{color:var(--muted)}.layer-row .layer-scope{text-align:left;color:var(--muted);grid-column:1/-1}.layer-directory{grid-column:1/-1;gap:5px;max-height:150px;display:grid;overflow:auto}.layer-directory button{text-align:left;cursor:pointer;background:0 0;border:0;font-size:13px;text-decoration:underline}#layer-detail{border-top:1px solid var(--line);overflow-wrap:anywhere;padding-top:12px;line-height:1.4}#layer-detail p{white-space:pre-line;margin:6px 0;font-size:14px}#layer-controls a{color:inherit}</style>
+    <script type="module" crossorigin src="./assets/index-CVcmsGpj.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BlYy96QE.css">
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="bolt" viewBox="0 0 16 16"><path d="M9.2 1.6 3.6 9.1h4.1l-1.1 5.3 5.8-7.6H8.3z" /></symbol>
+    </svg>
+    <canvas id="map" aria-label="Map of Canada's provinces and territories"></canvas>
+    <header class="top">
+      <a class="wordmark" href="./"><svg class="bolt" aria-hidden="true"><use href="#bolt" /></svg><span data-text="name">Canada Power Map</span></a>
+      <div id="views" class="views" role="group" aria-label="Map">
+        <button type="button" data-view="power" aria-pressed="true" data-text="power">Power</button>
+        <button type="button" data-view="plants" aria-pressed="false" data-text="plants">Plants</button>
+        <button type="button" data-view="prices" aria-pressed="false" data-text="prices">Prices</button>
+        <button type="button" data-view="outages" aria-pressed="false" data-text="outages">Outages</button>
+      </div>
+      <form id="place-form" class="find" novalidate>
+        <label class="place-box">
+          <span class="place-tag" aria-hidden="true" data-text="fsaTag">FSA</span>
+          <input id="place" name="search" autocomplete="off" spellcheck="false" maxlength="7" aria-label="Postal code" />
+        </label>
+        <button type="submit"><svg class="bolt" aria-hidden="true"><use href="#bolt" /></svg><span data-text="trace">Trace</span></button>
+      </form>
+      <button type="button" id="search-toggle" class="icon-button" aria-expanded="false" aria-controls="place-form" aria-label="Search a postal code / Chercher un code postal"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg></button>
+      <button type="button" id="menu-toggle" class="icon-button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
+      <nav id="site-nav" class="site-nav" aria-label="Site">
+        <a href="./resilience.html" class="inline-link about-link about-link-en" lang="en">Resilience</a>
+        <a href="./resilience.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">Résilience</a>
+        <a href="./about.html" class="inline-link about-link about-link-en" lang="en">About</a>
+        <a href="./about.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">À propos</a>
+        <button type="button" id="lang" class="inline-link">Français</button>
+      </nav>
+    </header>
+    <div class="map-chips" role="group" aria-label="Map overlays / Superpositions">
+      <button type="button" id="weather-toggle" class="chip" aria-pressed="false" aria-controls="weather-controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15h8.5a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 5.3 9.2 3 3 0 0 0 6 15z"/></svg><span class="weather-en">Weather</span><span class="weather-fr">Météo</span></button>
+      <button type="button" id="layers-toggle" class="chip" aria-expanded="false" aria-controls="layer-controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 3 7 4-7 4-7-4z"/><path d="m3 11 7 4 7-4"/></svg><span class="weather-en">Layers</span><span class="weather-fr">Couches</span> <span class="chip-count" id="layer-count">0</span></button>
+    </div>
+    <section id="weather-controls" hidden>
+      <div class="weather-head"><div><p class="control-eyebrow"><span class="weather-en">ENVIRONMENT CANADA</span><span class="weather-fr">ENVIRONNEMENT CANADA</span></p><h2><span class="weather-en">Weather</span><span class="weather-fr">Météo</span></h2></div><button id="weather-close" type="button" aria-label="Close weather / Fermer la météo">×</button></div>
+      <div class="weather-modes" role="group" aria-label="Weather display / Affichage météo">
+        <button type="button" data-weather-mode="conditions" aria-pressed="true"><span class="weather-en">Conditions</span><span class="weather-fr">Conditions</span></button>
+        <button type="button" data-weather-mode="temp" aria-pressed="false"><span class="weather-en">Temperature</span><span class="weather-fr">Température</span></button>
+        <button type="button" data-weather-mode="wind" aria-pressed="false"><span class="weather-en">Wind</span><span class="weather-fr">Vent</span></button>
+        <button type="button" data-weather-mode="radar" aria-pressed="false">Radar</button>
+      </div>
+      <div id="forecast-options"><div class="weather-time-row"><label for="weather-hour"><span class="weather-en">Forecast</span><span class="weather-fr">Prévisions</span></label><strong id="weather-time">Now</strong></div>
+      <input id="weather-hour" type="range" min="0" max="24" step="1" value="0">
+      <div class="weather-ticks"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+      </div>
+      <div id="radar-options" hidden>
+        <div class="weather-time-row"><button type="button" id="radar-play" aria-pressed="false">Play / Lecture</button><strong id="radar-time">—</strong></div>
+        <input id="radar-frame" type="range" min="0" max="0" value="0" aria-label="Radar observation time / Heure radar">
+        <p class="weather-foot"><span class="weather-en">Observed precipitation type, not a forecast. Blank areas may have no radar coverage.</span><span class="weather-fr">Type de précipitation observé, pas une prévision. La couverture radar peut être absente.</span></p>
+        <a href="https://eccc-msc.github.io/open-data/msc-data/obs_radar/readme_radar_geomet_en/" target="_blank" rel="noopener">ECCC GeoMet</a> · <a href="https://geo.weather.gc.ca/geomet?service=WMS&amp;version=1.3.0&amp;request=GetLegendGraphic&amp;format=image/png&amp;layer=Radar_1km_SfcPrecipType" target="_blank" rel="noopener"><span class="weather-en">Radar legend</span><span class="weather-fr">Légende radar</span></a>
+      </div>
+      <div id="weather-legend" class="weather-legend"></div>
+      <div id="weather-status" role="status">Loading weather…</div>
+      <p class="weather-en weather-foot">City observations and forecasts, not continuous radar. Select a time to see forecast conditions.</p>
+      <p class="weather-fr weather-foot">Observations et prévisions locales, pas un radar continu.</p>
+    </section>
+    <section id="layer-controls" hidden aria-labelledby="layer-heading">
+      <div class="layer-head"><h2 id="layer-heading"><span class="weather-en">Map layers</span><span class="weather-fr">Couches de la carte</span></h2><button type="button" id="layers-close" aria-label="Close / Fermer">×</button></div>
+      <p class="layer-intro"><span class="weather-en">Choose a lens to explore the systems behind everyday life.</span><span class="weather-fr">Choisissez une vue des systèmes essentiels.</span></p>
+      <div class="layer-presets" aria-label="Layer presets">
+       <button type="button" data-layer-preset="hazards"><span class="preset-symbol">◉</span><span class="weather-en">Hazards</span><span class="weather-fr">Risques</span></button>
+       <button type="button" data-layer-preset="water"><span class="preset-symbol">≈</span><span class="weather-en">Water</span><span class="weather-fr">Eau</span></button>
+       <button type="button" data-layer-preset="travel"><span class="preset-symbol">⌁</span><span class="weather-en">Travel</span><span class="weather-fr">Trajets</span></button>
+       <button type="button" data-layer-preset="community"><span class="preset-symbol">+</span><span class="weather-en">Community</span><span class="weather-fr">Communauté</span></button>
+      </div>
+      <div class="layer-actions"><button type="button" id="layers-all"><span class="weather-en">Show all map layers</span><span class="weather-fr">Tout afficher sur la carte</span></button><button type="button" id="layers-clear"><span class="weather-en">Clear</span><span class="weather-fr">Effacer</span></button></div>
+      <div class="layer-weather-shortcut"><button type="button" id="layers-weather"><span class="weather-en">Weather forecast & animation →</span><span class="weather-fr">Prévisions et animations météo →</span></button></div><div id="layer-options"></div><details id="layer-search-box"><summary><span class="weather-en">Find observations</span><span class="weather-fr">Trouver des relevés</span></summary><input id="layer-search" type="search" aria-label="Search active layers / Rechercher dans les couches actives" placeholder="Search / Rechercher"><div id="layer-search-results" class="layer-directory"></div></details><details class="layer-explanation"><summary><span class="weather-en">How to read the map</span><span class="weather-fr">Lire la carte</span></summary><p class="weather-en">Water rings scale with measured discharge; moving rings show measured level change. Road dashes trace reported segments, not traffic speed. Orange glows show satellite detections, not fire spread. Air-quality halos indicate local station observations, not an air-quality forecast. Dashed alert boundaries come from ECCC.</p><p class="weather-fr">Les cercles d’eau représentent le débit mesuré; les anneaux mobiles indiquent une variation du niveau. Les traits routiers indiquent les segments signalés, pas la vitesse. Les lueurs orange indiquent des détections satellitaires, pas la propagation du feu. Les halos de qualité de l’air représentent les stations locales. Les limites d’alerte proviennent d’ECCC.</p></details>
+      <div id="layer-detail" hidden aria-live="polite"></div>
+      <p><a id="layers-detail-link" href="./resilience.html"><span class="weather-en">History, preparedness and full dashboard →</span><span class="weather-fr">Historique, préparation et tableau de bord →</span></a></p>
+      <p class="note small"><span class="weather-en">Only sources with coordinates appear as markers. Missing or stale data is not evidence of normal conditions.</span><span class="weather-fr">Seules les sources géolocalisées apparaissent sur la carte. Des données manquantes ne prouvent pas des conditions normales.</span></p>
+    </section>
+    <div class="map-tools" aria-label="Map navigation / Navigation">
+      <button type="button" id="map-zoom-in" aria-label="Zoom in / Agrandir">+</button><button type="button" id="map-zoom-out" aria-label="Zoom out / Réduire">−</button><button type="button" id="map-reset" aria-label="Reset map / Réinitialiser">⌖</button>
+    </div>
+    <div id="map-info" class="map-info"><span id="feed-status" role="status">Loading power data…</span><span id="active-layer-summary" hidden></span></div>
+    <main id="panel" class="panel"></main>
+    <div id="tip" class="tip" role="tooltip" hidden></div>
+    <p id="status" class="sr-only" role="status"></p>
+  </body>
+</html>
