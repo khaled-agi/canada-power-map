@@ -19,6 +19,6 @@ See docs/canada-data-plan.md for electricity modelling assumptions. Data is coll
 | Warming | Toronto city directory | Open status unconfirmed |
 | Internet | IODA country alerts | Failed at baseline; not tower/service-level data |
 | Historical disasters | Canadian Disaster Database | Historical catalogue, not live |
-| Radar candidate | https://eccc-msc.github.io/open-data/msc-data/obs_radar/readme_radar_geomet_en/ | 6-minute observations, latest 3 hours; not yet integrated |
+| Radar candidate | https://eccc-msc.github.io/open-data/msc-data/obs_radar/readme_radar_geomet_en/ | 6-minute observations, latest 3 hours; adapter implemented; provider and deployment verification pending |
 
 Hourly resilience workflow. Source update time is collection time, not necessarily event timestamp. Check individual source licensing before reuse.

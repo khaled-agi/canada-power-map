@@ -6,4 +6,6 @@ Published branch observations at 01:36 UTC Dec 14: water 1,740, AQHI 119, BC roa
 
 This change set adds a Québec MTMD roadwork adapter (independent of BC), multiline road rendering, searchable layer observations, weather legend and availability fixes, and stronger smoke checks. New code requires CI and live-source confirmation; no claim of production deployment yet.
 
-Remaining: national road and municipal coverage, continuous radar, smoke/fire perimeters, telecom reliability, territorial coverage, richer replay, full UI/UX and accessibility audit. See ROADMAP.md.
+Remaining: national road and municipal coverage, radar provider verification, smoke/fire perimeters, telecom reliability, territorial coverage, richer replay, full UI/UX and accessibility audit. See ROADMAP.md.
+
+Radar mode is implemented on this branch using ECCC GeoMet's timestamped precipitation-type WMS frames, geographic-to-Lambert canvas reprojection, a timeline and optional playback. Real WMS response, alignment and deployment remain to be verified; fixture QA added.
