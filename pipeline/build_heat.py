@@ -24,6 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from build_map import CACHE, write_hashed, fetch, NE_URL
+from remote_energy import NORTH, inventory
 
 RAW = CACHE / "raw"
 
@@ -285,7 +286,7 @@ def main() -> None:
                 profiles[code][fuel] = by_calendar
 
     # Each plant's share of its province's output for its fuel.
-    shown = [p for p in plants if p["mw"] >= 10]
+    shown = [p for p in plants if p["mw"] >= 10 or (p["code"] in NORTH and p["mw"] > 0)]
     plant_rows = []
     for p in sorted(shown, key=lambda p: -p["mw"]):
         same = capacity[p["code"], p["fuel"]]
@@ -293,18 +294,19 @@ def main() -> None:
         if p["fuel"] not in profiles.get(p["code"], {}):
             share = 0
         plant_rows.append([p["name"], p["code"], FUELS.index(p["fuel"]), round(p["lon"], 3), round(p["lat"], 3),
-                           round(p["mw"]), round(share, 5), p["owner"]])
+                           round(p["mw"], 3), round(share, 5), p["owner"]])
 
     plants_name = write_hashed("heat", "plants", {
         "fuels": FUELS,
         "months": sorted(MONTHS, key=lambda ym: ym[5:]),  # source month for January … December
         "columns": ["name", "province", "fuel", "lon", "lat", "mw", "share", "owner"],
         "rows": plant_rows,
+        "remote": inventory(RAW / "remote_energy.json"),
         "profiles": profiles,
         "notes": {
             "reported": "Ontario hourly output by fuel (IESO). Monthly generation by province and type (Statistics Canada 25-10-0015-01).",
             "estimated": "Outside Ontario, each fuel's hour-by-hour shape is estimated: solar follows the sun, other fuels are spread evenly. Coal, gas and oil split StatCan's combustible-fuel total by plant capacity. Each plant's output is its share of its province's capacity for that fuel.",
-            "plants": "WRI Global Power Plant Database (data mostly from Natural Resources Canada, capacities as of 2017). Plants of 10 MW or more are shown.",
+            "plants": "WRI Global Power Plant Database (data mostly from Natural Resources Canada, capacities as of 2017). Plants of 10 MW or more, and all known positive-capacity plants in the territories, are retained. NRCan RCED community records are separate; capacity is not actual generation.",
         },
     })
 

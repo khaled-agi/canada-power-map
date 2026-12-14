@@ -10,7 +10,7 @@ This project follows its architecture and ideas with its own code and Canadian d
 
 **What's on the site now**
 
-- **Plants:** 744 generating stations of 10 MW or more, and a smooth map of the fuel making the
+- **Plants:** Generating stations of 10 MW or more (all positive-capacity recorded stations in the territories), plus a separate NRCan remote-community inventory, and a smooth map of the fuel making the
   most power nearby, hour by hour for a typical day of any month. Canada-wide or by province,
   with a 24-hour stacked chart you can scrub or play.
 - **Prices → Retail:** home electricity prices per kWh in 12 cities (Hydro-Québec's 2025

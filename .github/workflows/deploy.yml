@@ -14,6 +14,8 @@ on:
       - '.github/workflows/deploy.yml'
       - 'pipeline/build_*.py'
       - 'pipeline/download.py'
+      - 'pipeline/remote_energy.py'
+      - 'pipeline/test_remote_energy.py'
       - 'pipeline/fetch_*.py'
       - 'pipeline/provinces_geo.py'
   schedule:

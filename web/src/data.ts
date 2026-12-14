@@ -33,7 +33,8 @@ export function* decodeRing(ring: number[]): Generator<[number, number]> {
   }
 }
 
-/** heat/plants: one row per plant ≥ 10 MW, and hourly profiles per province and fuel. */
+export interface RemoteEnergy {name:string;code:string;lon:number;lat:number;power:string;provider:string;fossilKw:number|null;renewableKw:number|null;year:number}
+/** heat/plants: individual plants plus independent NRCan community inventory. */
 export interface PlantsFile {
   fuels: string[];
   months: string[];
@@ -42,6 +43,7 @@ export interface PlantsFile {
   rows: [string, string, number, number, number, number, number, string][];
   /** province → fuel → [12 calendar months][24 hours] average MW */
   profiles: Record<string, Record<string, number[][]>>;
+  remote?: RemoteEnergy[];
   notes: Record<string, string>;
 }
 

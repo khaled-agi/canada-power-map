@@ -5,7 +5,7 @@ import '@fontsource/newsreader/500.css';
 import './styles.css';
 import { Base, Places, type BaseFile, type PlacesFile } from './base';
 import { pie, priceChart, stackedChart } from './chart';
-import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type PricesFile, type Province } from './data';
+import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type PricesFile, type Province, type RemoteEnergy } from './data';
 import { globalField, regionalField, type FieldPoint } from './field';
 import { FUEL_COLOR, FUELS, GRID_ORDER, fuelIcon, priceColor, rgb, type Fuel } from './fuels';
 import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Fsa, type GridFile, type Polyline } from './grid';
@@ -937,11 +937,36 @@ function halo(label: string, x: number, y: number, col: readonly number[]) {
 
 const shorten = (name: string) => (name.length > 26 ? `${name.slice(0, 24).trimEnd()}…` : name);
 
+const northern = (code:string) => ['YT','NT','NU'].includes(code);
 function visiblePlants(): Plant[] {
-  return plants.filter((p) => state.allSites || p.mw >= 100);
+  return plants.filter((p) => state.allSites || p.mw >= 100 || northern(p.code));
+}
+function remoteSites(): RemoteEnergy[] {
+  return plantsFile?.remote ?? [];
+}
+function remoteAt(cx:number,cy:number):RemoteEnergy|null{
+  if(state.view!=='plants'||state.trace)return null;
+  let best:RemoteEnergy|null=null,d=81;
+  for(const r of remoteSites()){
+    const [x,y]=toScreen(project(r.lon,r.lat)),n=(cx-x)**2+(cy-y)**2;
+    if(n<d){d=n;best=r}
+  }return best;
+}
+function escaped(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]??c))}
+function remoteTip(r:RemoteEnergy):string{
+  const fr=state.lang==='fr',fmt=(v:number|null)=>v==null?'—':v.toLocaleString()+' kW';
+  return '<strong>'+escaped(r.name)+'</strong><span>'+escaped(r.power)+' · '+escaped(r.provider||r.code)+'</span><span>'+(fr?'Capacité fossile : ':'Fossil capacity: ')+fmt(r.fossilKw)+'</span><span>'+(fr?'Capacité renouvelable : ':'Renewable capacity: ')+fmt(r.renewableKw)+'</span><span>'+(fr?'RNCan · emplacement de la communauté · ':'NRCan · community location · ')+r.year+'</span><span>'+(fr?'Pas de production en direct':'Not live plant output')+'</span>';
 }
 
 function drawDots() {
+  const inventory=remoteSites();
+  for(const r of inventory){
+    const [x,y]=toScreen(project(r.lon,r.lat));if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
+    const color=/diesel|oil/i.test(r.power)?'#756653':/hydro/i.test(r.power)?'#467f96':/gas/i.test(r.power)?'#a97048':'#747e74';
+    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle='#f4f1e9';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1.7;ctx.stroke();
+  }
+  canvas.dataset.northernPlants=String(visiblePlants().filter(p=>northern(p.code)).length);
+  canvas.dataset.northernCommunities=String(inventory.filter(r=>northern(r.code)).length);
   for (const pl of visiblePlants()) {
     const [sx, sy] = toScreen(pl.p);
     const r = state.allSites ? 2 : 2.6;
@@ -1590,6 +1615,9 @@ function renderPlants() {
   }
   const series = scopeSeries(code);
   const total = series.reduce((s, f) => s + f.values[state.hour], 0);
+  const local=remoteSites().filter(r=>!code||r.code===code),fr=state.lang==='fr';
+  const northNote=local.length?'<p class="note small">○ '+local.length+' '+(fr?'collectivités éloignées (RNCan, ':'remote communities (NRCan, ')+local[0].year+'). '+(fr?'Coordonnées communautaires; capacité, pas production en direct.':'Community locations; capacity, not live output.')+'</p>':(!code||northern(code))?'<p class="note small">'+(fr?'Inventaire des collectivités indisponible.':'Remote community inventory unavailable.')+'</p>':'';
+  const counts=['YT','NT','NU'].map(c=>c+': '+remoteSites().filter(r=>r.code===c).length).join(' · ');
   const shares = GRID_ORDER.map((fuel) => ({ fuel, v: (series.find((s) => s.fuel === fuel)?.values[state.hour] ?? 0) / (total || 1) }));
   const top = [...shares].sort((a, b) => b.v - a.v)[0];
   const sub = code
@@ -1601,9 +1629,10 @@ function renderPlants() {
       <span class="fuel-bar"><i style="width:${Math.max(v * 100, v > 0 ? 1.5 : 0)}%;background:${rgb(FUEL_COLOR[fuel])}"></i></span></div>`)
     .join('');
   const price = ontarioPrices(code);
-  return `<h1 class="headline">${pct(top.v)} ${t(top.fuel).toLowerCase()}</h1>
-    <p class="subline">${sub}</p>
+  return `<h1 class="headline">${total>0?`${pct(top.v)} ${t(top.fuel).toLowerCase()}`:(fr?'Production indisponible':'Generation data unavailable')}</h1>
+    <p class="subline">${total>0?sub:(fr?'La capacité installée ne mesure pas la production.':'Installed capacity is not measured generation.')}</p>
     ${scopeToggle()}
+    ${northNote}${!code?`<p class="note small">${counts}</p>`:''}
     <div class="fuels">${fuels}</div>
     <div class="row-links"><button type="button" class="pill" id="sites" aria-pressed="${state.allSites}">${t('allSites')}</button></div>
     <p class="note small">${t('mapColors')} ${code && code !== 'ON' ? t('estimated') : ''}</p>
@@ -1824,7 +1853,7 @@ function placeTip(html: string | null, cx: number, cy: number) {
 function plantTip(pl: Plant): string {
   return `<strong>${pl.name}</strong><span>${fuelIcon(pl.fuel, 13)} ${t(pl.fuel)} · ${pl.mw.toLocaleString()} MW</span>
     <span>${provinceName(pl.code)}${pl.owner ? ` · ${pl.owner}` : ''}</span>
-    <span class="tip-now">~${Math.round(output(pl)).toLocaleString()} MW ${hourLabel(state.lang, state.hour)}</span>`;
+    <span class="tip-now">${plantsFile.profiles[pl.code]?.[pl.fuel]?.[state.month]?`~${Math.round(output(pl)).toLocaleString()} MW ${hourLabel(state.lang,state.hour)}`:(state.lang==='fr'?'Production indisponible':'Generation unavailable')}</span>`;
 }
 
 function sourceTip(s: Source): string {
@@ -1926,9 +1955,9 @@ function wire() {
       canvas.style.cursor = fsa ? 'pointer' : '';
       return;
     }
-    const pl = plantAt(cx, cy);
-    placeTip(pl ? plantTip(pl) : null, cx, cy);
-    canvas.style.cursor = pl || code ? 'pointer' : '';
+    const pl = plantAt(cx, cy),remote=remoteAt(cx,cy);
+    placeTip(pl ? plantTip(pl) : remote?remoteTip(remote):null, cx, cy);
+    canvas.style.cursor = pl || remote || code ? 'pointer' : '';
     if (code !== state.hovered) {
       state.hovered = code;
       request();
@@ -1957,6 +1986,7 @@ function wire() {
       placeTip(null, 0, 0);
       return;
     }
+    const remote=remoteAt(cx,cy);if(remote&&!plantAt(cx,cy)){placeTip(remoteTip(remote),cx,cy);return}
     state.selected = code === state.selected ? null : code;
     state.scope = state.selected ? 'provinces' : state.scope;
     state.message = null;

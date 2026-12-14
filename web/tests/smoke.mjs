@@ -37,6 +37,10 @@ async function go(page,path=''){await page.goto(new URL(path,base).href,{waitUnt
 try{
  const {ctx,page}=await context(1440,900);
  await go(page);await visible(page,'#panel .headline');await visible(page,'#layers-toggle');await visible(page,'#feed-status');
+ await page.locator('#views [data-view=plants]').click();await visible(page,'#sites');
+ await page.waitForFunction(()=>document.querySelector('#map').dataset.northernPlants!==undefined);
+ assert.ok(Number(await page.locator('#map').getAttribute('data-northern-plants'))>0,'Northern plant markers must not all be filtered out');
+ console.log('Northern community records:',await page.locator('#map').getAttribute('data-northern-communities'));
  await page.locator('#views [data-view=outages]').click();
  if(!real){
   await visible(page,'button[data-event^="planned:"]');
