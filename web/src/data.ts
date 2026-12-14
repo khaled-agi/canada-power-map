@@ -14,7 +14,7 @@ export interface Province {
 
 
 export async function load<T>(name: string): Promise<T> {
-  const url = `${import.meta.env.BASE_URL}data/${name}.json`;
+  const url = `${import.meta.env.VITE_DATA_BASE ?? import.meta.env.BASE_URL}data/${name}.json`; // VITE_DATA_BASE: preview builds only
   const response = await fetch(url).catch(() => null);
   if (!response?.ok) throw new Error(`Could not load ${name} (HTTP ${response?.status ?? 0})`);
   return response.json() as Promise<T>;

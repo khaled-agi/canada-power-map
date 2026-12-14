@@ -1,9 +1,10 @@
-import { initWeather, drawWeather, weatherMoving } from './weather';
+import { initWeather, drawWeather, weatherMoving, setWeather } from './weather';
 import { initLocalConditions, onLocalConditions, warningsAt, warningsCount, weatherAt } from './local';
-import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick } from './layers';
+import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick, setLayerKeys, layerKeysOn } from './layers';
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
+import neighboursUrl from './assets/neighbours.json?url';
 import { Base, Places, type BaseFile, type PlacesFile } from './base';
 import { pie, priceChart, stackedChart } from './chart';
 import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type PricesFile, type Province, type RemoteEnergy } from './data';
@@ -14,7 +15,7 @@ import { instant, loadLive, PROVINCE_ZONE, stampIn, type GridEvent, type Live } 
 import { project, unproject } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
 
-type View = 'power' | 'plants' | 'prices' | 'outages';
+type View = 'power' | 'plants' | 'prices' | 'outages' | 'risks';
 type PriceMode = 'wholesale' | 'retail';
 type Transform = { scale: number; x: number; y: number };
 type Box = [number, number, number, number];
@@ -130,6 +131,8 @@ let places: Places | null = null;
 let shapes: Shape[] = [];
 let plants: Plant[] = [];
 let country = new Path2D();
+/** US states and Greenland, faint context around Canada (Natural Earth, public domain). */
+let neighbours: Path2D | null = null;
 const fieldCache = new Map<string, OffscreenCanvas>();
 let hatch: CanvasPattern | null = null;
 /** The whole-country view; fields are computed in this frame. */
@@ -148,6 +151,7 @@ const t = (key: Key, vars?: Record<string, string>) => text(state.lang, key, var
 function viewFromUrl(): View {
   const heat = params.get('heat');
   if (params.get('show') === 'outages') return 'outages';
+  if (params.get('show') === 'risks' || params.get('weather') === '1' || params.get('layers')) return 'risks';
   if (heat === 'plants') return 'plants';
   if (heat === 'prices' || heat === 'retail' || heat === 'wholesale') return 'prices';
   return 'power';
@@ -166,6 +170,7 @@ function writeUrl() {
   else {
     if (state.view === 'plants') p.set('heat', 'plants');
     if (state.view === 'outages') p.set('show', 'outages');
+    if (state.view === 'risks') p.set('show', 'risks');
     if (state.view === 'prices') p.set('heat', state.priceMode === 'wholesale' ? 'wholesale' : 'retail');
     if (state.scope === 'provinces') p.set('by', 'provinces');
     if (state.selected) p.set('in', state.selected.toLowerCase());
@@ -174,7 +179,7 @@ function writeUrl() {
   p.set('day', `${String(state.month + 1).padStart(2, '0')}-${String(state.day).padStart(2, '0')}`);
   p.set('hour', String(state.hour));
   const existing = new URLSearchParams(location.search);
-  for (const key of ['weather','layers']) { const val = existing.get(key); if (val) p.set(key,val); }
+  if (state.view === 'risks') for (const key of ['weather', 'weatherMode', 'layers']) { const val = existing.get(key); if (val) p.set(key, val); }
   if (state.lang === 'fr') p.set('lang', 'fr');
   history.replaceState(null, '', `?${p}`);
 }
@@ -322,7 +327,7 @@ function target(): Transform {
     const r = 12 / EARTH_KM;
     return frame([x - r, y - r, x + r, y + r]);
   }
-  if (state.trace) return frame(traceBox(state.trace), 160);
+  if (state.trace) return frame(traceBox(state.trace), 220);
   if (state.view === 'outages' && live && live.provinces.size === 1) {
     // Only one utility's feed so far: frame where its customers live, not the whole province.
     const box = eventsBox([...live.outages, ...live.planned]);
@@ -566,8 +571,12 @@ const zoomK = () => state.transform.scale / homeView.scale;
 const detailed = () => !!base && zoomK() > 1.8;
 const landPath = () => (detailed() ? base!.country : country);
 const provincePath = (s: Shape) => (detailed() && base!.provinces.get(s.province.code)) || s.path;
-const WATER = 'rgb(244 241 233)'; // the page: sea and lakes are drawn by their shores only
-const COAST = 'rgba(36, 34, 31, 0.3)';
+// Three quiet tones give the map a figure and a ground: Canada on the page's paper,
+// the neighbours a shade darker, and water cooler still, at every zoom.
+const LAND = 'rgb(245 242 235)';
+const ABROAD = 'rgb(236 233 225)';
+const WATER = 'rgb(226 231 230)';
+const COAST = 'rgba(36, 34, 31, 0.2)';
 
 /** Lakes (and rivers, closer in) over the land, ranked so only the important ones show far out. */
 function drawWater(dpr: number) {
@@ -576,8 +585,7 @@ function drawWater(dpr: number) {
   const { scale } = state.transform;
   inWorld(dpr);
   const lakeRank = k < 1.8 ? 2 : k < 4 ? 5 : k < 10 ? 8 : 12;
-  // Far out the lakes are shorelines on the page; closer in, a faint tint helps the eye.
-  ctx.fillStyle = k < 1.8 ? WATER : 'rgb(232 235 233)';
+  ctx.fillStyle = WATER;
   ctx.strokeStyle = COAST;
   ctx.lineWidth = 0.6 / scale;
   base.lakes.forEach((path, rank) => {
@@ -639,7 +647,16 @@ function draw(time = performance.now()) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   inWorld(dpr);
-  // Canada alone, on the page: the land is the page's colour; the borders below draw its coast.
+  // The United States and Greenland for context, then Canada on top.
+  if (neighbours) {
+    ctx.fillStyle = ABROAD;
+    ctx.fill(neighbours, 'nonzero');
+    ctx.strokeStyle = 'rgba(36, 34, 31, 0.1)';
+    ctx.lineWidth = 0.6 / scale;
+    ctx.stroke(neighbours);
+  }
+  ctx.fillStyle = LAND;
+  ctx.fill(landPath(), 'nonzero');
   const layer = fieldLayer();
   if (layer) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -679,14 +696,15 @@ function draw(time = performance.now()) {
   for (const s of shapes) {
     const active = !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
     ctx.lineWidth = (active ? 1.6 : 0.7) / scale;
-    ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.3)';
+    ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.26)';
     ctx.stroke(provincePath(s));
   }
 
   let taken: Box[] = [];
-  if (state.view === 'power' || state.view === 'outages' || state.trace || state.event) {
+  if (state.view === 'power' || state.view === 'outages' || state.view === 'risks' || state.trace || state.event) {
     drawWires(time, dpr);
-    drawEvents(time, dpr);
+    // Outages belong to the Outages tab (and to a traced place); the landing map is the grid.
+    if (state.view === 'outages' || state.trace || state.event) drawEvents(time, dpr);
     drawSelected(time, dpr);
     drawRipples(time, dpr);
     if (state.trace) taken = drawTrace(state.trace, time, dpr);
@@ -723,7 +741,7 @@ const blend = (a: readonly number[], b: readonly number[], u: number) => a.map((
 function drawWires(time: number, dpr: number) {
   if (!grid) return;
   const { scale } = state.transform;
-  const goal = state.trace || state.event || state.view === 'outages' ? 0 : 1;
+  const goal = state.trace || state.event || state.view === 'outages' || state.view === 'risks' ? 0 : 1;
   wiresAlpha += (goal - wiresAlpha) * 0.08;
   if (Math.abs(wiresAlpha - goal) < 0.01) wiresAlpha = goal;
   inWorld(dpr);
@@ -733,8 +751,9 @@ function drawWires(time: number, dpr: number) {
     const [fuel, b] = key.split('|');
     // Crisp grey lines, a hint of their fuel on the landing map; the pulses carry the colour.
     const col = blend([128, 122, 112], fuelRgb(fuel === '-' ? null : (fuel as Fuel)), 0.3 * wiresAlpha);
-    ctx.strokeStyle = rgb(col, 0.3 + 0.1 * wiresAlpha);
-    ctx.lineWidth = (BAND_WIDTH[Number(b)] * zoom) / scale;
+    // Behind a trace (or the weather) the grid is texture, as on Headwatts; on the landing it is the subject.
+    ctx.strokeStyle = rgb(col, 0.13 + 0.25 * wiresAlpha);
+    ctx.lineWidth = ((BAND_WIDTH[Number(b)] * (0.75 + 0.25 * wiresAlpha)) * zoom) / scale;
     ctx.stroke(path);
   }
   if (wiresAlpha < 0.02 || reducedMotion) return;
@@ -796,8 +815,8 @@ function drawRipples(time: number, dpr: number) {
   }
 }
 
-const routeWidth = (share: number) => 1.3 + 7 * Math.sqrt(share);
-const dotRadius = (share: number) => 3 + 5 * Math.sqrt(share);
+const routeWidth = (share: number) => 1.2 + 4.4 * Math.sqrt(share);
+const dotRadius = (share: number) => 2.8 + 3.6 * Math.sqrt(share);
 
 function drawTrace(trace: Trace, time: number, dpr: number): Box[] {
   const { scale } = state.transform;
@@ -1065,10 +1084,12 @@ function drawEvents(time: number, dpr: number) {
   ctx.stroke(live.areas);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const at = (e: GridEvent) => [e.p[0] * scale + x, e.p[1] * scale + y];
+  // While tracing, only events near the place: the route is the story.
+  const near = (e: GridEvent) => !state.trace || Math.hypot(e.p[0] - state.trace.fsa.p[0], e.p[1] - state.trace.fsa.p[1]) * EARTH_KM <= 25;
   // Planned: hollow amber rings, dashed.
   ctx.setLineDash([2.5, 2]);
   ctx.lineWidth = 1.4;
-  for (const e of upcoming()) {
+  for (const e of upcoming().filter(near)) {
     const [px, py] = at(e);
     if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
     ctx.beginPath();
@@ -1080,7 +1101,7 @@ function drawEvents(time: number, dpr: number) {
   }
   ctx.setLineDash([]);
   // Outages: solid red, with a ring spreading out from each.
-  for (const e of live.outages) {
+  for (const e of live.outages.filter(near)) {
     const [px, py] = at(e);
     const r = eventRadius(e);
     if (!reducedMotion) {
@@ -1466,7 +1487,7 @@ function traceBox(trace: Trace): Box {
     const { box } = measure(s.line.xy);
     x0 = Math.min(x0, box[0]); y0 = Math.min(y0, box[1]); x1 = Math.max(x1, box[2]); y1 = Math.max(y1, box[3]);
   }
-  const pad = Math.max(x1 - x0, y1 - y0) * 0.08;
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.16;
   return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
 }
 
@@ -1638,7 +1659,7 @@ function legend(unit: 'mwh' | 'kwh') {
 function renderPlants() {
   const code = state.scope === 'provinces' ? state.selected : null;
   if (state.scope === 'provinces' && !code) {
-    return `<h1 class="headline">${t('plants')}</h1><p class="subline">${t('pickProvince')}</p>${scopeToggle()}`;
+    return `${lens()}<h1 class="headline">${t('plants')}</h1><p class="subline">${t('pickProvince')}</p>${scopeToggle()}`;
   }
   const series = scopeSeries(code);
   const total = series.reduce((s, f) => s + f.values[state.hour], 0);
@@ -1656,7 +1677,7 @@ function renderPlants() {
       <span class="fuel-bar"><i style="width:${Math.max(v * 100, v > 0 ? 1.5 : 0)}%;background:${rgb(FUEL_COLOR[fuel])}"></i></span></div>`)
     .join('');
   const price = ontarioPrices(code);
-  return `<h1 class="headline">${total>0?`${pct(top.v)} ${t(top.fuel).toLowerCase()}`:(fr?'Production indisponible':'Generation data unavailable')}</h1>
+  return `${lens()}<h1 class="headline">${total>0?`${pct(top.v)} ${t(top.fuel).toLowerCase()}`:(fr?'Production indisponible':'Generation data unavailable')}</h1>
     <p class="subline">${total>0?sub:(fr?'La capacité installée ne mesure pas la production.':'Installed capacity is not measured generation.')}</p>
     ${scopeToggle()}
     ${northNote}${!code?`<p class="note small">${counts}</p>`:''}
@@ -1668,7 +1689,7 @@ function renderPlants() {
 }
 
 function renderPrices() {
-  const tabs = `<div class="tabs" role="group">
+  const tabs = `${lens()}<div class="tabs" role="group">
     <button type="button" data-mode="wholesale" aria-pressed="${state.priceMode === 'wholesale'}">${t('wholesale')}</button>
     <button type="button" data-mode="retail" aria-pressed="${state.priceMode === 'retail'}">${t('retail')} <abbr>${t('avg')}</abbr></button>
   </div>`;
@@ -1700,14 +1721,76 @@ function renderPrices() {
     <p class="note small">${t('retailNote')}</p>`;
 }
 
+/** The three questions: Source (power, plants, prices), Outages, and Weather & risks. */
+const tabOf = (v: View) => (v === 'plants' || v === 'prices' ? 'power' : v);
+let layersOpen = false;
+
+function setView(view: View) {
+  const wasRisks = state.view === 'risks';
+  state.event = null;
+  state.check = null;
+  checkedAt = null;
+  state.view = view;
+  state.message = null;
+  state.trace = null;
+  state.focus = null;
+  $<HTMLInputElement>('place').value = '';
+  if (view === 'risks' && !wasRisks) enterRisks();
+  if (view !== 'risks' && wasRisks) { setWeather(false); setLayerKeys([]); }
+  flyTo(target());
+  writeUrl();
+  render();
+}
+
+/** Weather and the hazard layers belong to the Risks tab: switch them on as it opens. */
+function enterRisks() {
+  setWeather(true);
+  if (!layerKeysOn().length) setLayerKeys(['warnings', 'fires']);
+}
+
+/** Lens switcher inside the Source tab. */
+function lens(): string {
+  const item = (v: View, key: Key) => `<button type="button" data-goto="${v}" aria-pressed="${state.view === v}">${t(key)}</button>`;
+  return `<div class="seg lens" role="group" aria-label="${t('tabSource')}">${item('power', 'lensGrid')}${item('plants', 'plants')}${item('prices', 'prices')}</div>`;
+}
+
+/** The saved place, with a form to set one, shown at the top of Outages and Risks. */
+function areaBlock(body: (fsa: Fsa) => string): string {
+  const code = savedPlace();
+  const fsa = code && grid ? fsaFromInput(code) : null;
+  const form = `<form id="home-form" class="home-search" novalidate>
+      <input id="home-input" autocomplete="postal-code" spellcheck="false" maxlength="7" placeholder="${t('homePlaceholder')}" aria-label="${t('homePlaceholder')}">
+      <button type="submit">${t('areaSet')}</button></form>`;
+  if (!fsa) return `<p class="mini-title">${t('myPlace')}</p>${form}${state.message ? `<p class="note small">${state.message}</p>` : ''}`;
+  return `<div class="area-head"><p class="mini-title">${t('myPlace')} · <strong>${fsa.code}</strong>${fsa.city ? ` ${fsa.city}` : ''}</p>
+    <span><button type="button" class="link-button" id="open-saved">${t('areaTrace')}</button> · <button type="button" class="link-button" id="forget-saved">${t('myPlaceForget')}</button></span></div>${body(fsa)}`;
+}
+
+function renderRisks(): string {
+  const alerts = warningsCount();
+  const fr = state.lang === 'fr';
+  const help = ['tipNeighbours', 'tipWarming', 'tipMedical', 'tipCO', 'tipPipes'] as Key[];
+  return `<p class="kicker">${t('risksKicker')}</p>
+    <h1 class="headline">${alerts ? (alerts === 1 ? t('risksHeadline1') : t('risksHeadline', { n: fmtNumber(alerts) })) : t('tabRisks')}</h1>
+    <p class="subline">${t('risksSub')}</p>
+    ${areaBlock((fsa) => localConditions(fsa, false))}
+    <p class="mini-title">${t('risksMap')}</p>
+    <div id="weather-slot" class="slot"></div>
+    <button type="button" class="pill more-layers" id="more-layers" aria-expanded="${layersOpen}">${t('moreLayers')} (${layerKeysOn().length}) ${layersOpen ? '−' : '+'}</button>
+    <div id="layers-slot" class="slot" ${layersOpen ? '' : 'hidden'}></div>
+    <details class="home-more"><summary>${t('helpTitle')}</summary>
+      <ul class="advice">${help.map((k) => `<li>${t(k)}</li>`).join('')}</ul>
+      <p class="note small">${t('adviceSource')}</p></details>
+    <p class="note"><a class="inline-link" href="./resilience.html${fr ? '?lang=fr' : ''}">${t('risksDashboard')} →</a></p>`;
+}
+
 function renderPower() {
   const key = GRID_ORDER.filter((f) => f !== 'other' && f !== 'biomass')
     .map((f) => `<span><i style="background:${rgb(FUEL_COLOR[f])}"></i>${t(f)}</span>`)
     .join('');
   const alerts = warningsCount();
-  const fr = state.lang === 'fr';
   const help = ['tipNeighbours', 'tipWarming', 'tipMedical', 'tipCO', 'tipLines'] as Key[];
-  return `<p class="kicker">${t('homeKicker')}</p>
+  return `${lens()}<p class="kicker">${t('homeKicker')}</p>
     <h1 class="headline">${t('homeHeadline')}</h1>
     <p class="subline">${t('homeSubline')}</p>
     <form id="home-form" class="home-search" novalidate>
@@ -1718,11 +1801,10 @@ function renderPower() {
     ${state.message ? `<p class="note">${state.message}</p>` : `<p class="note small">${t('homeNote')}</p>`}
     ${myPlace()}
     ${liveStrip()}
-    <div class="home-tiles">
-      <button type="button" class="tile" data-goto="outages"><span><span class="tile-icon" style="color:rgb(214 64 44)">●</span> ${t('tileOutages')}</span><small>${t('tileOutagesSub')}</small></button>
-      <button type="button" class="tile" id="open-weather"><span><span class="tile-icon" style="color:#466b86">☁</span> ${t('tileWeather')}</span><small>${alerts ? (alerts === 1 ? t('tileWeatherAlert1') : t('tileWeatherAlerts', { n: fmtNumber(alerts) })) : t('tileWeatherSub')}</small></button>
-      <button type="button" class="tile" data-goto="plants"><span><svg class="bolt" aria-hidden="true" style="fill:${rgb(FUEL_COLOR.hydro)}"><use href="#bolt" /></svg> ${t('tilePlants')}</span><small>${t('tilePlantsSub')}</small></button>
-      <a class="tile" href="./resilience.html${fr ? '?lang=fr' : ''}"><span><span class="tile-icon" style="color:#427181">+</span> ${t('tileReady')}</span><small>${t('tileReadySub')}</small></a>
+    <div class="questions">
+      <button type="button" class="question" data-goto="outages"><span class="q-dot" style="background:rgb(214 64 44)"></span><span><strong>${t('qOutages')}</strong><small>${t('tileOutagesSub')}</small></span><span aria-hidden="true">→</span></button>
+      <button type="button" class="question" data-goto="risks"><span class="q-dot" style="background:#466b86"></span><span><strong>${t('qRisks')}</strong><small>${alerts ? (alerts === 1 ? t('tileWeatherAlert1') : t('tileWeatherAlerts', { n: fmtNumber(alerts) })) : t('tileWeatherSub')}</small></span><span aria-hidden="true">→</span></button>
+      <button type="button" class="question" data-goto="plants"><span class="q-dot" style="background:${rgb(FUEL_COLOR.hydro)}"></span><span><strong>${t('qPlants')}</strong><small>${t('tilePlantsSub')}</small></span><span aria-hidden="true">→</span></button>
     </div>
     <details class="home-more"><summary>${t('helpTitle')}</summary>
       <ul class="advice">${help.map((k) => `<li>${t(k)}</li>`).join('')}</ul>
@@ -1763,7 +1845,7 @@ function myPlace(): string {
 }
 
 /** Weather and Environment Canada alerts at a traced place. */
-function localConditions(fsa: Fsa): string {
+function localConditions(fsa: Fsa, linkToRisks = true): string {
   const [lon, lat] = unproject(fsa.p[0], fsa.p[1]);
   const fr = state.lang === 'fr';
   const w = weatherAt(lon, lat, fr);
@@ -1777,8 +1859,8 @@ function localConditions(fsa: Fsa): string {
        ${w.low12 != null && w.gust12 != null ? `<div>${t('localNext', { low: String(Math.round(w.low12)), gust: String(Math.round(w.gust12)) })}${w.ahead ? ' ' + t('localAhead', { cond: w.ahead.toLowerCase() }) : ''}</div>` : ''}
        <small>${t('localFrom', { city: w.city, km: String(Math.round(w.km)) })}</small>`
     : `<small>${t('localNone')}</small>`;
-  return `<p class="mini-title">${t('localTitle', { fsa: fsa.code })}</p><div class="local">${body}${alertHtml}
-    <button type="button" class="link-button" id="open-weather">${t('localOpenWeather')} →</button></div>`;
+  return `${linkToRisks ? `<p class="mini-title">${t('localTitle', { fsa: fsa.code })}</p>` : ''}<div class="local">${body}${alertHtml}
+    ${linkToRisks ? `<button type="button" class="link-button" data-goto="risks">${t('localOpenWeather')} →</button>` : ''}</div>`;
 }
 
 async function shareCurrent(button: HTMLElement) {
@@ -1862,6 +1944,7 @@ function renderOutages() {
   return `<p class="eyebrow"><span class="live-dot"></span>${t('liveEyebrow')} · ${t('updated', { time: updated })}</p>
     <h1 class="headline">${out.length ? t('outagesHeadline', { n: fmtNumber(customers) }) : t('outagesNone')}</h1>
     <p class="subline">${t('outagesSub', { outages: fmtNumber(out.length), planned: fmtNumber(planned.length), customers: fmtNumber(planned.reduce((s, e) => s + e.customers, 0)) })}</p>
+    <div class="area-box">${areaBlock((fsa) => nearbyEvents(fsa, false))}</div>
     ${eventsLegend()}
     ${byProvince.size ? `<p class="mini-title">${t('outByProvince')}</p><div class="prov-out">${[...byProvince].sort((a, b) => b[1] - a[1]).map(([code, n]) => `<span><strong>${code}</strong> ${n ? fmtNumber(n) : t('nOutages', { n: String(countIn.get(code)) })}</span>`).join('')}</div>` : ''}
     ${causes.size ? `<div class="mix-key">${[...causes].sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span><i style="background:${rgb(OUTAGE)}"></i>${t(`cause_${c}` as Key)} ${fmtNumber(n)}</span>`).join('')}</div>` : ''}
@@ -1873,19 +1956,42 @@ function renderOutages() {
 }
 
 /** Outages and planned work within reach of a traced place. */
-function nearbyEvents(fsa: Fsa): string {
+function nearbyEvents(fsa: Fsa, titled = true): string {
   if (!live) return '';
-  if (!live.provinces.has(fsa.province)) return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>`;
+  const title = titled ? `<p class="mini-title">${t('nearbyTitle')}</p>` : '';
+  if (!live.provinces.has(fsa.province)) return `${title}<p class="note small">${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>`;
   const km = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM;
   const near = [...live.outages, ...upcoming()].filter((e) => km(e) <= 25).sort((a, b) => (a.kind === b.kind ? km(a) - km(b) : a.kind === 'outage' ? -1 : 1));
   const index = (e: GridEvent) => (e.kind === 'outage' ? live!.outages : live!.planned).indexOf(e);
-  return `<p class="mini-title">${t('nearbyTitle')}</p>
+  return `${title}
     ${near.length ? `<ol class="events-list">${near.slice(0, 4).map((e) => eventItem(e, index(e))).join('')}</ol>${near.length > 4 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 4) })}</p>` : ''}` : `<p class="note small">${t('nearbyNone')}</p>`}`;
 }
 
 function provinceLine(code: string): string {
   const [fuel, share] = [...mixAt(code).entries()].sort((a, b) => b[1] - a[1])[0] ?? ['other', 0];
   return t('provinceMix', { province: provinceName(code), share: pct(share), fuel: t(fuel as Fuel).toLowerCase() });
+}
+
+/** When a region's fuels never reach the traced lines (diesel off the grid, say), say so plainly. */
+function sparseNote(trace: Trace): string {
+  const code = trace.fsa.province;
+  let missing = 0;
+  const fuels: Fuel[] = [];
+  for (const [f, v] of mixAt(code)) if (v > 0.02 && !((trace.mix.get(f) ?? 0) > 0.001)) { missing += v; fuels.push(f); }
+  if (missing < 0.2) return '';
+  return `<p class="sparse">${t('sparseNote', { pct: pct(missing), province: provinceName(code), fuels: fuels.map((f) => t(f).toLowerCase()).join(state.lang === 'fr' ? ' et ' : ' and ') })}</p>`;
+}
+
+/** Weather now at a traced place, as one row like the supplier. */
+function weatherCell(fsa: Fsa): string {
+  const [lon, lat] = unproject(fsa.p[0], fsa.p[1]);
+  const fr = state.lang === 'fr';
+  const w = weatherAt(lon, lat, fr);
+  const alerts = warningsAt(lon, lat, fr) ?? [];
+  if (!w && !alerts.length) return '';
+  return `<div><span>${t('weatherNow')}</span><strong>${w && w.temp != null ? `${Math.round(w.temp)}° ` : ''}<small>${w?.condition ?? ''}</small></strong>
+    ${alerts.length ? `<em class="alert-line">${alerts.map((a) => a.name).join(', ')}</em>` : ''}
+    <button type="button" class="link-button" data-goto="risks">${t('weatherMore')} →</button></div>`;
 }
 
 function renderPlace(trace: Trace) {
@@ -1909,17 +2015,20 @@ function renderPlace(trace: Trace) {
     <p class="eyebrow"><strong>${fsa.code}</strong> · ${fsa.city ? `${(fsa.away ?? 0) > 6 ? t('near', { city: fsa.city }) : fsa.city}, ` : ''}${code}</p>
     <h1 class="headline">${pct(topShare)} ${t(topFuel).toLowerCase()}</h1>
     <p class="subline">${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
-    <p class="supplier"><span>${t('supplier')}</span><strong>${supplierName(code)}</strong></p>
-    ${nearbyEvents(fsa)}
-    ${localConditions(fsa)}
+    ${sparseNote(trace)}
+    <div class="facts-row">
+      <div><span>${t('supplier')}</span><strong>${supplierName(code)}</strong></div>
+      ${weatherCell(fsa)}
+    </div>
     <div class="place-mix">
       ${pie(ranked.map(([fuel, value]) => ({ fuel, value })), fuelIcon(topFuel, 16))}
       <div class="place-top"><p class="mini-title">${t('topSources')}</p>${trace.sources.length ? `<ol class="sources-list">${list}</ol>` : `<p class="note small">${t('noPlants')}</p>`}</div>
     </div>
     <div class="mix-key">${ranked.filter(([, v]) => v >= 0.005).map(([f, v]) => `<span><i style="background:${rgb(FUEL_COLOR[f])}"></i>${t(f)} ${pct(v)}</span>`).join('')}</div>
-    <p class="note small">${provinceLine(code)}</p>
+    ${sparseNote(trace) ? '' : `<p class="note small">${provinceLine(code)}</p>`}
     <p class="chart-key">${price ? `<span class="chart-line"></span>${t('wholesale')} ${t('perMwh')}` : `<span>${t('provinceDay', { province: provinceName(code) })}</span>`}</p>
     <div class="chart-row">${playButton()}<div class="chart-box" id="chart">${stackedChart(scopeSeries(code), state.hour, price)}</div></div>
+    ${nearbyEvents(fsa)}
     <p class="mini-title">${t('homeCost')}</p>
     ${cost}
     <p class="route-key"><span class="solid"></span>${t('owned')}<span class="dashed"></span>${t('estimatedSource')}</p>
@@ -1931,18 +2040,32 @@ function render() {
   updateFeedBadge();
   document.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => (el.textContent = t(el.dataset.text as Key)));
   $('lang').textContent = t('switchLang');
-  document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(!state.trace && b.dataset.view === state.view)));
+  document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === (state.trace ? 'power' : tabOf(state.view)))));
+  // Weather and layer controls live inside the Risks panel; park them while the panel is rebuilt.
+  const weatherBox = $('weather-controls'), layerBox = $('layer-controls');
+  document.body.append(weatherBox, layerBox);
   panel.className = `panel view-${state.event ? 'event' : state.trace ? 'place' : state.view}`;
   // For checks: how many traced sources lack a route along the lines.
   panel.dataset.unmapped = state.trace ? String(state.trace.sources.filter((s) => !s.mapped).length) : '';
   const typed = (document.getElementById('home-input') as HTMLInputElement | null);
   const keep = typed ? { value: typed.value, focused: document.activeElement === typed } : null;
   panel.innerHTML = `<button type="button" class="sheet-handle" id="sheet-handle" aria-label="${t('sheetToggle')}"></button>` +
-    (state.event ? renderEvent(state.event) : state.trace ? renderPlace(state.trace) : state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : state.view === 'outages' ? renderOutages() : renderPower()) +
+    (state.event ? renderEvent(state.event) : state.trace ? renderPlace(state.trace) : state.view === 'plants' ? renderPlants() : state.view === 'prices' ? renderPrices() : state.view === 'outages' ? renderOutages() : state.view === 'risks' ? renderRisks() : renderPower()) +
     (state.event || state.trace ? `<div class="share-row" style="margin-top:16px"><button type="button" class="pill" id="share-link">${t('shareThis')}</button></div>` : '') +
     `<details class="sources"><summary>${t('sources')}</summary><p>${t('sourcesText')}</p></details>`;
   const input = document.getElementById('home-input') as HTMLInputElement | null;
   if (input && keep) { input.value = keep.value; if (keep.focused) input.focus(); }
+  const inRisks = state.view === 'risks' && !state.trace && !state.event;
+  document.body.classList.toggle('risks', inRisks);
+  if (inRisks) {
+    $('weather-slot').append(weatherBox);
+    weatherBox.hidden = false;
+    $('layers-slot').append(layerBox);
+    layerBox.hidden = false;
+  } else {
+    layerBox.hidden = true;
+    if (state.view !== 'risks') weatherBox.hidden = true;
+  }
   request();
 }
 
@@ -2123,7 +2246,16 @@ function wire() {
   panel.addEventListener('submit', (e) => {
     if ((e.target as HTMLElement).id === 'home-form') {
       e.preventDefault();
-      search($<HTMLInputElement>('home-input').value);
+      const value = $<HTMLInputElement>('home-input').value;
+      if (state.view === 'outages' || state.view === 'risks') {
+        // Set "your area" without leaving the tab.
+        const f = fsaFromInput(value);
+        state.message = f ? null : t('fsaUnknown');
+        if (f) { rememberPlace(f.code); const r = 90 / EARTH_KM; flyTo(frame([f.p[0] - r, f.p[1] - r, f.p[0] + r, f.p[1] + r])); }
+        render();
+        return;
+      }
+      search(value);
       return;
     }
     if ((e.target as HTMLElement).id !== 'check-form') return;
@@ -2133,18 +2265,7 @@ function wire() {
 
   $('views').addEventListener('click', (e) => {
     const view = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.view as View | undefined;
-    if (!view) return;
-    state.event = null;
-    state.check = null;
-    checkedAt = null;
-    state.view = view;
-    state.message = null;
-    state.trace = null;
-    state.focus = null;
-    $<HTMLInputElement>('place').value = '';
-    flyTo(target());
-    writeUrl();
-    render();
+    if (view) setView(view);
   });
 
   document.querySelector('.wordmark')!.addEventListener('click', (e) => {
@@ -2169,7 +2290,7 @@ function wire() {
     if (el.id === 'sheet-handle') return; // handled by the drag code
     if (el.id === 'home-locate') return locate();
     if (el.id === 'share-link') { shareCurrent(el); return; }
-    if (el.id === 'open-weather') { const w = $('weather-toggle'); if (w.getAttribute('aria-pressed') !== 'true') w.click(); return; }
+    if (el.id === 'more-layers') { layersOpen = !layersOpen; render(); return; }
     if (el.id === 'open-saved') { const f = fsaFromInput(savedPlace() ?? ''); if (f) startTrace(f); return; }
     if (el.id === 'forget-saved') { rememberPlace(null); render(); return; }
     if (el.id === 'back-event') return closeEvent();
@@ -2192,8 +2313,7 @@ function wire() {
     } else if (el.id === 'sites') {
       state.allSites = !state.allSites;
     } else if (el.dataset.goto) {
-      state.view = el.dataset.goto as View;
-      flyTo(target());
+      return setView(el.dataset.goto as View);
     } else if (el.id === 'play') {
       return togglePlay();
     } else return;
@@ -2336,8 +2456,9 @@ async function main() {
   initWeather(request);
   if (!document.body.dataset.sheet) document.body.dataset.sheet = 'mid';
   initLocalConditions();
-  onLocalConditions(() => { if (!state.event && (state.trace || state.view === 'power')) render(); });
+  onLocalConditions(() => { if (!state.event && !document.activeElement?.closest('#panel input') && (state.trace || state.view === 'power' || state.view === 'risks' || state.view === 'outages')) render(); });
   initLayers(request, (lon, lat) => { const [x,y] = project(lon,lat); const r=20/EARTH_KM; flyTo(frame([x-r,y-r,x+r,y+r])); });
+  if (state.view === 'risks') enterRisks();
   const toolbar = document.querySelector<HTMLElement>('.top')!;
   const toolbarSize = () => document.documentElement.style.setProperty('--toolbar-bottom', `${Math.ceil(toolbar.getBoundingClientRect().bottom + 4)}px`);
   new ResizeObserver(toolbarSize).observe(toolbar);
@@ -2348,6 +2469,17 @@ async function main() {
   render();
   refreshLive();
   setInterval(refreshLive, LIVE_MS);
+  fetch(neighboursUrl).then((r) => r.json()).then((rings: number[][]) => {
+    const path = new Path2D();
+    for (const ring of rings) {
+      let first = true;
+      for (const [lon, lat] of decodeRing(ring)) { const [x, y] = project(lon, lat); if (first) path.moveTo(x, y); else path.lineTo(x, y); first = false; }
+      path.closePath();
+    }
+    neighbours = path;
+    layerKey = '';
+    request();
+  }).catch(() => null);
   // The detailed map and the place lookup aren't needed for the first paint.
   const extras = Promise.all([
     manifest.base ? load<BaseFile>(`base/${manifest.base}`).then((f) => { base = new Base(f); layerKey = ''; request(); }) : null,

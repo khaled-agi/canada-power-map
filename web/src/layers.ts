@@ -100,9 +100,14 @@ function updateList(){
  if(opened)detail(opened.key,opened.row);
  updateSearch();
 }
+let setKeys:(k:string[])=>void=()=>{};
+/** Replace the enabled layers (used by the Risks tab). */
+export function setLayerKeys(k:string[]){setKeys(k)}
+export function layerKeysOn(){return [...enabled]}
 export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
  changed=redraw;focus=zoom;$('layer-search').addEventListener('input',updateSearch);const toggle=$('layers-toggle'),controls=$('layer-controls');
- toggle.onclick=()=>{controls.hidden=!controls.hidden;toggle.setAttribute('aria-expanded',String(!controls.hidden));if(!controls.hidden){$('weather-controls').hidden=true;updateList()}};
+ toggle.onclick=()=>{controls.hidden=!controls.hidden;toggle.setAttribute('aria-expanded',String(!controls.hidden));if(!controls.hidden)updateList()};
+ setKeys=(next:string[])=>{enabled.clear();for(const k of keys)if(next.includes(k))enabled.add(k);opened=null;$('layer-detail').hidden=true;updateList();changed()};
  $('layers-close').onclick=()=>{controls.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus()};
  $('layers-clear').onclick=()=>{enabled.clear();opened=null;$('layer-detail').hidden=true;updateList();changed()};
  $('layers-all').onclick=()=>{for(const k of keys)if(defs[k].map)enabled.add(k);updateList();changed()};
@@ -214,8 +219,8 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number
 }
 export function layerClick(x:number,y:number):boolean{
  let best:typeof hitPoints[number]|undefined,d=9;for(const p of hitPoints){const n=Math.hypot(x-p.x,y-p.y);if(n<d){best=p;d=n}}
- if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}
- hitCtx.lineWidth=14;for(const p of hitRoads){if(hitCtx.isPointInStroke(p.path,x,y)){detail(p.key,p.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
- for(const p of hitAreas){if(hitCtx.isPointInPath(p.path,x,y,'evenodd')){detail('warnings',p.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
+ if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('layers-toggle').setAttribute('aria-expanded','true');return true}
+ hitCtx.lineWidth=14;for(const p of hitRoads){if(hitCtx.isPointInStroke(p.path,x,y)){detail(p.key,p.row);$('layer-controls').hidden=false;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
+ for(const p of hitAreas){if(hitCtx.isPointInPath(p.path,x,y,'evenodd')){detail('warnings',p.row);$('layer-controls').hidden=false;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
  return false;
 }

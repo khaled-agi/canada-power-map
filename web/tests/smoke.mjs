@@ -36,8 +36,8 @@ async function visible(page,s){await page.locator(s).waitFor({state:'visible',ti
 async function go(page,path=''){await page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded',timeout:60000})}
 try{
  const {ctx,page}=await context(1440,900);
- await go(page);await visible(page,'#panel .headline');await visible(page,'#layers-toggle');await visible(page,'#feed-status');
- await page.locator('#views [data-view=plants]').click();await visible(page,'#sites');
+ await go(page);await visible(page,'#panel .headline');await visible(page,'#views [data-view=risks]');await visible(page,'#feed-status');
+ await page.locator('#panel .lens [data-goto=plants]').click();await visible(page,'#sites');assert.equal(await page.locator('#views [data-view=power]').getAttribute('aria-pressed'),'true','Plants is a lens of Power source');
  await page.waitForFunction(()=>document.querySelector('#map').dataset.northernPlants!==undefined);
  assert.ok(Number(await page.locator('#map').getAttribute('data-northern-plants'))>0,'Northern plant markers must not all be filtered out');
  console.log('Northern community records:',await page.locator('#map').getAttribute('data-northern-communities'));
@@ -65,19 +65,21 @@ try{
   await page.mouse.move(pt.x,pt.y);await page.locator('#tip').filter({hasText:'QA scheduled work'}).waitFor({state:'visible'});await page.mouse.click(pt.x,pt.y);await visible(page,'#back-event');assert.match(await page.locator('#panel').innerText(),/QA scheduled work/);
   await page.locator('#back-event').click();
  }
- await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');
+ // Weather & risks: weather, alerts and hotspots switch on together, controls live in the panel.
+ await page.locator('#views [data-view=risks]').click();await visible(page,'#panel #weather-controls');
+ assert.equal(await page.evaluate(()=>new URLSearchParams(location.search).get('show')),'risks');
  await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').evaluate(el=>{el.value='6';el.dispatchEvent(new Event('input',{bubbles:true}))});
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);
  else {const status=page.locator('#weather-status');await page.waitForFunction(()=>!document.querySelector('#weather-status').textContent.includes('Loading'));const s=await status.innerText();if(/unavailable/i.test(s))console.warn('Production weather source unavailable: '+s);else await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0)}
  await page.locator('[data-weather-mode=radar]').click();await visible(page,'#radar-options');
  if(!real){await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.radarFrames)>=2&&!!document.querySelector('#map').dataset.radarTimestamp).catch(async e=>{throw Error('Radar fixture did not render: '+await page.locator('#weather-status').innerText()+'; frames='+await page.locator('#map').getAttribute('data-radar-frames'),{cause:e})});await page.locator('#radar-frame').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#radar-play').click();assert.equal(await page.locator('#radar-play').getAttribute('aria-pressed'),'true')}
- await page.locator('#weather-close').click();assert.equal(await page.locator('#weather-controls').isVisible(),false);
- await page.locator('#layers-toggle').click();await visible(page,'#layer-controls');
+ await page.locator('[data-weather-mode=conditions]').click();
+ await page.locator('#more-layers').click();await visible(page,'#panel #layer-controls');
  await page.locator('[data-layer-preset=water]').click();await page.locator('#layers-all').click();
  await page.locator('#layer-search-box summary').click();await page.locator('#layer-search').fill(real?'road':'QA river');
  if(!real){await page.locator('#layer-search-results button').filter({hasText:'QA river'}).click();await visible(page,'#layer-detail');assert.match(await page.locator('#layer-detail').innerText(),/QA river/)}
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.layerMarkers)>0&&Number(document.querySelector('#map').dataset.roadSegments)>0&&Number(document.querySelector('#map').dataset.alertAreas)>0);
- await page.locator('#layers-close').click();
+ await page.locator('#views [data-view=power]').click();assert.equal(await page.locator('#weather-controls').isVisible(),false,'Weather turns off outside its tab');
  const scale=Number(await page.locator('#map').getAttribute('data-camera-scale'));await page.locator('#map-zoom-in').click();await page.waitForFunction(s=>Number(document.querySelector('#map').dataset.cameraScale)>s,scale);
  await page.locator('#map-reset').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'fr');
  await go(page,'about.html?lang=fr');await visible(page,'#fr-content h1');
@@ -86,8 +88,8 @@ try{
  if(!real){await page.locator('#history-status').filter({hasText:'archived observations'}).waitFor();await page.locator('#replay-go').click();await page.locator('#history-status').filter({hasText:'Historical snapshot'}).waitFor();await page.locator('#replay-live').click();await page.locator('#disaster-list').filter({hasText:'QA historical storm'}).waitFor()}
  await ctx.close();
  const mob=await context(390,844,true);await go(mob.page);await visible(mob.page,'#panel .headline');
- await mob.page.locator('#layers-toggle').click();await visible(mob.page,'#layer-controls');await mob.page.locator('#layers-close').click();
- await mob.page.locator('#weather-toggle').click();await visible(mob.page,'#weather-controls');await mob.page.locator('#weather-close').click();
+ await mob.page.locator('#views [data-view=risks]').click();await visible(mob.page,'#panel #weather-controls');await mob.page.locator('#more-layers').click();await visible(mob.page,'#panel #layer-controls');
+ await mob.page.locator('#views [data-view=power]').click();await visible(mob.page,'#home-form');
  // Phone layout: header fits one row, the map keeps real space, menu/search/sheet controls work.
  await visible(mob.page,'#home-form');await visible(mob.page,'#sheet-handle');
  const headerH=await mob.page.locator('.top').evaluate(e=>e.getBoundingClientRect().height);assert.ok(headerH<80,'Mobile header should be one row, got '+headerH);

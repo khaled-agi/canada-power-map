@@ -37,7 +37,7 @@ This project follows its architecture and ideas with its own code and Canadian d
   outages and planned work within 25 km. The **Live grid events** workflow reads every feed each
   15 minutes and publishes `live.json` to the `live` branch; the site re-reads it every 5 minutes.
   Not covered yet: ATCO (its map needs a sign-in), the territories, and smaller local utilities.
-- **Base map:** Canada alone, drawn on the page itself: OpenStreetMap's provincial borders and
+- **Base map:** Canada on the page's paper, with the US and Greenland a shade darker for context and water tinted (`pipeline/build_neighbours.py`, Natural Earth). Canada itself is drawn from OpenStreetMap's provincial borders and
   coastline (via Overture), simplified together so neighbouring provinces share one border, with
   a finer set once zoomed in; lakes and rivers cut at the border, and city names.
 
@@ -93,7 +93,7 @@ by `.github/workflows/live.yml` on its own branch, so it doesn't redeploy the si
 - Ontario hourly output and prices: [IESO](https://reports-public.ieso.ca/public/)
 - Retail prices: Hydro-Québec, *Comparison of Electricity Prices in Major North American Cities*, 2025
 - Power lines and postal areas: [Overture Maps](https://overturemaps.org/) infrastructure and address layers; the lines come from OpenStreetMap (© OpenStreetMap contributors, ODbL)
-- Province and territory outlines: OpenStreetMap boundaries and coastline via Overture Maps' divisions layer (ODbL); lakes, rivers and city names: Natural Earth (public domain)
+- Province and territory outlines: OpenStreetMap boundaries and coastline via Overture Maps' divisions layer (ODbL); lakes, rivers, city names and the neighbouring US states and Greenland: Natural Earth (public domain)
 - Outages and planned interruptions: Hydro-Québec, Info-pannes (CC BY-NC 4.0: non-commercial use
   only). Every other utility's outages are read from its own public outage map: the feeds are
   public but undocumented, the data belongs to each utility, and none is published under an open

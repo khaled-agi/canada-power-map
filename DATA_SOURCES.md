@@ -25,3 +25,5 @@ See docs/canada-data-plan.md for electricity modelling assumptions. Data is coll
 Hourly resilience workflow. Source update time is collection time, not necessarily event timestamp. Check individual source licensing before reuse.
 
 Remote energy: [NRCan RCED 2025](https://open.canada.ca/data/en/dataset/1d912ea1-919b-449d-8e8b-eb6a2313a401), with explicitly dated 2018 service fallback. Community-level capacity/location is not an individual plant, real-time output, or evidence of a grid connection. All known positive-capacity WRI plants in YT/NT/NU are retained; default 100 MW display filter does not apply to those territories.
+## Context geography
+- US states and Greenland outlines: Natural Earth 1:50m admin-0/admin-1 (public domain), built by `pipeline/build_neighbours.py` into `web/src/assets/neighbours.json`. Static; context only, never used for data.

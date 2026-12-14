@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-13 — three questions and a real basemap (pending CI)
+- Navigation is now three tabs: Power source (with Your power / Plants / Prices lenses), Outages, Weather & risks. The separate Weather and Layers buttons and the Resilience link in the header are gone: weather, alert areas and wildfire hotspots switch on with the Weather & risks tab, the full layer list sits under "More map layers", and the preparedness dashboard is linked from that tab.
+- "Your area" (the last traced postal code, stored in the browser) is shown at the top of Outages (outages within 25 km) and Weather & risks (nearest forecast, covering ECCC alerts), with a form to set it without leaving the tab.
+- Basemap: Canada on paper, the US and Greenland a shade darker for context (new `pipeline/build_neighbours.py`, Natural Earth 1:50m, committed as `web/src/assets/neighbours.json`), and water tinted at every zoom instead of outline-only. Desktop panel blends into the map instead of a bordered card.
+- Trace: grid drawn as faint texture, thinner routes and dots, wider framing, only outages within 25 km shown, compact Supplier/Weather row, and an explicit note when a large share of the province's power (e.g. Yukon diesel) is on plants the mapped lines don't reach.
+- Landing map no longer draws outage markers (they belong to the Outages tab).
+- Preview-only: `VITE_DATA_BASE` lets a build read data and the live feed from the deployed site; unset in CI and production.
+- Smoke test updated for the tab structure (lens, Risks panel controls, weather off outside its tab).
+- Verified: local build and Chromium smoke on fixtures; visual check against real deployed data through a temporary preview build (desktop and 500px phone): Toronto, Calgary and Whitehorse traces, Outages and Weather & risks tabs.
+
 ## 2026-12-13 — layout and messaging revamp (local only; not committed, CI not run)
 - Phone layout: one-row header with search and menu buttons, Weather/Layers as map chips, view switcher above a draggable three-height bottom sheet; weather and layers open as their own sheet.
 - Map framing now uses the real panel/sheet geometry (side panel from 900 px wide) instead of a fixed 52 % bottom margin, so laptops 900–1100 px wide get a side panel and a full-size map.
