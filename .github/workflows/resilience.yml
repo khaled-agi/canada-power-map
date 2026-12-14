@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/test_resilience.py', '.github/workflows/resilience.yml']
+    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/test_historical_disasters.py', 'pipeline/test_resilience.py', '.github/workflows/resilience.yml']
 permissions:
   contents: write
 concurrency:
@@ -22,7 +22,7 @@ jobs:
           python-version: '3.13'
       - name: Test and collect
         run: |
-          python -m unittest discover -s pipeline -p test_resilience.py
+          python -m unittest discover -s pipeline -p 'test_*.py'
           python pipeline/resilience.py "$RUNNER_TEMP/resilience.json"
       - name: Publish independently of the power outage branch
         run: |

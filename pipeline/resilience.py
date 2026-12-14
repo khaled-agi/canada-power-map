@@ -175,7 +175,7 @@ def main():
         previous=get("https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json?ts="+str(int(dt.datetime.now(UTC).timestamp())))
         for k,layer in layers.items():
             old=previous.get("layers",{}).get(k,{})
-            if not layer["ok"] and old.get("rows"):
+            if not layer["ok"] and (old.get("ok") or old.get("retained")):
                 layer["rows"]=old["rows"]
                 layer["updated"]=old["updated"]
                 layer["retained"]=True

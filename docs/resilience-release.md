@@ -21,3 +21,5 @@
 - Manual pan, pinch, wheel and zoom/reset controls; visible source age and active layers; shared resilient fetch; last good data retained but failed feeds clearly marked; archive automatically follows successful grid collections. The official historical catalogue parser now prefers type descriptions and recognizes camel-case headers.
 
 - Archive failure traced to Python local-name shadowing and corrected. Regression test now also clicks a projected scheduled-work marker on the original map.
+
+- Catalogue verification yielded 991 source records; an early Excel serial-date bug was found during data inspection and fixed with date regression tests. Collector-only changes no longer cancel or trigger full website rebuilds; frontend deploys are serialized and workflow-only edits can be tested via manual dispatch. Telecom uses alternate documented alert routes; network failure remains explicitly unavailable.

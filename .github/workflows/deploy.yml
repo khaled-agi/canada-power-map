@@ -3,6 +3,12 @@ name: Build and deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    paths:
+      - 'web/**'
+      - 'pipeline/build_*.py'
+      - 'pipeline/download.py'
+      - 'pipeline/fetch_*.py'
+      - 'pipeline/provinces_geo.py'
   schedule:
     - cron: '17 9 * * 1' # weekly, for new StatCan months and IESO days
   workflow_dispatch:
@@ -14,7 +20,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:

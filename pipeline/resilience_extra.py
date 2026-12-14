@@ -60,11 +60,12 @@ def telecom():
     args=urlencode({"entityType":"country","entityCode":"CA","from":now-86400,"until":now})
     hosts=["https://api.ioda.inetintel.cc.gatech.edu","https://api.ioda.caida.org"]
     last=None
-    # Use a country-specific summary endpoint if the alerts endpoint is unavailable.
+    # Try both documented country-specific and query-parameter alert routes.
     # Do not mix summaries with signal-level alerts in the same history metric.
-    for host in hosts:
+    urls=[hosts[0]+"/v2/outages/alerts/country/CA?"+urlencode({"from":now-86400,"until":now}),hosts[0]+"/v2/outages/alerts?"+args,hosts[1]+"/v2/outages/alerts?"+args]
+    for url in urls:
         try:
-            d=get(host+"/v2/outages/alerts?"+args)
+            d=get(url)
             if not isinstance(d.get("data"),list):raise ValueError("IODA data schema not recognized")
             rows=[]
             for i,p in enumerate(d["data"]):
