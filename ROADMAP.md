@@ -10,6 +10,7 @@
 | P1 | Municipal water | Separate city adapters; active status and actual location, not historical breaks |
 | P1 | Wildfire/smoke | Official fire perimeter and smoke forecast surfaces; clearly distinguish forecast from observation |
 | P2 | Historical | Verify multiple snapshots accumulate; deduplication, replay time zone, retention and coverage |
+| P1 | Personal alerts | Opt-in alert when an outage, planned work or ECCC warning reaches a saved postal area (web push or email); needs a privacy review and a small server or scheduled job |
 | P2 | UI/UX | Layer transparency, search, touch, keyboard, screen reader, visual comparison, responsive layouts |
 
 Continue existing Headwatts-inspired design. No paid services or unauthorized scraping.

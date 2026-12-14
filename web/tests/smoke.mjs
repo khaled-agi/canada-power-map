@@ -88,6 +88,15 @@ try{
  const mob=await context(390,844,true);await go(mob.page);await visible(mob.page,'#panel .headline');
  await mob.page.locator('#layers-toggle').click();await visible(mob.page,'#layer-controls');await mob.page.locator('#layers-close').click();
  await mob.page.locator('#weather-toggle').click();await visible(mob.page,'#weather-controls');await mob.page.locator('#weather-close').click();
+ // Phone layout: header fits one row, the map keeps real space, menu/search/sheet controls work.
+ await visible(mob.page,'#home-form');await visible(mob.page,'#sheet-handle');
+ const headerH=await mob.page.locator('.top').evaluate(e=>e.getBoundingClientRect().height);assert.ok(headerH<80,'Mobile header should be one row, got '+headerH);
+ const sheetTop=await mob.page.locator('#panel').evaluate(e=>e.getBoundingClientRect().top);assert.ok(sheetTop-headerH>300,'Map area above the sheet is too small');
+ await mob.page.locator('#menu-toggle').click();await visible(mob.page,'#site-nav');await mob.page.locator('#menu-toggle').click();
+ await mob.page.locator('#search-toggle').click();await visible(mob.page,'#place');await mob.page.locator('#search-toggle').click();
+ await mob.page.locator('#sheet-handle').click();assert.equal(await mob.page.evaluate(()=>document.body.dataset.sheet),'max');
+ await mob.page.locator('#sheet-handle').click();assert.equal(await mob.page.evaluate(()=>document.body.dataset.sheet),'min');
+ await mob.page.locator('#sheet-handle').click();
  const overflow=await mob.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);assert.equal(overflow,false,'Mobile page overflows horizontally');
  await fs.mkdir('test-output',{recursive:true});await mob.page.screenshot({path:'test-output/mobile.png'});await mob.ctx.close();
  assert.deepEqual(errors,[],'Uncaught browser errors');console.log('Browser smoke checks passed: desktop, mobile, map controls, weather, layers, language, about and resilience'+(real?' (live site)':' (deterministic fixtures)'));
