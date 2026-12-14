@@ -1,6 +1,7 @@
 """Archive hourly public outage snapshots, with health-aware comparison.
 No inferred restoration if a source fails or an outage has no stable identity."""
 import datetime as dt, json, sys, statistics
+from outage_analytics import restoration, disruption
 from pathlib import Path
 from urllib.request import urlopen, Request
 UTC=dt.timezone.utc
@@ -41,7 +42,16 @@ def main():
             except (ValueError,TypeError):pass
             del active[k]
     closed=closed[-20000:]
-    series=prev["series"]+[{"time":d["updated"],"count":len(current),"customers":sum(x["customers"] for x in current),"coverage":sorted(good),"file":when.strftime("%Y/%m/%d/%H%M")+".json"}]
+    signals={"electricity":{"value":sum(x["customers"] for x in current),"scope":"|".join(sorted(good))}}
+    try:
+        r=json.load(urlopen(Request("https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json",headers={"User-Agent":"CanadaPowerMap"}),timeout=30))
+        for key,label,scope in [("warnings","weather","ECCC alert feature count"),("roads","roads","DriveBC only"),("telecom","internet","IODA CA alert records"),("municipal","municipalWater","Kitchener only")]:
+            layer=r.get("layers",{}).get(key,{})
+            if layer.get("ok") and 0<=(now-parse(layer["updated"])).total_seconds()<3*3600:
+                signals[label]={"value":len(layer["rows"]),"scope":scope}
+    except Exception as error:
+        print("Auxiliary archive signals unavailable:",type(error).__name__)
+    series=prev["series"]+[{"signals":signals,"time":d["updated"],"count":len(current),"customers":sum(x["customers"] for x in current),"coverage":sorted(good),"file":when.strftime("%Y/%m/%d/%H%M")+".json"}]
     file=root/"snapshots"/series[-1]["file"];file.parent.mkdir(parents=True,exist_ok=True);file.write_text(json.dumps({"time":d["updated"],"rows":current,"sources":d["sources"]},separators=(",",":")))
     series=series[-24*90:]
     stats={}
@@ -52,7 +62,7 @@ def main():
     prior=[x["customers"] for x in series[:-1] if x["coverage"]==series[-1]["coverage"]][-168:]
     baseline=statistics.median(prior) if len(prior)>=24 else None
     anomaly={"baseline":baseline,"n":len(prior),"ratio":round(current_total/baseline,2) if baseline and baseline>0 else None}
-    public={"updated":d["updated"],"series":series,"stats":stats,"anomaly":anomaly,"method":"Disappearance from two healthy snapshots, not confirmed restoration; composite identities may change. Comparable source coverage required for anomaly baseline."}
+    public={"updated":d["updated"],"series":series,"stats":stats,"restoration":restoration(closed,active,when),"disruption":disruption(series),"anomaly":anomaly,"method":"Disappearance from two healthy snapshots, not confirmed restoration; composite identities may change. Comparable source coverage required for anomaly baseline."}
     (root/"index.json").write_text(json.dumps(public,separators=(",",":")))
     prevpath.write_text(json.dumps({"active":active,"closed":closed,"series":series,"updated":d["updated"]},separators=(",",":")))
 if __name__=="__main__":main()

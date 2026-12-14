@@ -7,7 +7,7 @@ for(const [id,w] of Object.entries(words))$(id).textContent=t(...w);
 $('search').placeholder=t('Search by station, community or region','Chercher une station, communauté ou région');
 if(fr){document.title='Résilience · Carte de l’électricité au Canada';$('home').href='./?lang=fr';$('about').href='./about.html?lang=fr';$('language').href='?lang=en'}
 const defs={power:[t('Power outages','Pannes électriques'),'#b54631','https://github.com/khaled-agi/canada-power-map'],water:[t('River and lake gauges','Niveaux et débits des eaux'),'#25799a','https://wateroffice.ec.gc.ca/'],air:[t('Air quality (AQHI)','Qualité de l’air (CAS)'),'#79713d','https://weather.gc.ca/airquality/pages/index_e.html'],roads:[t('Road events — BC only','Événements routiers — C.-B. seulement'),'#90598a','https://www.drivebc.ca/'],drinking:[t('ISC short-term advisories','Avis à court terme de SAC'),'#25799a','https://isc.gc.ca/eng/1562856509704/1562856530304']};
-defs.fires=[t('Satellite heat detections','Détections thermiques'),'#d06c2f','https://cwfis.cfs.nrcan.gc.ca/'];defs.weather=[t('City weather','Météo locale'),'#779ac0','https://weather.gc.ca/'];defs.telecom=[t('Internet signals','Signaux Internet'),'#785b9a','https://ioda.inetintel.cc.gatech.edu/country/CA'];defs.warnings=[t('Weather alerts','Alertes météo'),'#ad502a','https://weather.gc.ca/warnings/index_e.html'];defs.municipal=[t('Kitchener water-main incidents','Bris de conduite — Kitchener'),'#126d96','https://www.kitchenerutilities.ca/safety/outages-and-news/outages/'];defs.warming=[t('Toronto designated warming sites','Sites de réchauffement de Toronto'),'#956b37','https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/'];const selected=new Set(['power','water','air','roads','fires','weather','municipal']);const layers={};let provinces=[],markers=[],active=null;
+defs.fires=[t('Satellite heat detections','Détections thermiques'),'#d06c2f','https://cwfis.cfs.nrcan.gc.ca/'];defs.weather=[t('City weather','Météo locale'),'#779ac0','https://weather.gc.ca/'];defs.telecom=[t('Internet signals','Signaux Internet'),'#785b9a','https://ioda.inetintel.cc.gatech.edu/country/CA'];defs.warnings=[t('Weather alerts','Alertes météo'),'#ad502a','https://weather.gc.ca/warnings/index_e.html'];defs.municipal=[t('Kitchener water-main incidents','Bris de conduite — Kitchener'),'#126d96','https://www.kitchenerutilities.ca/safety/outages-and-news/outages/'];defs.warming=[t('Toronto designated warming sites','Sites de réchauffement de Toronto'),'#956b37','https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/'];defs.disasters=[t('Historical disaster catalogue','Catalogue historique'),'#796b58','https://open.canada.ca/data/en/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9'];const selected=new Set(['power','water','air','roads','fires','weather','municipal']);const layers={};let provinces=[],markers=[],active=null;
 const canvas=$('map'),ctx=canvas.getContext('2d');
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function link(text,url){const a=el('a',text);a.href=url;return a}
@@ -40,7 +40,7 @@ $('search').addEventListener('input',render);new ResizeObserver(draw).observe(ca
 $('detail').textContent=t('Select a map marker or a search result.','Sélectionnez un point ou un résultat.');
 async function boot(){await Promise.allSettled([
 json('./data/map.json').then(d=>{provinces=d.provinces.map(p=>({rings:p.rings.map(decode)}));draw()}).catch(()=>{$('mapnote').textContent=t('Base map unavailable; observations remain searchable.','Carte indisponible; les observations restent consultables.')}),
-json(raw+'resilience-data/resilience.json').then(d=>{if(d.schema!==1)throw Error('schema');Object.assign(layers,d.layers);setTimeout(updateInsights,0)}).catch(()=>{for(const k of ['water','air','roads','drinking','weather','fires','telecom','warnings','municipal','warming'])layers[k]={ok:false,rows:[]}}).finally(render),
+json(raw+'resilience-data/resilience.json').then(d=>{if(d.schema!==1)throw Error('schema');Object.assign(layers,d.layers);setTimeout(()=>{updateInsights();renderDisasters()},0)}).catch(()=>{for(const k of ['water','air','roads','drinking','weather','fires','telecom','warnings','municipal','warming'])layers[k]={ok:false,rows:[]}}).finally(render),
 json(raw+'live/live.json').catch(()=>json('./data/live.json')).then(d=>{layers.power={ok:d.sources.some(s=>s.ok),updated:d.updated,rows:d.outages.map((r,i)=>({id:String(i),name:r[8]||d.sources[r[9]]?.name||'Outage',lon:r[0],lat:r[1],customers:r[2],time:r[3],eta:r[4],province:r[7]}))};defs.power[0]+=t(' (partial utility coverage)',' (couverture partielle)');setTimeout(updateInsights,0)}).catch(()=>{layers.power={ok:false,rows:[]}}).finally(render)
 ]);render()}
 boot();
@@ -59,9 +59,18 @@ function updateInsights(){
  $('local-resources').replaceChildren(link(t('Find local assistance through 211','Aide locale via 211'),'https://211.ca/'));
  const stat=archive?.stats?.[p];
  $('history-stats').textContent=stat? t('Observed disappearance duration, not confirmed repairs: ','Durée de disparition observée : ')+stat.n+' samples · median upper bound '+stat.medianUpperHours+'h · mean '+stat.meanUpperHours+'h. '+(stat.n>=30?t('Historical benchmark only; not an individual restoration forecast.','Repère historique seulement.') : t('Insufficient sample for restoration estimates.','Échantillon insuffisant.')):t('No completed historical samples for this region yet.','Aucun échantillon historique terminé.');
+ const restorationBox=$('restore-forecast');restorationBox.replaceChildren();
+ const regional=archive?.restoration?.[p]?.['0'];
+ if(regional){restorationBox.append(el('p',t('Experimental historical duration benchmark from interval-observed records, not an individual ETA.','Repère historique expérimental, pas une heure de rétablissement.')));for(const [h,r] of Object.entries(regional))restorationBox.append(el('p',h+'h: '+Math.round(r.probability*100)+'% '+t('historically absent by this duration',' historiquement absentes après ce délai')+' ('+r.atRisk+' '+t('at risk','à risque')+')','item'))}
+ else restorationBox.append(el('p',t('Restoration benchmark: waiting for at least 30 completed observations and 20 at-risk samples.','Repère de rétablissement : au moins 30 observations terminées et 20 à risque requises.')));
  const a=archive?.anomaly;$('anomaly-text').textContent=a?.ratio!=null?t('Compared with median of same-coverage snapshots: ','Comparaison à la médiane : ')+a.ratio+'× ('+a.n+' samples).':t('Anomaly baseline accumulating: at least 24 comparable snapshots required.','Référence en cours : 24 relevés comparables requis.');
  const active=(power?.rows||[]).reduce((n,x)=>n+(x.customers||0),0);
  $('index-text').textContent=isFresh('power',power)?t('Observed electricity burden: ','Clients signalés sans électricité : ')+active.toLocaleString()+' · '+t('No composite national risk score until coverage and weights are validated.','Aucun indice national avant validation.'):t('Electricity source unavailable or stale.','Source électrique indisponible.');
+ const comp=$('component-index');comp.replaceChildren();
+ const ix=archive?.disruption;
+ if(ix?.index!=null)comp.append(el('h3',t('Observed disruption percentile index: ','Indice descriptif : ')+ix.index+'/100'));
+ else comp.append(el('p',t('Composite index unavailable until three feeds have sufficient comparable historical observations.','Indice indisponible avant trois sources historiques comparables.')));
+ for(const [k,v] of Object.entries(ix?.components||{}))comp.append(el('p',k+': '+(v.percentile==null?t('baseline accumulating','référence en cours'):v.percentile+'/100')+' ('+v.n+' samples; '+v.scope+')','tag'));
  const tele=layers.telecom;$('telecom-text').textContent=isFresh('telecom',tele)?tele.rows.length+t(' IODA country-level alerts over 24h; not individual tower outages.',' alertes IODA nationales sur 24 h; pas de données par antenne.'):t('Internet signal feed unavailable.','Signaux Internet indisponibles.');
  const municipal=layers.municipal,warm=layers.warming;
  const mw=$('municipal-water');mw.replaceChildren(el('h3',t('Kitchener water-main incidents','Bris de conduite à Kitchener')));
@@ -79,3 +88,14 @@ $('replay').oninput=()=>{const s=archive?.series?.[Number($('replay').value)];if
 $('replay-go').onclick=async()=>{const s=archive?.series?.[Number($('replay').value)];if(!s)return;try{const d=await json(historyUrl+'snapshots/'+s.file);if(!livePower)livePower=layers.power;layers.power={ok:true,updated:d.time,rows:d.rows.map((r,i)=>({...r,id:String(i),name:r.source,time:r.start,eta:r.eta}))};$('history-status').textContent=t('Historical snapshot: ','Relevé historique : ')+date(d.time);render();updateInsights()}catch{$('history-status').textContent=t('Snapshot unavailable.','Relevé indisponible.')}};
 $('replay-live').onclick=()=>{if(livePower){layers.power=livePower;livePower=null;render();updateInsights()}$('history-status').textContent=t('Live view','Vue en direct')};
 updateInsights();
+
+function renderDisasters(){
+ const box=$('disaster-list');box.replaceChildren();
+ const l=layers.disasters;if(!l?.ok){box.append(el('p',t('Historical catalogue unavailable.','Catalogue historique indisponible.')));return}
+ const q=$('disaster-search').value.trim().toLowerCase();
+ const records=l.rows.filter(x=>[x.name,x.kind,x.region,x.start].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.start.localeCompare(a.start));
+ box.append(el('p',records.length+t(' events. Dates and locations from the source, not a reconstructed outage timeline.',' événements. Dates et lieux de la source; pas de reconstitution des pannes.')));
+ for(const r of records.slice(0,75)){const item=el('div',undefined,'item');item.append(el('strong',r.name),el('div',r.kind+' · '+r.region),el('div',r.start+(r.end?' – '+r.end:''),'tag'));box.append(item)}
+}
+$('disaster-search').addEventListener('input',renderDisasters);
+setTimeout(renderDisasters,0);

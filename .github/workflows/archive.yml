@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/outage_archive.py', '.github/workflows/archive.yml']
+    paths: ['pipeline/outage_archive.py', 'pipeline/outage_analytics.py', 'pipeline/test_outage_analytics.py', '.github/workflows/archive.yml']
 permissions:
   contents: write
 concurrency:
@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+      - name: Test historical analytics
+        run: python3 -m unittest discover -s pipeline -p test_outage_analytics.py
       - name: Archive snapshot
         run: |
           git config user.name "github-actions[bot]"

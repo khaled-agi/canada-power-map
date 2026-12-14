@@ -9,3 +9,5 @@
 - Deployment tolerates missing optional daily IESO price reports instead of failing all frontend changes; downloads are written atomically and raw data is cached.
 
 - Added Kitchener municipal water-main incident pilot and Toronto designated warming-centre directory with unconfirmed open status. CWFIS uses most recent dated archive rather than removed undated file; source age is bounded. Other cities link to official water resources. No inferred real-time shelter availability.
+
+- Historical disaster catalogue is sourced from Public Safety Canada's downloadable historical workbook; no reconstructed storm tracks or outage records. The composite index is a mean of comparable empirical component percentiles with explicit minimum samples. Restoration benchmark uses censored historical observation durations and suppresses output below sample thresholds. These are experimental descriptive indicators, not emergency decisions or validated predictions.

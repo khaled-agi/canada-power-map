@@ -111,11 +111,13 @@ def warming():
             rows.append(dict(id=str(len(rows)),name=r[0],address=m.group(1).strip(),province="ON",city="Toronto",status="Availability not confirmed",details=r[1][:650]))
     if not rows:raise ValueError("Warming centre table not recognized")
     return rows
+from historical_disasters import catalogue
 EXTRA={
  "weather":(weather,"https://weather.gc.ca/"),
  "fires":(fires,"https://cwfis.cfs.nrcan.gc.ca/"),
  "telecom":(telecom,"https://ioda.inetintel.cc.gatech.edu/country/CA"),
  "warnings":(warnings,"https://weather.gc.ca/warnings/index_e.html"),
  "municipal":(municipal_water,"https://www.kitchenerutilities.ca/safety/outages-and-news/outages/"),
+ "disasters":(catalogue,"https://open.canada.ca/data/en/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9"),
  "warming":(warming,"https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/"),
 }
