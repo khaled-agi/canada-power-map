@@ -1,0 +1,9 @@
+# Project status — 2026-12-13 (Toronto)
+
+Baseline main commit 45e0c1ee32149ba74f4a12b53aaa1b1e1405965c. [Release 49192883162](https://github.com/khaled-agi/canada-power-map/actions/runs/49192883162): build, Chromium fixture test, Pages deployment, and public smoke job succeeded. This does not verify every live interaction; the production test skipped some real-data assertions.
+
+Published branch observations at 01:36 UTC Dec 14: water 1,740, AQHI 119, BC roads 380, weather 822, hotspots 123, warnings 67, ISC drinking advisories 27, Kitchener active incidents 0 (not national zero), historical disasters 991, Toronto warming sites 7. Telecom failed. Live branch 01:19 UTC: 18 reporting sources including Yukon planned notices only; no NT/NU automated coverage. Archive index: 2 snapshots. Source counts change continuously.
+
+This change set adds a Québec MTMD roadwork adapter (independent of BC), multiline road rendering, searchable layer observations, weather legend and availability fixes, and stronger smoke checks. New code requires CI and live-source confirmation; no claim of production deployment yet.
+
+Remaining: national road and municipal coverage, continuous radar, smoke/fire perimeters, telecom reliability, territorial coverage, richer replay, full UI/UX and accessibility audit. See ROADMAP.md.

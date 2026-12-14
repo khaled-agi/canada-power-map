@@ -57,9 +57,12 @@ try{
  await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');
  await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').evaluate(el=>{el.value='6';el.dispatchEvent(new Event('input',{bubbles:true}))});
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);
+ else {const status=page.locator('#weather-status');await page.waitForFunction(()=>!document.querySelector('#weather-status').textContent.includes('Loading'));const s=await status.innerText();if(/unavailable/i.test(s))console.warn('Production weather source unavailable: '+s);else await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0)}
  await page.locator('#weather-close').click();assert.equal(await page.locator('#weather-controls').isVisible(),false);
  await page.locator('#layers-toggle').click();await visible(page,'#layer-controls');
  await page.locator('[data-layer-preset=water]').click();await page.locator('#layers-all').click();
+ await page.locator('#layer-search-box summary').click();await page.locator('#layer-search').fill(real?'road':'QA river');
+ if(!real){await page.locator('#layer-search-results button').filter({hasText:'QA river'}).click();await visible(page,'#layer-detail');assert.match(await page.locator('#layer-detail').innerText(),/QA river/)}
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.layerMarkers)>0&&Number(document.querySelector('#map').dataset.roadSegments)>0&&Number(document.querySelector('#map').dataset.alertAreas)>0);
  await page.locator('#layers-close').click();
  const scale=Number(await page.locator('#map').getAttribute('data-camera-scale'));await page.locator('#map-zoom-in').click();await page.waitForFunction(s=>Number(document.querySelector('#map').dataset.cameraScale)>s,scale);

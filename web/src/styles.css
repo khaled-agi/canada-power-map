@@ -408,3 +408,8 @@ button, input { font: inherit; color: inherit; }
 @media(min-width:980px) and (max-width:1099px){.panel{left:12px;right:12px;top:auto;bottom:12px;transform:none;width:auto;padding:18px 16px;max-height:52vh}.headline{font-size:38px}}
 @media(max-width:1099px){.map-tools{bottom:calc(52vh + 18px);right:12px}.map-info{top:var(--toolbar-bottom,120px);right:12px;bottom:auto;max-width:85vw}}
 @media(prefers-reduced-motion:reduce){.map-tools button{transition:none}}
+
+#layer-search-box{margin-top:12px;border-top:1px solid var(--line);padding:10px 0}
+#layer-search{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--paper);padding:8px;border-radius:7px;margin:8px 0}
+#layer-search-results{max-height:240px;overflow:auto}
+#weather-controls{box-sizing:border-box;max-height:calc(100dvh - var(--toolbar-bottom,100px) - 12px);overflow:auto}

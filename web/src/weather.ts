@@ -17,9 +17,9 @@ export function initWeather(redraw:()=>void){
  const update=()=>{
   const fr=document.documentElement.lang==='fr';
   label.textContent=hour===0?(fr?'Maintenant':'Now'):'+'+hour+' h · '+new Date(Date.now()+hour*3600000).toLocaleTimeString(fr?'fr-CA':'en-CA',{hour:'numeric',minute:'2-digit'});
-  const colors=mode==='conditions'?[['#86b6d9',fr?'Neige':'Snow'],['#298a9e',fr?'Pluie':'Rain'],['#9468b6',fr?'Verglas':'Ice'],['#8b796c',fr?'Fumée':'Smoke']]:mode==='temp'?[['#4e69af','≤ −25°'],['#729bc9','−10°'],['#8aab9b','0°'],['#cf9a5f','15°'],['#b95b40','25°+']]:[['#829e9f','0–29'],['#c49a58','30–54'],['#b26947','55–69'],['#954d61','70+ km/h']];
+  const colors=mode==='conditions'?[['#86b6d9',fr?'Neige':'Snow'],['#298a9e',fr?'Pluie':'Rain'],['#9468b6',fr?'Verglas':'Ice'],['#8b796c',fr?'Fumée':'Smoke'],['#b67a3c',fr?'Vent fort':'Strong wind'],['#4565b2',fr?'Froid extrême':'Extreme cold']]:mode==='temp'?[['#4e69af','≤ −25°'],['#729bc9','−24…−10°'],['#8aab9b','−9…0°'],['#cf9a5f','1…15°'],['#b95b40','> 15°']]:[['#829e9f','0–29'],['#c49a58','30–54'],['#b26947','55–69'],['#954d61','70+ km/h']];
   legend.replaceChildren(...colors.map(([c,n])=>{const a=document.createElement('span'),dot=document.createElement('i');dot.style.background=c;a.append(dot,document.createTextNode(n));return a}));
-  status.textContent=available?(fr?'Prévisions locales · ':'City forecasts · ')+new Date(updated).toLocaleString(fr?'fr-CA':'en-CA'):(fr?'Données indisponibles':'Weather unavailable');
+  status.textContent=available?(fr?'Prévisions locales · ':'City forecasts · ')+new Date(updated).toLocaleString(fr?'fr-CA':'en-CA'):(fr?'Données indisponibles':'Weather unavailable')+(updated?' · '+new Date(updated).toLocaleString(fr?'fr-CA':'en-CA'):'');
   callback();
  };
  function open(value:boolean){enabled=value;toggle.setAttribute('aria-pressed',String(enabled));controls.hidden=!enabled;if(enabled){document.getElementById('layer-controls')!.hidden=true;document.getElementById('layers-toggle')!.setAttribute('aria-expanded','false')}const url=new URL(location.href);if(enabled)url.searchParams.set('weather','1');else url.searchParams.delete('weather');history.replaceState(null,'',url);update()}
@@ -32,7 +32,7 @@ export function initWeather(redraw:()=>void){
  async function load(){
   try{
    const data=await loadResilience();const layer=data.layers.weather;
-   if(!layer?.ok||!Array.isArray(layer.rows)||!layer.rows.length)throw Error('weather unavailable');
+   if(!layer?.ok||!Array.isArray(layer.rows)||!layer.rows.length){if(layer?.updated)updated=layer.updated;throw Error('weather unavailable')}
    updated=layer.updated;places=layer.rows;available=Date.now()-Date.parse(updated)<3*3600000;
   }catch{available=false}update();
  }

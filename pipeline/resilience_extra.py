@@ -118,8 +118,10 @@ def warming():
             rows.append(dict(id=str(len(rows)),name=r[0],address=m.group(1).strip(),province="ON",city="Toronto",status="Availability not confirmed",details=r[1][:650]))
     if not rows:raise ValueError("Warming centre table not recognized")
     return rows
+from roadwork_quebec import collect_quebec
 from historical_disasters import catalogue
 EXTRA={
+ "roadsQc":(collect_quebec,"https://www.quebec511.gouv.qc.ca/"),
  "weather":(weather,"https://weather.gc.ca/"),
  "fires":(fires,"https://cwfis.cfs.nrcan.gc.ca/"),
  "telecom":(telecom,"https://ioda.inetintel.cc.gatech.edu/country/CA"),

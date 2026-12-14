@@ -1,0 +1,24 @@
+# Data sources and coverage
+
+See docs/canada-data-plan.md for electricity modelling assumptions. Data is collected independently of Pages deployment.
+
+| Layer | Source | Coverage / caveat |
+|---|---|---|
+| Power outages | Utility public maps; live branch | 10 provinces, Yukon planned notices only; incomplete local utility coverage; every 15 min scheduled |
+| Northern candidates | https://www.ntpc.com/safety-environment-outages/outages ; https://www.qec.nu.ca/safety-outages/report-power-outage | Public notices, not automated territory-wide real-time counts |
+| Water | ECCC hydrometric-realtime | National reporting stations, measured readings, not flood warnings |
+| Air | ECCC aqhi-observations-realtime | Reporting locations only |
+| Weather | ECCC citypageweather-realtime | City observations/forecasts; not radar |
+| Warnings | ECCC weather-alerts | Official alert polygons |
+| Roads | BC Open511 | BC active events only |
+| Québec roads | MTMD WFS https://donneesquebec.ca/recherche/dataset/travaux-routiers | Ongoing MTMD roadwork, independent adapter pending live confirmation; not all incidents |
+| Ontario / Alberta / Manitoba roads | https://511on.ca/developers/doc ; https://511.alberta.ca/developers/doc ; https://www.manitoba511.ca/developers/doc | Developer credentials required; not enabled |
+| Hotspots | NRCan CWFIS dated CSV | Thermal detections, not fire perimeter or smoke |
+| Municipal water | Kitchener ArcGIS | Pilot only |
+| Drinking water | ISC short-term advisories | Records lack precise coordinates |
+| Warming | Toronto city directory | Open status unconfirmed |
+| Internet | IODA country alerts | Failed at baseline; not tower/service-level data |
+| Historical disasters | Canadian Disaster Database | Historical catalogue, not live |
+| Radar candidate | https://eccc-msc.github.io/open-data/msc-data/obs_radar/readme_radar_geomet_en/ | 6-minute observations, latest 3 hours; not yet integrated |
+
+Hourly resilience workflow. Source update time is collection time, not necessarily event timestamp. Check individual source licensing before reuse.

@@ -6,8 +6,7 @@ plants and lines behind its electricity, hour by hour, on a typical day of the y
 Inspired by [Headwatts](https://headwatts.rmcentush.com/), which does this for the United States.
 This project follows its architecture and ideas with its own code and Canadian data.
 
-> **Status:** the landing map, postal-code tracing, and the **Plants** and **Prices** maps run on
-> real data. Weather and home-use estimates for a traced place are next.
+> **Status:** see [PROJECT_STATUS.md](PROJECT_STATUS.md) for verified release state, [ROADMAP.md](ROADMAP.md) for outstanding work, [DATA_SOURCES.md](DATA_SOURCES.md) for coverage, and [QA_CHECKLIST.md](QA_CHECKLIST.md) for release standards. City weather, resilience layers and historical replay now exist; continuous radar and complete nationwide coverage remain open.
 
 **What's on the site now**
 
