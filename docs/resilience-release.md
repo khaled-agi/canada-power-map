@@ -1,0 +1,7 @@
+# Resilience integration release
+- Main map: explicit animated Weather button, 0–24h ECCC city forecast timeline; local point effects rather than radar. Reduced-motion respected. Weather data independent of energy slider.
+- Resilience monitor: water, ISC advisories, road pilot, AQHI, city forecasts, CWFIS satellite detections, IODA country-level internet alerts, ECCC weather-alert feed and regional preparedness.
+- Archive: hourly snapshots on persistent outage-history branch; replay of recorded observations; health-aware outage disappearance intervals, summary benchmarks, same-source anomaly comparisons after sufficient history.
+- Public resource links for municipal water service, smoke forecast, emergency shelter and 211. These are NOT live municipal data or confirmed open shelters. Never claim tower operating status or calibrated outage likelihood from these sources.
+- National composite index and model-based restoration prediction are deliberately not fabricated. A historical benchmark becomes available as observations accumulate. Need coverage validation, durable incident IDs, time-censored training and calibration before a prediction can be published.
+- Deployment and source run must be checked; feeds report explicit failure.

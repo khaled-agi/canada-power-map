@@ -1,0 +1,34 @@
+name: Archive electricity observations
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/outage_archive.py', '.github/workflows/archive.yml']
+permissions:
+  contents: write
+concurrency:
+  group: outage-archive
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Archive snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin outage-history && git worktree add -b archive-local "$RUNNER_TEMP/archive" FETCH_HEAD || {
+            git worktree add --detach "$RUNNER_TEMP/archive" HEAD
+            cd "$RUNNER_TEMP/archive"
+            git switch --orphan archive-local
+          }
+          python3 "$GITHUB_WORKSPACE/pipeline/outage_archive.py" "$RUNNER_TEMP/archive"
+          cd "$RUNNER_TEMP/archive"
+          git add .
+          git diff --cached --quiet && exit 0
+          git commit -m "Hourly outage observation"
+          git push origin HEAD:outage-history

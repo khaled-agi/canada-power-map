@@ -12,6 +12,14 @@
       .about-link { color: inherit; white-space: nowrap; }
       html:not([lang="fr"]) .about-link-fr, html[lang="fr"] .about-link-en { display: none; }
     </style>
+    <style>
+      #weather-toggle { border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:6px 11px;white-space:nowrap;cursor:pointer }
+      #weather-toggle[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+      #weather-controls { position:fixed;right:16px;top:86px;z-index:4;max-width:275px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:14px }
+      #weather-controls input{width:100%}#weather-status{font-size:12px;color:var(--muted)}
+      html[lang="fr"] .weather-en,html:not([lang="fr"]) .weather-fr{display:none}
+      @media(max-width:979px){#weather-controls{top:145px;right:12px;max-width:215px}}
+    </style>
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -37,8 +45,16 @@
       <a href="./resilience.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">Résilience</a>
       <a href="./about.html" class="inline-link about-link about-link-en" lang="en">About</a>
       <a href="./about.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">À propos</a>
+      <button type="button" id="weather-toggle" aria-pressed="false" aria-controls="weather-controls"><span class="weather-en">Weather</span><span class="weather-fr">Météo</span></button>
       <button type="button" id="lang" class="inline-link">Français</button>
     </header>
+    <section id="weather-controls" hidden>
+      <label for="weather-hour"><span class="weather-en">Weather forecast</span><span class="weather-fr">Prévisions météo</span> · <strong id="weather-time">Now</strong></label>
+      <input id="weather-hour" type="range" min="0" max="24" step="1" value="0">
+      <div id="weather-status" role="status">Loading weather…</div>
+      <p class="weather-en">Local observations and hourly forecasts, not radar coverage. Purple: ice; white: snow; blue: rain/cold.</p>
+      <p class="weather-fr">Observations et prévisions locales, pas un radar. Violet : verglas; blanc : neige; bleu : pluie/froid.</p>
+    </section>
     <main id="panel" class="panel"></main>
     <div id="tip" class="tip" role="tooltip" hidden></div>
     <p id="status" class="sr-only" role="status"></p>

@@ -1,3 +1,4 @@
+import { initWeather, drawWeather, weatherMoving } from './weather';
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
@@ -662,6 +663,7 @@ function draw(time = performance.now()) {
     if (state.view === 'plants') drawDots();
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawWeather(ctx, state.transform, time, reducedMotion);
   drawCities(taken);
 }
 
@@ -957,6 +959,7 @@ function frameLoop(time: number) {
   stepFlight(time);
   draw(time);
   const moving =
+    (!reducedMotion && weatherMoving()) ||
     flight !== null ||
     ripples.length > 0 ||
     (!reducedMotion && (state.view === 'power' || state.trace !== null || state.event !== null || (state.view === 'outages' && !!live?.outages.length))) ||
@@ -2035,6 +2038,7 @@ async function main() {
   buildShapes(manifest.provinces);
   buildPlants();
   wire();
+  initWeather(request);
   const at = params.get('at');
   const fsa = at ? fsaFromInput(at) : null;
   fit();

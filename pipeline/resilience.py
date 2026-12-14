@@ -128,7 +128,9 @@ def roads():
         if not nxt:
             nxt=next((x.get("href") for x in (data.get("links") or []) if isinstance(x,dict) and x.get("rel")=="next"),None)
         if not nxt:
-            if len(data["events"])>=100: raise ValueError("Road pagination unrecognized")
+            if len(data["events"])>=100:
+                url=ROAD+"?"+urlencode({"format":"json","status":"ACTIVE","limit":100,"offset":len(seen)*100})
+                continue
             return latest(rows)
         url=urljoin(url,nxt)
     raise ValueError("Road pagination limit")
@@ -147,7 +149,9 @@ def collect(key):
         print(key, type(e).__name__, str(e)[:250],file=sys.stderr)
         return {"ok":False,"updated":stamp(),"source":source,"rows":[]}
 def main():
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    from resilience_extra import EXTRA
+    SOURCES.update(EXTRA)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         layers=dict(zip(SOURCES,pool.map(collect,SOURCES)))
     output={"schema":1,"updated":stamp(),"layers":layers}
     path=Path(sys.argv[1]); path.parent.mkdir(parents=True,exist_ok=True)
