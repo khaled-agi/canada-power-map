@@ -38,7 +38,7 @@ NOW = datetime.now(UTC)
 ZONES = {
     "BC": "America/Vancouver", "AB": "America/Edmonton", "SK": "America/Regina", "MB": "America/Winnipeg",
     "ON": "America/Toronto", "QC": "America/Toronto", "NB": "America/Moncton", "NS": "America/Halifax",
-    "PE": "America/Halifax", "NL": "America/St_Johns",
+    "PE": "America/Halifax", "NL": "America/St_Johns", "YT": "America/Whitehorse", "NT": "America/Yellowknife", "NU": "America/Iqaluit",
 }
 
 
@@ -617,6 +617,11 @@ def nl_hydro(f: Feed) -> None:
 # --- All together -------------------------------------------------------------------------
 
 PUBLIC = "public outage map"
+def yukon_plans(f: Feed) -> None:
+    from northern_notices import collect
+    collect(f, get, stamp, NOW)
+
+
 UTILITIES = [
     (Feed("Hydro-Québec", "QC", "https://www.hydroquebec.com/pannes/", "CC BY-NC 4.0"), hydro_quebec),
     (Feed("BC Hydro", "BC", "https://www.bchydro.com/power-outages/app/outage-map.html", PUBLIC), bc_hydro),
@@ -638,6 +643,7 @@ UTILITIES = [
     (Feed("Maritime Electric", "PE", "https://www.maritimeelectric.com/outages/outage-map/outage-map/", PUBLIC), maritime_electric),
     (Feed("Newfoundland Power", "NL", "https://www.newfoundlandpower.com/en/Outages/Outage-Map", PUBLIC), newfoundland_power),
     (Feed("NL Hydro", "NL", "https://my.nlhydro.com/outage/", PUBLIC), nl_hydro),
+    (Feed("Yukon Energy (planned notices only)", "YT", "https://yukonenergy.ca/customer-service/power-outages/", PUBLIC), yukon_plans),
 ]
 
 

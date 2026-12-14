@@ -172,6 +172,8 @@ function writeUrl() {
   }
   p.set('day', `${String(state.month + 1).padStart(2, '0')}-${String(state.day).padStart(2, '0')}`);
   p.set('hour', String(state.hour));
+  const existing = new URLSearchParams(location.search);
+  for (const key of ['weather','layers']) { const val = existing.get(key); if (val) p.set(key,val); }
   if (state.lang === 'fr') p.set('lang', 'fr');
   history.replaceState(null, '', `?${p}`);
 }
@@ -979,12 +981,12 @@ const PLANNED: [number, number, number] = [196, 134, 22];
 function upcoming(): GridEvent[] {
   if (!live) return [];
   const week = stampIn(7);
-  return live.planned.filter((e) => !e.start || e.start <= week);
+  return live.planned.filter((e) => (!e.end || e.end >= stampIn(0)) && (!e.start || e.start <= week));
 }
 
 function eventRadius(e: GridEvent): number {
   // Outages are the news: they stay larger than planned work of the same size.
-  return e.kind === 'outage' ? Math.min(14, 4.5 + Math.sqrt(e.customers) * 0.5) : Math.min(9, 2.5 + Math.sqrt(e.customers) * 0.3);
+  return e.kind === 'outage' ? Math.min(14, 4.5 + Math.sqrt(e.customers) * 0.5) : Math.min(11, 5.5 + Math.sqrt(e.customers) * 0.3);
 }
 
 function eventsBox(events: GridEvent[]): Box | null {
@@ -1012,14 +1014,14 @@ function drawEvents(time: number, dpr: number) {
   // Planned: hollow amber rings, dashed.
   ctx.setLineDash([2.5, 2]);
   ctx.lineWidth = 1.4;
-  for (const e of state.view === 'power' && !state.trace && !state.event ? [] : upcoming()) {
+  for (const e of upcoming()) {
     const [px, py] = at(e);
     if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
     ctx.beginPath();
     ctx.arc(px, py, eventRadius(e), 0, Math.PI * 2);
-    ctx.fillStyle = rgb(PLANNED, 0.06 * faded);
+    ctx.fillStyle = rgb(PLANNED, 0.18 * faded);
     ctx.fill();
-    ctx.strokeStyle = rgb(PLANNED, 0.6 * faded);
+    ctx.strokeStyle = rgb(PLANNED, 0.95 * faded);
     ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -1082,11 +1084,11 @@ function eventAt(cx: number, cy: number): GridEvent | null {
   const { scale, x, y } = state.transform;
   let best: GridEvent | null = null;
   let bestD = Infinity;
-  for (const e of [...live.outages, ...(state.view === 'power' && !state.trace && !state.event ? [] : upcoming())]) {
+  for (const e of [...live.outages, ...upcoming()]) {
     const d = Math.hypot(e.p[0] * scale + x - cx, e.p[1] * scale + y - cy) - eventRadius(e);
     // Outages sit on top of planned work: prefer them when both are under the pointer.
-    const rank = d + (e.kind === 'planned' ? 2 : 0);
-    if (d < 5 && rank < bestD) { best = e; bestD = rank; }
+    const rank = Math.hypot(e.p[0] * scale + x - cx, e.p[1] * scale + y - cy) + (e.kind === 'planned' ? 0.5 : 0);
+    if (d < 10 && rank < bestD) { best = e; bestD = rank; }
   }
   return best;
 }
@@ -1140,7 +1142,7 @@ function refreshLive() {
   loadLive().then((l) => {
     liveTried = true;
     if (l) live = l;
-    if (state.view === 'outages' && !state.trace) flyTo(target());
+    if (state.view === 'outages' && !state.trace && !state.event) flyTo(target());
     render();
   });
 }
@@ -1152,7 +1154,7 @@ let lastView: { trace: Trace | null } = { trace: null };
 
 function openEvent(e: GridEvent) {
   stopPlaying();
-  lastView = { trace: state.trace };
+  if (!state.event) lastView = { trace: state.trace };
   state.event = e;
   state.check = null;
   checkedAt = null;
@@ -1644,9 +1646,9 @@ function eventItem(e: GridEvent, i: number): string {
     ? [e.start ? t('since', { time: when(e.start, e.province) }) : '', e.end ? t('eta', { time: when(e.end, e.province) }) : '']
         .filter(Boolean).join(' · ') || t('noEta')
     : span(e);
-  return `<li data-event="${e.kind}:${i}"><span class="ev-dot ev-${e.kind}"></span>
+  return `<li><button type="button" class="event-row" data-event="${e.kind}:${i}"><span class="ev-dot ev-${e.kind}"></span>
     <span class="ev-text"><span class="ev-place">${eventPlace(e)}, ${e.province}</span><span class="ev-when">${detail} · ${e.utility}</span></span>
-    <span class="ev-n">${e.customers ? fmtNumber(e.customers) : '—'}</span></li>`;
+    <span class="ev-n">${e.customers ? fmtNumber(e.customers) : '—'}</span><span class="event-chevron" aria-hidden="true">›</span></button></li>`;
 }
 
 function eventsLegend(): string {
@@ -1662,11 +1664,20 @@ function liveStrip(): string {
     <span class="live-go">${t('seeOutages')} →</span></button>`;
 }
 
+function northernCoverage(): string {
+  const fr = state.lang === 'fr';
+  return '<section class="north-coverage"><p class="mini-title">'+(fr?'Couverture du Nord':'Northern coverage')+'</p><p class="note small">'+(fr?'Les avis publics ne constituent pas une carte exhaustive des pannes.':'Public notices do not provide comprehensive live outage coverage.')+'</p>'+
+    '<div class="north-row"><strong>YT</strong><div><a href="https://yukonenergy.ca/customer-service/power-outages/" target="_blank" rel="noopener">Yukon Energy</a> · <a href="https://www.atcoelectricyukon.com/en-ca/outages-safety.html" target="_blank" rel="noopener">ATCO Electric Yukon</a><small>'+(fr?'Avis de travaux et carte du distributeur':'Planned notices and distributor map')+'</small></div></div>'+
+    '<div class="north-row"><strong>NT</strong><div><a href="https://www.ntpc.com/safety-environment-outages/outages" target="_blank" rel="noopener">NTPC</a> · <a href="https://www.nakapower.com/en-ca/power-outages.html" target="_blank" rel="noopener">Naka Power</a><small>'+(fr?'Avis de fournisseurs; couverture partielle':'Utility notices; incomplete coverage')+'</small></div></div>'+
+    '<div class="north-row"><strong>NU</strong><div><a href="https://www.qec.nu.ca/safety-outages" target="_blank" rel="noopener">Qulliq Energy</a><small>'+(fr?'Avis publics et services isolés':'Public notices and isolated community grids')+'</small></div></div></section>';
+}
+
+let showAllPlanned = false;
 function renderOutages() {
   if (!live) return `<p class="eyebrow">${t('liveEyebrow')}</p><h1 class="headline">${t('outages')}</h1>
     <p class="subline">${liveTried ? t('outagesUnavailable') : t('loading')}</p>`;
   const out = live.outages;
-  const planned = upcoming().sort((a, b) => a.start.localeCompare(b.start));
+  const planned = upcoming().sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'));
   const customers = out.reduce((sum, e) => sum + e.customers, 0);
   const updated = live.updated.toLocaleTimeString(state.lang === 'fr' ? 'fr-CA' : 'en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
   const causes = new Map<string, number>();
@@ -1688,7 +1699,8 @@ function renderOutages() {
     ${byProvince.size ? `<p class="mini-title">${t('outByProvince')}</p><div class="prov-out">${[...byProvince].sort((a, b) => b[1] - a[1]).map(([code, n]) => `<span><strong>${code}</strong> ${n ? fmtNumber(n) : t('nOutages', { n: String(countIn.get(code)) })}</span>`).join('')}</div>` : ''}
     ${causes.size ? `<div class="mix-key">${[...causes].sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span><i style="background:${rgb(OUTAGE)}"></i>${t(`cause_${c}` as Key)} ${fmtNumber(n)}</span>`).join('')}</div>` : ''}
     ${largest.length ? `<p class="mini-title">${t('largestOutages')}</p><ol class="events-list">${largest.map((e) => eventItem(e, index(e))).join('')}</ol>` : ''}
-    ${planned.length ? `<p class="mini-title">${t('plannedNext')}</p><ol class="events-list">${planned.slice(0, 6).map((e) => eventItem(e, index(e))).join('')}</ol>` : ''}
+    ${planned.length ? `<p class="mini-title">${t('plannedNext')} · ${planned.length}</p><ol class="events-list">${planned.slice(0, showAllPlanned ? planned.length : 6).map((e) => eventItem(e, index(e))).join('')}</ol>${planned.length > 6 ? `<button class="pill" type="button" id="toggle-planned">${state.lang === 'fr' ? (showAllPlanned ? 'Voir moins' : 'Voir tous les travaux') : (showAllPlanned ? 'Show fewer' : 'Show all planned work')}</button>` : ''}` : ''}
+    ${northernCoverage()}
     <p class="note small">${t('outagesCoverage', { list: covered.join(', ') })}${failed.length ? ` ${t('outagesFailed', { list: failed.join(', ') })}` : ''}</p>
     <p class="note small">${t('outagesCredit')}</p>`;
 }
@@ -1747,7 +1759,7 @@ function renderPlace(trace: Trace) {
 }
 
 function render() {
-  document.documentElement.lang = state.lang;
+  if (document.documentElement.lang !== state.lang) document.documentElement.lang = state.lang;
   document.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => (el.textContent = t(el.dataset.text as Key)));
   $('lang').textContent = t('switchLang');
   document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(!state.trace && b.dataset.view === state.view)));
@@ -1933,6 +1945,7 @@ function wire() {
     if (!el) return;
     if (el.id === 'back') return clearTrace();
     if (el.id === 'back-event') return closeEvent();
+    if (el.id === 'toggle-planned') { const scroll = panel.scrollTop; showAllPlanned = !showAllPlanned; render(); panel.scrollTop = scroll; return; }
     if (el.id === 'check-here') return checkHere();
     if (el.id === 'trace-event' && state.event) {
       const place = placeAt(state.event.p);
@@ -2043,6 +2056,10 @@ async function main() {
   wire();
   initWeather(request);
   initLayers(request);
+  const toolbar = document.querySelector<HTMLElement>('.top')!;
+  const toolbarSize = () => document.documentElement.style.setProperty('--toolbar-bottom', `${Math.ceil(toolbar.getBoundingClientRect().bottom + 4)}px`);
+  new ResizeObserver(toolbarSize).observe(toolbar);
+  toolbarSize();
   const at = params.get('at');
   const fsa = at ? fsaFromInput(at) : null;
   fit();

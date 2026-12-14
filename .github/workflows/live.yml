@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/live.py', 'pipeline/northern_notices.py', 'pipeline/test_northern_notices.py', '.github/workflows/live.yml']
 
 permissions:
   contents: write
@@ -25,7 +28,9 @@ jobs:
         with:
           python-version: '3.13'
       - name: Collect
-        run: python3 pipeline/live.py "$RUNNER_TEMP/live.json"
+        run: |
+          python3 -m unittest discover -s pipeline -p test_northern_notices.py
+          python3 pipeline/live.py "$RUNNER_TEMP/live.json"
       - name: Publish to the live branch
         run: |
           cd "$RUNNER_TEMP"
