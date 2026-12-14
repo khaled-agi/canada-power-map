@@ -19,3 +19,5 @@
 ## Release audit
 - The build is gated on real Chromium interaction tests using deterministic, explicitly synthetic data; a second check runs against the deployed public site. No fixtures are published. Tests cover active/planned clicks, camera zoom, weather, geographic layers, mobile, language, About, archive replay and disaster list. A public-site failure is reported separately after publication.
 - Manual pan, pinch, wheel and zoom/reset controls; visible source age and active layers; shared resilient fetch; last good data retained but failed feeds clearly marked; archive automatically follows successful grid collections. The official historical catalogue parser now prefers type descriptions and recognizes camel-case headers.
+
+- Archive failure traced to Python local-name shadowing and corrected. Regression test now also clicks a projected scheduled-work marker on the original map.

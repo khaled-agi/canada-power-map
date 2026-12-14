@@ -608,6 +608,7 @@ function draw(time = performance.now()) {
   const dpr = devicePixelRatio || 1;
   const { scale } = state.transform;
   canvas.dataset.cameraScale=String(scale);
+  canvas.dataset.cameraX=String(state.transform.x);canvas.dataset.cameraY=String(state.transform.y);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = WATER;
   ctx.fillRect(0, 0, canvas.width, canvas.height);

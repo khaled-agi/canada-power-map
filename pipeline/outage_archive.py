@@ -45,8 +45,8 @@ def main():
     signals={"electricity":{"value":sum(x["customers"] for x in current),"scope":"|".join(sorted(good))}}
     try:
         r=json.load(urlopen(Request("https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json",headers={"User-Agent":"CanadaPowerMap"}),timeout=30))
-        for key,label,scope in [("warnings","weather","ECCC alert feature count"),("roads","roads","DriveBC only"),("telecom","internet","IODA CA alert records"),("municipal","municipalWater","Kitchener only")]:
-            layer=r.get("layers",{}).get(key,{})
+        for layer_key,label,scope in [("warnings","weather","ECCC alert feature count"),("roads","roads","DriveBC only"),("telecom","internet","IODA CA alert records"),("municipal","municipalWater","Kitchener only")]:
+            layer=r.get("layers",{}).get(layer_key,{})
             if layer.get("ok") and 0<=(now-parse(layer["updated"])).total_seconds()<3*3600:
                 signals[label]={"value":len(layer["rows"]),"scope":scope}
     except Exception as error:

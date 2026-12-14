@@ -6,7 +6,7 @@ const real=process.env.SMOKE_REAL==='1';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const now=new Date(), iso=(h=0)=>new Date(+now+h*3600000).toISOString(), minute=(h=0)=>iso(h).slice(0,16)+'Z';
 const source={name:'QA utility',province:'ON',map:'https://www.hydroone.com/',licence:'test fixture',ok:true,outages:1,planned:1};
-const live={updated:iso(),sources:[source],outages:[[-79.4,43.7,100,minute(-1),minute(2),'working','weather','ON','QA active outage',0]],planned:[[-75.7,45.4,50,minute(3),minute(5),'maintenance','ON','QA scheduled work',0]],areas:[]};
+const live={updated:iso(),sources:[source],outages:[[-79.4,43.7,100,minute(-1),minute(2),'working','weather','ON','QA active outage',0]],planned:[[-104.6,50.45,50,minute(3),minute(5),'maintenance','ON','QA scheduled work',0]],areas:[]};
 const layer=(rows)=>({ok:true,updated:iso(),rows,source:'test fixture'});
 const water={id:'qa-water',name:'QA river',lon:-112.5,lat:52,province:'AB',time:iso(),level:1.2,flow:20,levelChange:.1,changeHours:1};
 const road={id:'qa-road',name:'QA road',lon:-122.5,lat:49.5,province:'BC',time:iso(),kind:'INCIDENT',severity:'MAJOR',geometry:{type:'LineString',coordinates:[[-123,49.4],[-122,49.6]]}};
@@ -31,7 +31,7 @@ async function visible(page,s){await page.locator(s).waitFor({state:'visible',ti
 async function go(page,path=''){await page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded',timeout:60000})}
 try{
  const {ctx,page}=await context(1440,900);
- await go(page);await visible(page,'#panel .headline');await visible(page,'#layers-toggle');
+ await go(page);await visible(page,'#panel .headline');await visible(page,'#layers-toggle');await visible(page,'#feed-status');
  await page.locator('#views [data-view=outages]').click();
  if(!real){
   await visible(page,'button[data-event^="planned:"]');
@@ -42,8 +42,20 @@ try{
   await page.locator('#back-event').click();
   await page.locator('button[data-event^="outage:"]').first().click();await visible(page,'#back-event');await page.locator('#back-event').click();
  }
+ await page.locator('#views [data-view=power]').click();
+ if(!real){
+  const pt=await page.locator('#map').evaluate(c=>{
+   const R=Math.PI/180,T=p=>Math.tan(Math.PI/4+p/2),p1=49*R,p2=77*R,p0=63.390675*R,l0=-91.866667*R;
+   const N=Math.log(Math.cos(p1)/Math.cos(p2))/Math.log(T(p2)/T(p1)),F=Math.cos(p1)*T(p1)**N/N,R0=F/T(p0)**N;
+   const rho=F/T(50.45*R)**N,th=N*(-104.6*R-l0),s=Number(c.dataset.cameraScale);
+   return {x:rho*Math.sin(th)*s+Number(c.dataset.cameraX),y:(rho*Math.cos(th)-R0)*s+Number(c.dataset.cameraY)};
+  });
+  assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,pt),'map','Scheduled marker must be unobstructed');
+  await page.mouse.click(pt.x,pt.y);await visible(page,'#back-event');assert.match(await page.locator('#panel').innerText(),/QA scheduled work/);
+  await page.locator('#back-event').click();
+ }
  await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');
- await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').fill('6');
+ await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').evaluate(el=>{el.value='6';el.dispatchEvent(new Event('input',{bubbles:true}))});
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);
  await page.locator('#weather-close').click();assert.equal(await page.locator('#weather-controls').isVisible(),false);
  await page.locator('#layers-toggle').click();await visible(page,'#layer-controls');
