@@ -23,3 +23,5 @@
 - Archive failure traced to Python local-name shadowing and corrected. Regression test now also clicks a projected scheduled-work marker on the original map.
 
 - Catalogue verification yielded 991 source records; an early Excel serial-date bug was found during data inspection and fixed with date regression tests. Collector-only changes no longer cancel or trigger full website rebuilds; frontend deploys are serialized and workflow-only edits can be tested via manual dispatch. Telecom uses alternate documented alert routes; network failure remains explicitly unavailable.
+
+- Browser gate caught incompatible Ubuntu 26.04 runner before publication. Pin Chromium test/build and public verification jobs to supported Ubuntu 24.04; deployment workflow edits trigger checks too.
