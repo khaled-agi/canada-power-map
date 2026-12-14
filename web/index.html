@@ -101,6 +101,10 @@
       <p><a id="layers-detail-link" href="./resilience.html"><span class="weather-en">History, preparedness and full dashboard →</span><span class="weather-fr">Historique, préparation et tableau de bord →</span></a></p>
       <p class="note small"><span class="weather-en">Only sources with coordinates appear as markers. Missing or stale data is not evidence of normal conditions.</span><span class="weather-fr">Seules les sources géolocalisées apparaissent sur la carte. Des données manquantes ne prouvent pas des conditions normales.</span></p>
     </section>
+    <div class="map-tools" aria-label="Map navigation / Navigation">
+      <button type="button" id="map-zoom-in" aria-label="Zoom in / Agrandir">+</button><button type="button" id="map-zoom-out" aria-label="Zoom out / Réduire">−</button><button type="button" id="map-reset" aria-label="Reset map / Réinitialiser">⌖</button>
+    </div>
+    <div id="map-info" class="map-info"><span id="feed-status" role="status">Loading power data…</span><span id="active-layer-summary" hidden></span></div>
     <main id="panel" class="panel"></main>
     <div id="tip" class="tip" role="tooltip" hidden></div>
     <p id="status" class="sr-only" role="status"></p>

@@ -1,10 +1,11 @@
+import { loadResilience } from './resilience-feed';
 import { project } from './projection';
 type Frame = { time?:string; temp?:number|null; condition?:string; conditionFr?:string; wind?:number|null; gust?:number|null; pop?:number|null };
 type Place = { lon:number; lat:number; name:string; nameFr:string; time:string; current:Frame; hours:Frame[] };
 let places:Place[]=[]; let updated=''; let available=false;
 let enabled=false; let hour=0; let mode:'conditions'|'temp'|'wind'='conditions';
 let callback=()=>{};
-export function weatherMoving(){return enabled&&available&&places.length>0}
+export function weatherMoving(){return enabled&&available&&mode==='conditions'&&places.length>0&&Date.now()-Date.parse(updated)<3*3600000}
 export function initWeather(redraw:()=>void){
  callback=redraw;
  const toggle=document.getElementById('weather-toggle') as HTMLButtonElement;
@@ -30,8 +31,7 @@ export function initWeather(redraw:()=>void){
  slider.oninput=()=>{hour=Number(slider.value);update()};
  async function load(){
   try{
-   const res=await fetch('https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json?m='+Math.floor(Date.now()/60000),{cache:'no-store'});
-   if(!res.ok)throw Error('weather fetch');const data=await res.json();const layer=data.layers?.weather;
+   const data=await loadResilience();const layer=data.layers.weather;
    if(!layer?.ok||!Array.isArray(layer.rows)||!layer.rows.length)throw Error('weather unavailable');
    updated=layer.updated;places=layer.rows;available=Date.now()-Date.parse(updated)<3*3600000;
   }catch{available=false}update();
@@ -41,13 +41,14 @@ export function initWeather(redraw:()=>void){
 }
 function selected(p:Place):Frame|undefined{
  const target=Date.now()+hour*3600000;
- if(hour===0&&p.current?.temp!=null&&Date.now()-Date.parse(p.current.time||'')<3*3600000&&p.current.condition)return p.current;
+ if(hour===0&&p.current?.temp!=null&&Math.abs(Date.now()-Date.parse(p.current.time||''))<3*3600000&&p.current.condition)return p.current;
  let best:Frame|undefined;let d=Infinity;
  for(const f of p.hours||[]){const dist=Math.abs(Date.parse(f.time||'')-target);if(dist<d){best=f;d=dist}}
  return d<=90*60000?best:undefined;
 }
 export function drawWeather(ctx:CanvasRenderingContext2D,tr:{scale:number;x:number;y:number},time:number,reduced:boolean){
- if(!enabled||!available)return;
+ ctx.canvas.dataset.weatherLocations='0';
+ if(!enabled||!available||Date.now()-Date.parse(updated)>3*3600000)return;
  const occupied=new Set<string>();
  ctx.save();
  for(let i=0;i<places.length;i++){
@@ -70,5 +71,6 @@ export function drawWeather(ctx:CanvasRenderingContext2D,tr:{scale:number;x:numb
   }
   if(f.temp!=null){ctx.font='11px system-ui';ctx.textAlign='center';ctx.lineWidth=2.5;ctx.strokeStyle='#f4f1e9';ctx.strokeText(Math.round(f.temp)+'°',x,y+3);ctx.fillStyle=ice?'#6a3d8e':'#354c64';ctx.fillText(Math.round(f.temp)+'°',x,y+3)}
  }
+ ctx.canvas.dataset.weatherLocations=String(occupied.size);
  ctx.restore();
 }

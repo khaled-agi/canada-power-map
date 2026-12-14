@@ -57,21 +57,27 @@ def fires():
     return out
 def telecom():
     now=int(dt.datetime.now(dt.timezone.utc).timestamp())
-    url="https://api.ioda.inetintel.cc.gatech.edu/v2/outages/alerts?"+urlencode({"entityType":"country","entityCode":"CA","from":now-86400,"until":now})
-    try:d=get(url)
-    except (HTTPError,URLError,TimeoutError):
-        d=get(url.replace("api.ioda.inetintel.cc.gatech.edu","api.ioda.caida.org"))
-    if not isinstance(d.get("data"),list):raise ValueError("IODA data schema not recognized")
-    rows=[]
-    for i,p in enumerate(d["data"]):
-        entity=p.get("entity") or {}
-        code=entity.get("code",p.get("entityCode"))
-        if str(code).upper()!="CA":continue
-        ts=p.get("time")
-        try: when=dt.datetime.fromtimestamp(float(ts),dt.timezone.utc).isoformat()
-        except (ValueError,TypeError,OverflowError):when=str(ts or "")
-        rows.append(dict(id=str(i),name="Canada internet signal",time=when,level=str(p.get("level","")),signal=str(p.get("datasource","")),value=p.get("value")))
-    return rows
+    args=urlencode({"entityType":"country","entityCode":"CA","from":now-86400,"until":now})
+    hosts=["https://api.ioda.inetintel.cc.gatech.edu","https://api.ioda.caida.org"]
+    last=None
+    # Use a country-specific summary endpoint if the alerts endpoint is unavailable.
+    # Do not mix summaries with signal-level alerts in the same history metric.
+    for host in hosts:
+        try:
+            d=get(host+"/v2/outages/alerts?"+args)
+            if not isinstance(d.get("data"),list):raise ValueError("IODA data schema not recognized")
+            rows=[]
+            for i,p in enumerate(d["data"]):
+                entity=p.get("entity") or {}
+                code=entity.get("code",p.get("entityCode"))
+                if str(code).upper()!="CA":continue
+                ts=p.get("time")
+                try: when=dt.datetime.fromtimestamp(float(ts),dt.timezone.utc).isoformat()
+                except (ValueError,TypeError,OverflowError):when=str(ts or "")
+                rows.append(dict(id=str(i),name="Canada internet signal",time=when,level=str(p.get("level","")),signal=str(p.get("datasource","")),value=p.get("value")))
+            return rows
+        except (HTTPError,URLError,TimeoutError,ValueError) as e:last=e
+    raise RuntimeError("IODA endpoints unavailable: "+str(last))
 def warnings():
     out=[]
     for f in items("weather-alerts",{}):

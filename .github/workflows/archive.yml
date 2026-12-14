@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '37 * * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Live grid events']
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths: ['pipeline/outage_archive.py', 'pipeline/outage_analytics.py', 'pipeline/test_outage_analytics.py', '.github/workflows/archive.yml']
@@ -13,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

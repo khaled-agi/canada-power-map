@@ -1,3 +1,4 @@
+import { loadResilience } from './resilience-feed';
 import { project } from './projection';
 
 type Point = [number, number];
@@ -77,6 +78,9 @@ function updateList(){
   list.append(row);
  }
  $('layer-count').textContent=String(enabled.size);
+ const keysOn=[...enabled];$('active-layer-summary').textContent=keysOn.length?keysOn.map(label).join(' · '):t('Electricity base map','Carte électrique de base');
+ $('active-layer-summary').hidden=!keysOn.length;
+ document.querySelectorAll<HTMLButtonElement>('[data-layer-preset]').forEach(b=>{const names:Record<string,Key[]>={hazards:['warnings','fires','air'],water:['water','municipal','drinking'],travel:['roads','warnings'],community:['warming','telecom','drinking']};const v=names[b.dataset.layerPreset??'']??[];b.setAttribute('aria-pressed',String(v.length===enabled.size&&v.every(k=>enabled.has(k))))});
  const url=new URL(location.href);if(enabled.size)url.searchParams.set('layers',[...enabled].join(','));else url.searchParams.delete('layers');history.replaceState(null,'',url);
  $('layers-toggle').setAttribute('aria-label',t('Map layers','Couches de la carte')+' ('+enabled.size+')');
  if(opened)detail(opened.key,opened.row);
@@ -97,11 +101,9 @@ export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
  updateList();
  async function load(){
   try{
-   const r=await fetch('https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json?m='+Math.floor(Date.now()/60000),{cache:'no-store'});
-   if(!r.ok)throw Error('HTTP '+r.status);
-   const d=await r.json();if(d.schema!==1||!d.layers)throw Error('schema');
+   const d=await loadResilience();
    layers=d.layers;
-  }catch{layers={}}
+  }catch{for(const k of keys){const l=layers[k];if(l)layers[k]={...l,ok:false}}}
   updateList();changed();
  }
  void load();setInterval(load,15*60000);
@@ -148,7 +150,7 @@ export function drawLayerFields(ctx:CanvasRenderingContext2D,tr:Transform){
  ctx.restore();
 }
 export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number,reduced:boolean){
- hitPoints=[];hitRoads=[];if(!enabled.size)return;
+ hitPoints=[];hitRoads=[];if(!enabled.size){ctx.canvas.dataset.layerMarkers='0';ctx.canvas.dataset.roadSegments='0';ctx.canvas.dataset.alertAreas='0';return;}
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  const seen=new Set<string>();
  for(const k of keys){if(k==='warnings'||!enabled.has(k)||!defs[k].map||!fresh(k))continue;
@@ -187,6 +189,10 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number
   }
  }
  ctx.restore();
+ const canvas=ctx.canvas;
+ canvas.dataset.layerMarkers=String(hitPoints.length);
+ canvas.dataset.roadSegments=String(hitRoads.length);
+ canvas.dataset.alertAreas=String(hitAreas.length);
 }
 export function layerClick(x:number,y:number):boolean{
  let best:typeof hitPoints[number]|undefined,d=9;for(const p of hitPoints){const n=Math.hypot(x-p.x,y-p.y);if(n<d){best=p;d=n}}

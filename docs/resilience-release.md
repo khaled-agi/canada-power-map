@@ -15,3 +15,7 @@
 - Main map: larger planned-outage targets, full-row accessible buttons, expandable planned-work list, forecast mode switch (conditions, temperature, wind), responsive toolbar, and northern utility directory. Yukon Energy planned notices are community-level and explicitly partial; no automated current-outage coverage is claimed for the territories.
 
 - Layer visual grammar: actual road LineStrings rendered as dashed corridors (motion decorative), gauge discharge-sized rings with measured water-level trend, local AQHI halos, age-coded thermal detections, official warning polygons beneath power lines, and preset lenses. Geometry and trend are collected, not invented. Weather TypeScript hidden-state error corrected. Frontend build runs before expensive downloads.
+
+## Release audit
+- The build is gated on real Chromium interaction tests using deterministic, explicitly synthetic data; a second check runs against the deployed public site. No fixtures are published. Tests cover active/planned clicks, camera zoom, weather, geographic layers, mobile, language, About, archive replay and disaster list. A public-site failure is reported separately after publication.
+- Manual pan, pinch, wheel and zoom/reset controls; visible source age and active layers; shared resilient fetch; last good data retained but failed feeds clearly marked; archive automatically follows successful grid collections. The official historical catalogue parser now prefers type descriptions and recognizes camel-case headers.

@@ -12,13 +12,13 @@ def key(r,source):
     return json.dumps([source,round(r[0],4),round(r[1],4),r[3]],separators=(",",":"))
 def main():
     root=Path(sys.argv[1]); root.mkdir(parents=True,exist_ok=True)
-    d=json.load(urlopen(Request("https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/live.json",headers={"User-Agent":"CanadaPowerMap"}),timeout=30))
+    d=json.load(urlopen(Request("https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/live.json?ts="+str(int(dt.datetime.now(UTC).timestamp())),headers={"User-Agent":"CanadaPowerMap"}),timeout=30))
     when=parse(d["updated"]); now=dt.datetime.now(UTC)
     if not 0<=(now-when).total_seconds()<5400:raise ValueError("Power snapshot too old")
     prevpath=root/"tracking.json"
     prev=json.loads(prevpath.read_text()) if prevpath.exists() else {"active":{},"closed":[],"series":[]}
     if prev.get("updated")==d["updated"]:return
-    good={s["name"] for s in d["sources"] if s["ok"]}
+    good={s["name"] for s in d["sources"] if s["ok"] and s.get("scope")!="planned" and "planned notices only" not in s["name"]}
     active=prev["active"]; seen=set(); closed=prev["closed"]; current=[]
     for r in d["outages"]:
         s=d["sources"][r[9]]

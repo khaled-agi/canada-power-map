@@ -58,6 +58,13 @@ jobs:
         working-directory: web
         run: |
           npm run build
+      - name: Test built site in Chromium
+        working-directory: web
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+          python3 -m http.server 4173 --directory dist > /tmp/cpm-http.log 2>&1 &
+          node tests/smoke.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: web/dist
@@ -71,3 +78,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-public:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Verify deployed website
+        working-directory: web
+        env:
+          SMOKE_URL: https://khaled-agi.github.io/canada-power-map/
+          SMOKE_REAL: '1'
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+          for attempt in 1 2 3; do
+            if node tests/smoke.mjs; then exit 0; fi
+            sleep 20
+          done
+          exit 1

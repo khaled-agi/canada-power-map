@@ -257,10 +257,10 @@ function iconImage(fuel: Fuel): HTMLImageElement {
 /** The part of the screen the map can use, around the panel. */
 function margins() {
   const { innerWidth: w, innerHeight: h } = window;
-  const wide = w >= 980;
+  const wide = w >= 1100;
   return {
-    left: wide ? 590 : 12,
-    top: wide ? 96 : 120,
+    left: wide ? 560 : 12,
+    top: Math.max(wide ? 96 : 120, Number.parseFloat(document.documentElement.style.getPropertyValue('--toolbar-bottom')) || 0),
     bottom: wide ? 48 : h * 0.52 + 20, // the panel docks to the bottom, up to 52vh
     right: wide ? 40 : 12,
   };
@@ -273,7 +273,7 @@ function frame([x0, y0, x1, y1]: Box, minKm = 0): Transform {
   const min = minKm / EARTH_KM;
   if (x1 - x0 < min) { const c = (x0 + x1) / 2; x0 = c - min / 2; x1 = c + min / 2; }
   if (y1 - y0 < min) { const c = (y0 + y1) / 2; y0 = c - min / 2; y1 = c + min / 2; }
-  const availW = w - m.left - m.right;
+  const availW = Math.max(120, w - m.left - m.right);
   const availH = Math.max(120, h - m.top - m.bottom);
   const scale = Math.min(availW / (x1 - x0), availH / (y1 - y0));
   return {
@@ -607,6 +607,7 @@ function inWorld(dpr: number) {
 function draw(time = performance.now()) {
   const dpr = devicePixelRatio || 1;
   const { scale } = state.transform;
+  canvas.dataset.cameraScale=String(scale);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = WATER;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1140,12 +1141,26 @@ function eventTip(e: GridEvent): string {
     <span class="tip-now">${span(e)}</span><span>${e.utility} · ${t('clickForDetails')}</span>`;
 }
 
+function updateFeedBadge(){
+ const el=document.getElementById('feed-status');if(!el)return;
+ const french=state.lang==='fr';
+ const age=live?Math.max(0,Math.round((Date.now()-live.updated.getTime())/60000)):null;
+ const ok=live?.sources.filter(s=>s.ok).length??0,total=live?.sources.length??0;
+ el.textContent=!live?(french?'Données électriques indisponibles':'Power data unavailable'):(age!==null&&age>90?(french?'Données anciennes · ':'Stale data · '):'')+ok+'/'+total+(french?' sources · ':' sources · ')+age+' min';
+ el.dataset.health=!live||age===null||age>90?'stale':ok<total?'partial':'ok';
+}
+
 function refreshLive() {
   loadLive().then((l) => {
     liveTried = true;
-    if (l) live = l;
-    if (state.view === 'outages' && !state.trace && !state.event) flyTo(target());
+    const initial = !live;
+    if (l) {
+      live = l;
+      if(state.event){const old=state.event;const current=(old.kind==='outage'?l.outages:l.planned).find(e=>e.utility===old.utility&&e.start===old.start&&Math.abs(e.lon-old.lon)<.0001&&Math.abs(e.lat-old.lat)<.0001);if(current)state.event=current;}
+    }
+    if (initial && state.view === 'outages' && !state.trace && !state.event) flyTo(target());
     render();
+    updateFeedBadge();
   });
 }
 
@@ -1165,6 +1180,7 @@ function openEvent(e: GridEvent) {
   placeTip(null, 0, 0);
   flyTo(target());
   render();
+  panel.scrollTop=0;
 }
 
 function closeEvent() {
@@ -1762,6 +1778,7 @@ function renderPlace(trace: Trace) {
 
 function render() {
   if (document.documentElement.lang !== state.lang) document.documentElement.lang = state.lang;
+  updateFeedBadge();
   document.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => (el.textContent = t(el.dataset.text as Key)));
   $('lang').textContent = t('switchLang');
   document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(!state.trace && b.dataset.view === state.view)));
@@ -1840,8 +1857,49 @@ function search(raw: string) {
   render();
 }
 
+let skipMapClick = false;
+function zoomMap(factor:number,cx:number,cy:number) {
+  if(!Number.isFinite(factor)||factor<=0)return;
+  const before=state.transform;
+  const scale=Math.min(homeView.scale*280,Math.max(homeView.scale*.65,before.scale*factor));
+  const k=scale/before.scale;
+  flight=null;state.transform={scale,x:cx-(cx-before.x)*k,y:cy-(cy-before.y)*k};request();
+}
+function mapNavigation(){
+ const pts=new Map<number,{x:number;y:number}>();
+ let dragged=false;
+ const middle=()=>{const m=margins();return [(m.left+innerWidth-m.right)/2,(m.top+innerHeight-m.bottom)/2] as const};
+ $('map-zoom-in').onclick=()=>{const [x,y]=middle();zoomMap(1.5,x,y)};
+ $('map-zoom-out').onclick=()=>{const [x,y]=middle();zoomMap(1/1.5,x,y)};
+ $('map-reset').onclick=()=>flyTo(target());
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoomMap(Math.exp(-Math.max(-200,Math.min(200,e.deltaY))*.003),e.clientX,e.clientY)},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0&&e.pointerType==='mouse')return;
+  if(!pts.size){dragged=false;skipMapClick=false}
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size>1)dragged=true;
+  canvas.setPointerCapture(e.pointerId);
+ });
+ canvas.addEventListener('pointermove',e=>{
+  const old=pts.get(e.pointerId);if(!old)return;
+  const dx=e.clientX-old.x,dy=e.clientY-old.y;
+  if(!dragged&&Math.hypot(dx,dy)<5)return;
+  const other=[...pts.entries()].find(([id])=>id!==e.pointerId)?.[1];
+  flight=null;dragged=true;skipMapClick=true;
+  if(other){
+   const previous=Math.hypot(old.x-other.x,old.y-other.y),next=Math.hypot(e.clientX-other.x,e.clientY-other.y);
+   if(previous>5)zoomMap(next/previous,(other.x+old.x)/2,(other.y+old.y)/2);
+   state.transform.x+=dx/2;state.transform.y+=dy/2;
+  }else{state.transform.x+=dx;state.transform.y+=dy}
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.style.cursor='grabbing';placeTip(null,0,0);request();
+ });
+ const end=(e:PointerEvent)=>{pts.delete(e.pointerId);if(!pts.size){skipMapClick=dragged;canvas.style.cursor='';if(dragged)setTimeout(()=>{skipMapClick=false},350)}};
+ canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+}
+
 function wire() {
+  mapNavigation();
   canvas.addEventListener('pointermove', (e) => {
+    if (skipMapClick) return;
     const { clientX: cx, clientY: cy } = e;
     const ev = eventAt(cx, cy);
     if (ev) {
@@ -1882,6 +1940,7 @@ function wire() {
     request();
   });
   canvas.addEventListener('click', (e) => {
+    if (skipMapClick) return;
     const { clientX: cx, clientY: cy } = e;
     const shape = shapeAt(cx, cy);
     const code = shape?.province.code ?? null;
@@ -2028,7 +2087,7 @@ function wire() {
     render();
   });
   addEventListener('keydown', (e) => {
-    if ((e.target as HTMLElement).closest('input')) return;
+    if ((e.target as HTMLElement).closest('input,button,select,textarea,a')) return;
     if (e.key === 'ArrowRight') setHour(state.hour + 1);
     if (e.key === 'ArrowLeft') setHour(state.hour - 1);
     if (e.key === 'Escape' && state.event) closeEvent();

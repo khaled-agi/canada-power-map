@@ -171,6 +171,16 @@ def main():
     SOURCES.update(EXTRA)
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         layers=dict(zip(SOURCES,pool.map(collect,SOURCES)))
+    try:
+        previous=get("https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json?ts="+str(int(dt.datetime.now(UTC).timestamp())))
+        for k,layer in layers.items():
+            old=previous.get("layers",{}).get(k,{})
+            if not layer["ok"] and old.get("rows"):
+                layer["rows"]=old["rows"]
+                layer["updated"]=old["updated"]
+                layer["retained"]=True
+    except Exception as error:
+        print("Previous snapshot unavailable:",type(error).__name__,file=sys.stderr)
     output={"schema":1,"updated":stamp(),"layers":layers}
     path=Path(sys.argv[1]); path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(output,ensure_ascii=False,separators=(",",":"),allow_nan=False),encoding="utf-8")

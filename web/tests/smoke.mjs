@@ -1,0 +1,65 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+const base=process.env.SMOKE_URL||'http://127.0.0.1:4173/';
+const real=process.env.SMOKE_REAL==='1';
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const now=new Date(), iso=(h=0)=>new Date(+now+h*3600000).toISOString(), minute=(h=0)=>iso(h).slice(0,16)+'Z';
+const source={name:'QA utility',province:'ON',map:'https://www.hydroone.com/',licence:'test fixture',ok:true,outages:1,planned:1};
+const live={updated:iso(),sources:[source],outages:[[-79.4,43.7,100,minute(-1),minute(2),'working','weather','ON','QA active outage',0]],planned:[[-75.7,45.4,50,minute(3),minute(5),'maintenance','ON','QA scheduled work',0]],areas:[]};
+const layer=(rows)=>({ok:true,updated:iso(),rows,source:'test fixture'});
+const water={id:'qa-water',name:'QA river',lon:-112.5,lat:52,province:'AB',time:iso(),level:1.2,flow:20,levelChange:.1,changeHours:1};
+const road={id:'qa-road',name:'QA road',lon:-122.5,lat:49.5,province:'BC',time:iso(),kind:'INCIDENT',severity:'MAJOR',geometry:{type:'LineString',coordinates:[[-123,49.4],[-122,49.6]]}};
+const frame={time:iso(),temp:-8,condition:'Snow',wind:22,gust:35};
+const resilience={schema:1,updated:iso(),layers:{water:layer([water]),air:layer([{id:'a',name:'QA air',lon:-100,lat:52,time:iso(),aqhi:4}]),roads:layer([road]),fires:layer([{id:'f',name:'QA hotspot',lon:-110,lat:55,time:iso()}]),warnings:layer([{id:'w',properties:{feature_name_en:'QA alert',alert_name_en:'Winter warning',expiration_datetime:iso(4)},geometry:{type:'Polygon',coordinates:[[[-105,49],[-103,49],[-103,51],[-105,51],[-105,49]]]}}]),weather:layer([{id:'weather',name:'QA weather',nameFr:'QA météo',lon:-98,lat:53,province:'MB',current:frame,hours:Array.from({length:25},(_,i)=>({...frame,time:iso(i)}))}]),drinking:layer([{name:'QA community',kind:'BWA',region:'ON',issued:'2026/01/01',system:'QA system'}]),municipal:layer([]),warming:layer([{name:'QA warming centre',address:'QA address'}]),telecom:layer([]),disasters:layer([{name:'QA historical storm',kind:'Winter Storm',start:'1998-01-01',region:'ON'}])}};
+const history={updated:iso(),series:[{time:iso(),count:1,customers:100,file:'qa.json'}],stats:{},anomaly:{}};
+const errors=[];
+async function context(width,height,mobile=false){
+ const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+ if(!real){
+  await ctx.route('**/raw.githubusercontent.com/**',route=>{
+   const url=route.request().url();const data=url.includes('resilience-data/')?resilience:url.includes('outage-history/index.json')?history:url.includes('outage-history/snapshots/')?{time:iso(),rows:[{lon:-79.4,lat:43.7,source:'QA utility',province:'ON',customers:100,start:minute(-1),eta:minute(2)}]}:url.includes('live/live.json')?live:null;
+   return data?route.fulfill({json:data,headers:{'access-control-allow-origin':'*'}}):route.continue();
+  });
+  await ctx.route('**/data/live.json*',r=>r.fulfill({json:live}));
+ }
+ const page=await ctx.newPage();
+ page.on('pageerror',e=>errors.push(e.message));
+ return {ctx,page};
+}
+async function visible(page,s){await page.locator(s).waitFor({state:'visible',timeout:45000})}
+async function go(page,path=''){await page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded',timeout:60000})}
+try{
+ const {ctx,page}=await context(1440,900);
+ await go(page);await visible(page,'#panel .headline');await visible(page,'#layers-toggle');
+ await page.locator('#views [data-view=outages]').click();
+ if(!real){
+  await visible(page,'button[data-event^="planned:"]');
+  const before=Number(await page.locator('#map').getAttribute('data-camera-scale'));
+  await page.locator('button[data-event^="planned:"]').first().click();
+  await visible(page,'#back-event');assert.match(await page.locator('#panel').innerText(),/QA scheduled work/);
+  await page.waitForFunction(b=>Number(document.querySelector('#map').dataset.cameraScale)>b,before);
+  await page.locator('#back-event').click();
+  await page.locator('button[data-event^="outage:"]').first().click();await visible(page,'#back-event');await page.locator('#back-event').click();
+ }
+ await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');
+ await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').fill('6');
+ if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);
+ await page.locator('#weather-close').click();assert.equal(await page.locator('#weather-controls').isVisible(),false);
+ await page.locator('#layers-toggle').click();await visible(page,'#layer-controls');
+ await page.locator('[data-layer-preset=water]').click();await page.locator('#layers-all').click();
+ if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.layerMarkers)>0&&Number(document.querySelector('#map').dataset.roadSegments)>0&&Number(document.querySelector('#map').dataset.alertAreas)>0);
+ await page.locator('#layers-close').click();
+ const scale=Number(await page.locator('#map').getAttribute('data-camera-scale'));await page.locator('#map-zoom-in').click();await page.waitForFunction(s=>Number(document.querySelector('#map').dataset.cameraScale)>s,scale);
+ await page.locator('#map-reset').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'fr');
+ await go(page,'about.html?lang=fr');await visible(page,'#fr-content h1');
+ await go(page,'resilience.html');await visible(page,'#map');
+ if(!real){await page.locator('#history-status').filter({hasText:'archived observations'}).waitFor();await page.locator('#replay-go').click();await page.locator('#history-status').filter({hasText:'Historical snapshot'}).waitFor();await page.locator('#replay-live').click();await page.locator('#disaster-list').filter({hasText:'QA historical storm'}).waitFor()}
+ await ctx.close();
+ const mob=await context(390,844,true);await go(mob.page);await visible(mob.page,'#panel .headline');
+ await mob.page.locator('#layers-toggle').click();await visible(mob.page,'#layer-controls');await mob.page.locator('#layers-close').click();
+ await mob.page.locator('#weather-toggle').click();await visible(mob.page,'#weather-controls');await mob.page.locator('#weather-close').click();
+ const overflow=await mob.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2);assert.equal(overflow,false,'Mobile page overflows horizontally');
+ await fs.mkdir('test-output',{recursive:true});await mob.page.screenshot({path:'test-output/mobile.png'});await mob.ctx.close();
+ assert.deepEqual(errors,[],'Uncaught browser errors');console.log('Browser smoke checks passed: desktop, mobile, map controls, weather, layers, language, about and resilience'+(real?' (live site)':' (deterministic fixtures)'));
+}finally{await browser.close()}
