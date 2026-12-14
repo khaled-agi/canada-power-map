@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 — map restyle (local only; not committed, CI not run)
+- Canada is now a solid filled shape (warm sand) on the page, with a hairline shadow; sea and lakes are the page colour. Province borders are thin page-coloured cuts, which also trims specks of Arctic islands too small to read; the selected province is still outlined in ink.
+- Heat fields fade into the land colour; city label halos match it.
+- Outages and planned work are smaller. Zoomed out (under 2.2× the national view), planned work becomes small amber dots and outages within 22 px merge into one marker with their count; hovering shows the total, clicking zooms to them (EN/FR tooltip).
+- Grid pulses slightly thinner and softer; rivers (zoomed in) slightly stronger.
+- Desktop map framing: smaller right margin, so the country is drawn larger beside the panel.
+- Verified locally with build + Chromium smoke on fixture data only (Natural Earth provinces, WRI plant list with flat profiles, a real live.json snapshot from the live branch). No grid file offline, so pulses and traces were not seen; needs a check against production data.
+
 ## 2026-12-13 — layout and messaging revamp (local only; not committed, CI not run)
 - Phone layout: one-row header with search and menu buttons, Weather/Layers as map chips, view switcher above a draggable three-height bottom sheet; weather and layers open as their own sheet.
 - Map framing now uses the real panel/sheet geometry (side panel from 900 px wide) instead of a fixed 52 % bottom margin, so laptops 900–1100 px wide get a side panel and a full-size map.
