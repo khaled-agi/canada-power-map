@@ -59,6 +59,8 @@ function urls(): string[] {
     const repo = pathname.split('/')[1] || `${owner}.github.io`;
     out.push(`https://raw.githubusercontent.com/${owner}/${repo}/live/live.json`);
   }
+  // Preview builds (VITE_DATA_BASE set) run off github.io: read this repository's live branch.
+  if (import.meta.env.VITE_DATA_BASE && !out.length) out.push('https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/live.json');
   out.push(`${import.meta.env.BASE_URL}data/live.json`);
   return out;
 }

@@ -7,6 +7,10 @@ let places:Place[]=[]; let updated=''; let available=false;
 let enabled=false; let hour=0; let mode:'conditions'|'temp'|'wind'|'radar'='conditions';
 let callback=()=>{};
 export function weatherMoving(){return enabled&&available&&mode==='conditions'&&places.length>0&&Date.now()-Date.parse(updated)<3*3600000}
+let openWeather:(v:boolean)=>void=()=>{};
+/** Turn the weather overlay on or off (used by the Risks tab). */
+export function setWeather(on:boolean){openWeather(on)}
+export const weatherOn=()=>enabled;
 export function initWeather(redraw:()=>void){
  callback=redraw;
  const toggle=document.getElementById('weather-toggle') as HTMLButtonElement;
@@ -36,8 +40,9 @@ export function initWeather(redraw:()=>void){
   status.textContent=available?(fr?'Prévisions locales · ':'City forecasts · ')+new Date(updated).toLocaleString(fr?'fr-CA':'en-CA'):(fr?'Données indisponibles':'Weather unavailable')+(updated?' · '+new Date(updated).toLocaleString(fr?'fr-CA':'en-CA'):'');
   callback();
  };
- function open(value:boolean){enabled=value;toggle.setAttribute('aria-pressed',String(enabled));controls.hidden=!enabled;if(enabled){document.getElementById('layer-controls')!.hidden=true;document.getElementById('layers-toggle')!.setAttribute('aria-expanded','false')}const url=new URL(location.href);if(enabled)url.searchParams.set('weather','1');else url.searchParams.delete('weather');history.replaceState(null,'',url);update()}
+ function open(value:boolean){enabled=value;toggle.setAttribute('aria-pressed',String(enabled));controls.hidden=!enabled;const url=new URL(location.href);if(enabled)url.searchParams.set('weather','1');else url.searchParams.delete('weather');history.replaceState(null,'',url);update()}
  toggle.onclick=()=>open(!enabled||Boolean(controls.hidden));
+ openWeather=open;
  document.getElementById('weather-close')!.onclick=()=>{open(false);toggle.focus()};
  document.getElementById('layers-weather')!.onclick=()=>open(true);
  document.querySelectorAll<HTMLButtonElement>('[data-weather-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.weatherMode as typeof mode;const u=new URL(location.href);if(mode==='conditions')u.searchParams.delete('weatherMode');else u.searchParams.set('weatherMode',mode);history.replaceState(null,'',u);document.querySelectorAll('[data-weather-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));update()});

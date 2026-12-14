@@ -514,3 +514,52 @@ body[data-sheet='max'] { --sheet-h: calc(100dvh - var(--toolbar-bottom, 64px) - 
   .top > .find { grid-row: 2; }
   body[data-sheet='max'] .map-chips, body[data-sheet='max'] .map-tools, body[data-sheet='max'] .map-info { display: none; }
 }
+
+/* ---------------------------------------------------------------------------------------
+   v3: three questions (Power source · Outages · Weather & risks) and a calmer, blended map.
+   --------------------------------------------------------------------------------------- */
+:root { --land: rgb(245 242 235); }
+.map-chips { display: none; }            /* weather and layers now live in the Weather & risks tab */
+
+/* The panel is part of the page, not a card on top of it. */
+@media (min-width: 900px) {
+  .panel, .panel.view-power { border: 0; border-radius: 0 22px 22px 0; left: 0; padding-left: calc(var(--gap) + 6px);
+    background: linear-gradient(90deg, rgba(245,242,235,.97) 0%, rgba(245,242,235,.94) 82%, rgba(245,242,235,.86) 100%);
+    box-shadow: 18px 0 40px -24px rgba(34,31,26,.22); backdrop-filter: blur(4px); width: clamp(380px, 34vw, 480px);
+    top: var(--toolbar-bottom, 72px); max-height: calc(100dvh - var(--toolbar-bottom, 72px) - 16px); }
+  .top { background: linear-gradient(180deg, rgba(245,242,235,.98) 0%, rgba(245,242,235,.9) 70%, rgba(245,242,235,0) 100%); }
+}
+@media (max-width: 899px) { .panel { background: rgba(245,242,235,.98); } .views button { padding: 8px 11px; font-size: 14px; } }
+
+.lens { margin: 0 0 16px; }
+.lens button { padding: 5px 12px; }
+.questions { display: grid; gap: 0; margin-top: 16px; border-top: 1px solid var(--line); }
+.question { display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; color: var(--ink); }
+.question strong { display: block; font-weight: 500; font-size: 16px; }
+.question small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.question:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.q-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+.facts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.facts-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.facts-row span { font-size: 13px; color: var(--muted); }
+.facts-row strong { font-weight: 400; font-size: 18px; line-height: 1.25; }
+.facts-row strong small { font-size: 14px; color: var(--muted); }
+.facts-row .link-button { align-self: flex-start; font-size: 13px; padding-top: 2px; }
+.alert-line { font-style: normal; font-size: 13px; color: #7c2d1d; }
+.sparse { margin: 12px 0 0; padding: 9px 12px; border-left: 3px solid #b8a27a; background: rgba(184,162,122,.12); font-size: 14px; line-height: 1.45; color: #5a4a2c; }
+
+.area-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.area-head .mini-title strong { color: var(--ink); font-weight: 500; letter-spacing: .04em; }
+.area-head .link-button { font-size: 13px; }
+.area-box { margin: 14px 0 6px; }
+.slot { margin-top: 6px; }
+.slot[hidden] { display: none; }
+.more-layers { margin: 12px 0 4px; }
+
+/* Weather and layer controls, embedded in the Risks panel. */
+.panel #weather-controls, .panel #layer-controls { position: static; inset: auto; width: auto; max-width: none; max-height: none; overflow: visible;
+  padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; z-index: auto; }
+.panel #weather-controls .weather-head, .panel #layer-controls .layer-head, .panel .layer-weather-shortcut, .panel #layers-detail-link { display: none; }
+.panel #layer-controls .layer-intro { margin-top: 0; }
+.panel a.inline-link { color: var(--ink); }

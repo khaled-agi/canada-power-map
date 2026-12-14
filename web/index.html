@@ -46,10 +46,9 @@
     <header class="top">
       <a class="wordmark" href="./"><svg class="bolt" aria-hidden="true"><use href="#bolt" /></svg><span data-text="name">Canada Power Map</span></a>
       <div id="views" class="views" role="group" aria-label="Map">
-        <button type="button" data-view="power" aria-pressed="true" data-text="power">Power</button>
-        <button type="button" data-view="plants" aria-pressed="false" data-text="plants">Plants</button>
-        <button type="button" data-view="prices" aria-pressed="false" data-text="prices">Prices</button>
-        <button type="button" data-view="outages" aria-pressed="false" data-text="outages">Outages</button>
+        <button type="button" data-view="power" aria-pressed="true" data-text="tabSource">Power source</button>
+        <button type="button" data-view="outages" aria-pressed="false" data-text="tabStatus">Outages</button>
+        <button type="button" data-view="risks" aria-pressed="false" data-text="tabRisks">Weather &amp; risks</button>
       </div>
       <form id="place-form" class="find" novalidate>
         <label class="place-box">
@@ -61,8 +60,6 @@
       <button type="button" id="search-toggle" class="icon-button" aria-expanded="false" aria-controls="place-form" aria-label="Search a postal code / Chercher un code postal"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg></button>
       <button type="button" id="menu-toggle" class="icon-button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg></button>
       <nav id="site-nav" class="site-nav" aria-label="Site">
-        <a href="./resilience.html" class="inline-link about-link about-link-en" lang="en">Resilience</a>
-        <a href="./resilience.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">Résilience</a>
         <a href="./about.html" class="inline-link about-link about-link-en" lang="en">About</a>
         <a href="./about.html?lang=fr" class="inline-link about-link about-link-fr" lang="fr">À propos</a>
         <button type="button" id="lang" class="inline-link">Français</button>
