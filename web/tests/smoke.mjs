@@ -80,6 +80,8 @@ try{
  if(!real){await page.locator('#layer-search-results button').filter({hasText:'QA river'}).click();await visible(page,'#layer-detail');assert.match(await page.locator('#layer-detail').innerText(),/QA river/)}
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.layerMarkers)>0&&Number(document.querySelector('#map').dataset.roadSegments)>0&&Number(document.querySelector('#map').dataset.alertAreas)>0);
  await page.locator('#views [data-view=power]').click();assert.equal(await page.locator('#weather-controls').isVisible(),false,'Weather turns off outside its tab');
+ // Leaving a tab re-frames the map at once; let it draw before reading the camera.
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const scale=Number(await page.locator('#map').getAttribute('data-camera-scale'));await page.locator('#map-zoom-in').click();await page.waitForFunction(s=>Number(document.querySelector('#map').dataset.cameraScale)>s,scale);
  await page.locator('#map-reset').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'fr');
  await go(page,'about.html?lang=fr');await visible(page,'#fr-content h1');
