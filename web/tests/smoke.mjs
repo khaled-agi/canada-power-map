@@ -76,6 +76,7 @@ try{
  await page.locator('#map-reset').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'fr');
  await go(page,'about.html?lang=fr');await visible(page,'#fr-content h1');
  await go(page,'resilience.html');await visible(page,'#map');
+ if(!real){await page.locator('#my-province').selectOption('NU');await page.locator('#my-summary').filter({hasText:'No current outage coverage confirmed'}).waitFor();await page.locator('#my-province').selectOption('ON');await page.locator('#my-summary').filter({hasText:'reported power incidents'}).waitFor()}
  if(!real){await page.locator('#history-status').filter({hasText:'archived observations'}).waitFor();await page.locator('#replay-go').click();await page.locator('#history-status').filter({hasText:'Historical snapshot'}).waitFor();await page.locator('#replay-live').click();await page.locator('#disaster-list').filter({hasText:'QA historical storm'}).waitFor()}
  await ctx.close();
  const mob=await context(390,844,true);await go(mob.page);await visible(mob.page,'#panel .headline');

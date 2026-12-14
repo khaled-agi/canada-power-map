@@ -9,3 +9,5 @@ This change set adds a Québec MTMD roadwork adapter (independent of BC), multil
 Remaining: national road and municipal coverage, radar provider verification, smoke/fire perimeters, telecom reliability, territorial coverage, richer replay, full UI/UX and accessibility audit. See ROADMAP.md.
 
 Radar mode is implemented on this branch using ECCC GeoMet's timestamped precipitation-type WMS frames, geographic-to-Lambert canvas reprojection, a timeline and optional playback. Real WMS response, alignment and deployment remain to be verified; fixture QA added.
+
+Additional fixes: Calgary water-main adapter and fixture tests, dashboard source inventory, correct regional no-coverage state (especially territories), and direct radar navigation. Provider verification pending.

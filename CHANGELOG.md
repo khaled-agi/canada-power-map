@@ -11,5 +11,9 @@
 - Add observed ECCC GeoMet radar with frame selection, playback and explicit missing-coverage warning; add fixture test.
 - Add PR build gate and Python tests before production deployment.
 
+- Add independent Calgary water-main records adapter and unit tests.
+- Fix dashboard coverage logic: no confirmed source in a province means unknown, not zero outages.
+- Synchronize dashboard layer inventory and radar navigation.
+
 ## Prior baseline
 - Chromium runner corrected; workflow 49192883162 passed build, deployment, and public smoke checks.

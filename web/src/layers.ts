@@ -6,12 +6,12 @@ type Transform = { scale: number; x: number; y: number };
 type Row = {
   id?:string; name?:string; nameFr?:string; lon?:number; lat?:number; province?:string; time?:string;
   level?:number|null; flow?:number|null; levelChange?:number; changeHours?:number; aqhi?:number; kind?:string; severity?:string; description?:string;
-  status?:string; eta?:string|number; impact?:string|number; sensor?:string; address?:string;
+  status?:string; eta?:string|number; impact?:string|number; businesses?:string|number; sensor?:string; address?:string;
   region?:string; system?:string; issued?:string; details?:string;
   properties?:Record<string,unknown>; geometry?:{type:string;coordinates:unknown};
 };
 type Layer = { ok:boolean; updated:string; rows:Row[]; source?:string };
-type Key = 'warnings'|'water'|'air'|'roads'|'roadsQc'|'fires'|'municipal'|'drinking'|'warming'|'telecom';
+type Key = 'warnings'|'water'|'air'|'roads'|'roadsQc'|'fires'|'municipal'|'municipalCalgary'|'drinking'|'warming'|'telecom';
 const defs:Record<Key,{en:string;fr:string;color:string;scope:string;scopeFr:string;url:string;map:boolean}>={
  warnings:{en:'Weather alerts',fr:'Alertes météo',color:'#b14b32',scope:'ECCC warning areas',scopeFr:'Zones d’alerte ECCC',url:'https://weather.gc.ca/warnings/index_e.html',map:true},
  water:{en:'Water levels',fr:'Niveaux d’eau',color:'#167a9f',scope:'National monitoring stations',scopeFr:'Stations nationales',url:'https://wateroffice.ec.gc.ca/',map:true},
@@ -20,6 +20,7 @@ const defs:Record<Key,{en:string;fr:string;color:string;scope:string;scopeFr:str
  roadsQc:{en:'Québec roadwork',fr:'Travaux routiers du Québec',color:'#895793',scope:'MTMD-managed roads; work in progress only',scopeFr:'Routes du MTMD; travaux en cours seulement',url:'https://www.quebec511.gouv.qc.ca/',map:true},
  fires:{en:'Satellite hotspots',fr:'Points chauds satellites',color:'#d36b24',scope:'Latest dated CWFIS archive; not fire perimeters',scopeFr:'Archive CWFIS datée; pas des périmètres',url:'https://cwfis.cfs.nrcan.gc.ca/',map:true},
  municipal:{en:'Municipal water',fr:'Eau municipale',color:'#1763bc',scope:'Kitchener pilot only',scopeFr:'Projet pilote de Kitchener',url:'https://www.kitchenerutilities.ca/',map:true},
+ municipalCalgary:{en:'Calgary water-main records',fr:'Conduites d’eau de Calgary',color:'#1763bc',scope:'City-published records; service outage not confirmed',scopeFr:'Relevés municipaux; interruption non confirmée',url:'https://www.calgary.ca/water/water-utility/water-outages.html',map:true},
  drinking:{en:'Drinking-water advisories',fr:'Avis sur l’eau potable',color:'#187f9b',scope:'ISC short-term records; no precise mapped location',scopeFr:'Avis à court terme de SAC; sans coordonnées précises',url:'https://isc.gc.ca/eng/1562856509704/1562856530304',map:false},
  warming:{en:'Warming centres',fr:'Centres de réchauffement',color:'#996431',scope:'Toronto directory; open status unconfirmed',scopeFr:'Répertoire de Toronto; ouverture non confirmée',url:'https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/',map:false},
  telecom:{en:'Internet disruption signals',fr:'Perturbations Internet',color:'#7951a5',scope:'Canada-wide IODA signals; not tower status',scopeFr:'Signaux nationaux IODA; pas d’état des antennes',url:'https://ioda.inetintel.cc.gatech.edu/country/CA',map:false},
@@ -46,6 +47,7 @@ function description(k:Key,r:Row):string[]{
  if(k==='roads'||k==='roadsQc')return [value(r.kind)+' · '+value(r.severity),r.description??''];
  if(k==='fires')return [value(r.sensor),t('Satellite detection, not a confirmed active fire perimeter.','Détection satellite, pas un périmètre confirmé.')];
  if(k==='municipal')return [value(r.status),t('Estimated repair: ','Réparation estimée : ')+value(r.eta),t('Units affected: ','Unités touchées : ')+value(r.impact)];
+ if(k==='municipalCalgary')return [value(r.status),t('Reported households impacted: ','Ménages touchés signalés : ')+value(r.impact),t('Reported businesses impacted: ','Entreprises touchées signalées : ')+value(r.businesses),r.description??'',t('City records do not establish a confirmed interruption for every address.','Les relevés municipaux ne confirment pas une interruption à chaque adresse.')];
  if(k==='drinking')return [value(r.region),value(r.system),({BWA:t('Boil water','Faire bouillir l’eau'),DNC:t('Do not consume','Ne pas consommer'),DNU:t('Do not use','Ne pas utiliser')} as Record<string,string>)[r.kind??'']??value(r.kind),value(r.issued)];
  if(k==='warming')return [value(r.address),t('Opening status unconfirmed; check the city.','Ouverture non confirmée; vérifiez auprès de la ville.'),value(r.details)];
  return [t('National internet observation, not a local cellular outage.','Observation nationale, pas une panne cellulaire locale.')];
@@ -92,7 +94,7 @@ function updateList(){
  $('layer-count').textContent=String(enabled.size);
  const keysOn=[...enabled];$('active-layer-summary').textContent=keysOn.length?keysOn.map(label).join(' · '):t('Electricity base map','Carte électrique de base');
  $('active-layer-summary').hidden=!keysOn.length;
- document.querySelectorAll<HTMLButtonElement>('[data-layer-preset]').forEach(b=>{const names:Record<string,Key[]>={hazards:['warnings','fires','air'],water:['water','municipal','drinking'],travel:['roads','roadsQc','warnings'],community:['warming','telecom','drinking']};const v=names[b.dataset.layerPreset??'']??[];b.setAttribute('aria-pressed',String(v.length===enabled.size&&v.every(k=>enabled.has(k))))});
+ document.querySelectorAll<HTMLButtonElement>('[data-layer-preset]').forEach(b=>{const names:Record<string,Key[]>={hazards:['warnings','fires','air'],water:['water','municipal','municipalCalgary','drinking'],travel:['roads','roadsQc','warnings'],community:['warming','telecom','drinking']};const v=names[b.dataset.layerPreset??'']??[];b.setAttribute('aria-pressed',String(v.length===enabled.size&&v.every(k=>enabled.has(k))))});
  const url=new URL(location.href);if(enabled.size)url.searchParams.set('layers',[...enabled].join(','));else url.searchParams.delete('layers');history.replaceState(null,'',url);
  $('layers-toggle').setAttribute('aria-label',t('Map layers','Couches de la carte')+' ('+enabled.size+')');
  if(opened)detail(opened.key,opened.row);
@@ -104,7 +106,7 @@ export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
  $('layers-close').onclick=()=>{controls.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus()};
  $('layers-clear').onclick=()=>{enabled.clear();opened=null;$('layer-detail').hidden=true;updateList();changed()};
  $('layers-all').onclick=()=>{for(const k of keys)if(defs[k].map)enabled.add(k);updateList();changed()};
- const presets:Record<string,Key[]>={hazards:['warnings','fires','air'],water:['water','municipal','drinking'],travel:['roads','roadsQc','warnings'],community:['warming','telecom','drinking']};
+ const presets:Record<string,Key[]>={hazards:['warnings','fires','air'],water:['water','municipal','municipalCalgary','drinking'],travel:['roads','roadsQc','warnings'],community:['warming','telecom','drinking']};
  document.querySelectorAll<HTMLButtonElement>('[data-layer-preset]').forEach(b=>b.onclick=()=>{enabled.clear();for(const k of presets[b.dataset.layerPreset??'']??[])enabled.add(k);opened=null;$('layer-detail').hidden=true;updateList();changed()});
 
  $('layers-detail-link').setAttribute('href',fr()?'./resilience.html?lang=fr':'./resilience.html');

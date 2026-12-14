@@ -103,6 +103,28 @@ def municipal_water():
         rows.append(dict(id=str(p["OBJECTID"]),name="Kitchener — "+str(p.get("STREET") or "Water-main incident"),province="ON",lon=xy[0],lat=xy[1],time=when,status=p.get("STATUS"),eta=p.get("HOUR_IMPACTED"),impact=p.get("UNITS_IMPACTED")))
     return rows
 
+def calgary_water():
+    # City-published current water-main break map, not a verified service-outage count.
+    url="https://gis.calgary.ca/arcgis/rest/services/pub_CalgaryDotCa/Events/MapServer/3/query"
+    params={"where":"1=1","outFields":"OBJECTID,HOUSEHOLDS_IMPACTED,BUSINESS_IMPACTED,COMMUNITY_NAME,UPDATED_DATE,TYPEWORK,WATER_WAGON_STATUS,PRIORITY","outSR":"4326","returnGeometry":"true","f":"geojson"}
+    return parse_calgary_water(get(url+"?"+urlencode(params)))
+
+def parse_calgary_water(d):
+    if d.get("exceededTransferLimit") or d.get("type")!="FeatureCollection" or not isinstance(d.get("features"),list):
+        raise ValueError("Incomplete or invalid Calgary response")
+    rows=[]
+    for f in d["features"]:
+        p={str(k).upper():v for k,v in (f.get("properties") or {}).items()}
+        xy=point(f.get("geometry"))
+        if not xy or not (-114.4<=xy[0]<=-113.7 and 50.8<=xy[1]<=51.3) or p.get("OBJECTID") is None:continue
+        raw=p.get("UPDATED_DATE")
+        try:
+            when=dt.datetime.fromtimestamp(raw/1000,dt.timezone.utc).isoformat() if isinstance(raw,(int,float)) else dt.datetime.fromisoformat(str(raw).replace("Z","+00:00")).isoformat()
+        except (ValueError,TypeError,OverflowError,OSError):when=""
+        rows.append(dict(id="calgary:"+str(p["OBJECTID"]),name="Calgary — "+str(p.get("COMMUNITY_NAME") or "Water-main record"),province="AB",lon=xy[0],lat=xy[1],time=when,status=str(p.get("TYPEWORK") or "Reported water-main record"),impact=p.get("HOUSEHOLDS_IMPACTED"),businesses=p.get("BUSINESS_IMPACTED"),description=str(p.get("WATER_WAGON_STATUS") or "")))
+    if d["features"] and not rows:raise ValueError("Calgary geometry or field schema not recognized")
+    return rows
+
 def warming():
     # Publish designated sites, not an inferred open status.
     from resilience import Tables
@@ -126,6 +148,7 @@ EXTRA={
  "fires":(fires,"https://cwfis.cfs.nrcan.gc.ca/"),
  "telecom":(telecom,"https://ioda.inetintel.cc.gatech.edu/country/CA"),
  "warnings":(warnings,"https://weather.gc.ca/warnings/index_e.html"),
+ "municipalCalgary":(calgary_water,"https://www.calgary.ca/water/water-utility/water-outages.html"),
  "municipal":(municipal_water,"https://www.kitchenerutilities.ca/safety/outages-and-news/outages/"),
  "disasters":(catalogue,"https://open.canada.ca/data/en/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9"),
  "warming":(warming,"https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/"),

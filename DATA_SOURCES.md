@@ -15,6 +15,7 @@ See docs/canada-data-plan.md for electricity modelling assumptions. Data is coll
 | Ontario / Alberta / Manitoba roads | https://511on.ca/developers/doc ; https://511.alberta.ca/developers/doc ; https://www.manitoba511.ca/developers/doc | Developer credentials required; not enabled |
 | Hotspots | NRCan CWFIS dated CSV | Thermal detections, not fire perimeter or smoke |
 | Municipal water | Kitchener ArcGIS | Pilot only |
+| Calgary water-main records | City of Calgary Events MapServer layer 3 | Independent adapter; provider confirmation pending; not a service-wide outage count |
 | Drinking water | ISC short-term advisories | Records lack precise coordinates |
 | Warming | Toronto city directory | Open status unconfirmed |
 | Internet | IODA country alerts | Failed at baseline; not tower/service-level data |
