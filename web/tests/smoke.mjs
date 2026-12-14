@@ -21,6 +21,11 @@ async function context(width,height,mobile=false){
    const url=route.request().url();const data=url.includes('resilience-data/')?resilience:url.includes('outage-history/index.json')?history:url.includes('outage-history/snapshots/')?{time:iso(),rows:[{lon:-79.4,lat:43.7,source:'QA utility',province:'ON',customers:100,start:minute(-1),eta:minute(2)}]}:url.includes('live/live.json')?live:null;
    return data?route.fulfill({json:data,headers:{'access-control-allow-origin':'*'}}):route.continue();
   });
+  await ctx.route('https://geo.weather.gc.ca/geomet?*',route=>{
+   const q=new URL(route.request().url()).searchParams;
+   if(q.get('request')==='GetCapabilities')return route.fulfill({contentType:'application/xml',headers:{'access-control-allow-origin':'*'},body:'<WMS_Capabilities><Capability><Layer><Layer><Name>Radar_1km_SfcPrecipType</Name><Dimension name="time">'+iso(-.2)+'/'+iso(0)+'/PT6M</Dimension></Layer></Layer></Capability></WMS_Capabilities>'});
+   return route.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGPUnXbnBAMDAwMTAxQAACRnAmue3Nx3AAAAAElFTkSuQmCC','base64')});
+  });
   await ctx.route('**/data/live.json*',r=>r.fulfill({json:live}));
  }
  const page=await ctx.newPage();
@@ -57,15 +62,21 @@ try{
  await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');
  await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').evaluate(el=>{el.value='6';el.dispatchEvent(new Event('input',{bubbles:true}))});
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);
+ else {const status=page.locator('#weather-status');await page.waitForFunction(()=>!document.querySelector('#weather-status').textContent.includes('Loading'));const s=await status.innerText();if(/unavailable/i.test(s))console.warn('Production weather source unavailable: '+s);else await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0)}
+ await page.locator('[data-weather-mode=radar]').click();await visible(page,'#radar-options');
+ if(!real){await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.radarFrames)>=2&&!!document.querySelector('#map').dataset.radarTimestamp).catch(async e=>{throw Error('Radar fixture did not render: '+await page.locator('#weather-status').innerText()+'; frames='+await page.locator('#map').getAttribute('data-radar-frames'),{cause:e})});await page.locator('#radar-frame').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#radar-play').click();assert.equal(await page.locator('#radar-play').getAttribute('aria-pressed'),'true')}
  await page.locator('#weather-close').click();assert.equal(await page.locator('#weather-controls').isVisible(),false);
  await page.locator('#layers-toggle').click();await visible(page,'#layer-controls');
  await page.locator('[data-layer-preset=water]').click();await page.locator('#layers-all').click();
+ await page.locator('#layer-search-box summary').click();await page.locator('#layer-search').fill(real?'road':'QA river');
+ if(!real){await page.locator('#layer-search-results button').filter({hasText:'QA river'}).click();await visible(page,'#layer-detail');assert.match(await page.locator('#layer-detail').innerText(),/QA river/)}
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.layerMarkers)>0&&Number(document.querySelector('#map').dataset.roadSegments)>0&&Number(document.querySelector('#map').dataset.alertAreas)>0);
  await page.locator('#layers-close').click();
  const scale=Number(await page.locator('#map').getAttribute('data-camera-scale'));await page.locator('#map-zoom-in').click();await page.waitForFunction(s=>Number(document.querySelector('#map').dataset.cameraScale)>s,scale);
  await page.locator('#map-reset').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'fr');
  await go(page,'about.html?lang=fr');await visible(page,'#fr-content h1');
  await go(page,'resilience.html');await visible(page,'#map');
+ if(!real){await page.locator('#my-province').selectOption('NU');await page.locator('#my-summary').filter({hasText:'No current outage coverage confirmed'}).waitFor();await page.locator('#my-province').selectOption('ON');await page.locator('#my-summary').filter({hasText:'reported power incidents'}).waitFor()}
  if(!real){await page.locator('#history-status').filter({hasText:'archived observations'}).waitFor();await page.locator('#replay-go').click();await page.locator('#history-status').filter({hasText:'Historical snapshot'}).waitFor();await page.locator('#replay-live').click();await page.locator('#disaster-list').filter({hasText:'QA historical storm'}).waitFor()}
  await ctx.close();
  const mob=await context(390,844,true);await go(mob.page);await visible(mob.page,'#panel .headline');
