@@ -52,6 +52,8 @@ try{
   await page.locator('button[data-event^="outage:"]').first().click();await visible(page,'#back-event');await page.locator('#back-event').click();
  }
  await page.locator('#views [data-view=power]').click();
+ // Wait for the rendered camera to catch up with the synchronous view change.
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  if(!real){
   const pt=await page.locator('#map').evaluate(c=>{
    const R=Math.PI/180,T=p=>Math.tan(Math.PI/4+p/2),p1=49*R,p2=77*R,p0=63.390675*R,l0=-91.866667*R;
@@ -60,7 +62,7 @@ try{
    return {x:rho*Math.sin(th)*s+Number(c.dataset.cameraX),y:(rho*Math.cos(th)-R0)*s+Number(c.dataset.cameraY)};
   });
   assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,pt),'map','Scheduled marker must be unobstructed');
-  await page.mouse.click(pt.x,pt.y);await visible(page,'#back-event');assert.match(await page.locator('#panel').innerText(),/QA scheduled work/);
+  await page.mouse.move(pt.x,pt.y);await page.locator('#tip').filter({hasText:'QA scheduled work'}).waitFor({state:'visible'});await page.mouse.click(pt.x,pt.y);await visible(page,'#back-event');assert.match(await page.locator('#panel').innerText(),/QA scheduled work/);
   await page.locator('#back-event').click();
  }
  await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');

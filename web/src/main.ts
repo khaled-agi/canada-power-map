@@ -952,7 +952,7 @@ function remoteAt(cx:number,cy:number):RemoteEnergy|null{
     if(n<d){d=n;best=r}
   }return best;
 }
-function escaped(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]??c))}
+function escaped(s:string){const entities:Record<string,string>={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};return s.replace(/[&<>"']/g,c=>entities[c]??c)}
 function remoteTip(r:RemoteEnergy):string{
   const fr=state.lang==='fr',fmt=(v:number|null)=>v==null?'—':v.toLocaleString()+' kW';
   return '<strong>'+escaped(r.name)+'</strong><span>'+escaped(r.power)+' · '+escaped(r.provider||r.code)+'</span><span>'+(fr?'Capacité fossile : ':'Fossil capacity: ')+fmt(r.fossilKw)+'</span><span>'+(fr?'Capacité renouvelable : ':'Renewable capacity: ')+fmt(r.renewableKw)+'</span><span>'+(fr?'RNCan · emplacement de la communauté · ':'NRCan · community location · ')+r.year+'</span><span>'+(fr?'Pas de production en direct':'Not live plant output')+'</span>';
