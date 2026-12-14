@@ -11,6 +11,7 @@ export interface LiveSource {
   ok: boolean;
   outages: number;
   planned: number;
+  scope?: "planned" | "outages_and_planned";
 }
 
 export interface LiveFile {
@@ -97,7 +98,7 @@ function parse(file: LiveFile): Live {
   const planned = file.planned.map(([lon, lat, customers, start, end, cause, province, place, source]) => ({
     kind: 'planned' as const, lon, lat, p: project(lon, lat), customers, start, end, status: '', cause, province, place, utility: utility(source),
   }));
-  const provinces = new Set(file.sources.filter((s) => s.ok).map((s) => s.province));
+  const provinces = new Set(file.sources.filter((s) => s.ok && s.scope !== "planned" && !s.name.includes("planned notices only")).map((s) => s.province));
   return { updated: new Date(file.updated), sources: file.sources, outages, planned, areas, provinces };
 }
 

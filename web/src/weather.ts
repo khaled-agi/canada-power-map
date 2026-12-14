@@ -22,7 +22,7 @@ export function initWeather(redraw:()=>void){
   callback();
  };
  function open(value:boolean){enabled=value;toggle.setAttribute('aria-pressed',String(enabled));controls.hidden=!enabled;if(enabled){document.getElementById('layer-controls')!.hidden=true;document.getElementById('layers-toggle')!.setAttribute('aria-expanded','false')}const url=new URL(location.href);if(enabled)url.searchParams.set('weather','1');else url.searchParams.delete('weather');history.replaceState(null,'',url);update()}
- toggle.onclick=()=>open(!enabled);
+ toggle.onclick=()=>open(!enabled||controls.hidden);
  document.getElementById('weather-close')!.onclick=()=>{open(false);toggle.focus()};
  document.getElementById('layers-weather')!.onclick=()=>open(true);
  document.querySelectorAll<HTMLButtonElement>('[data-weather-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.weatherMode as typeof mode;document.querySelectorAll('[data-weather-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));update()});

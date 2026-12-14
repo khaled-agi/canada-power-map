@@ -666,7 +666,8 @@ def main() -> None:
         if not ok:
             feed.outages, feed.planned, feed.areas = [], [], []
         out["sources"].append({"name": feed.name, "province": feed.province, "map": feed.map, "licence": feed.licence,
-                               "ok": ok, "outages": len(feed.outages), "planned": len(feed.planned)})
+                               "ok": ok, "scope": "planned" if feed.name == "Yukon Energy (planned notices only)" else "outages_and_planned",
+                               "outages": len(feed.outages), "planned": len(feed.planned)})
         out["outages"] += [row + [i] for row in feed.outages]
         out["planned"] += [row + [i] for row in feed.planned]
         out["areas"] += feed.areas

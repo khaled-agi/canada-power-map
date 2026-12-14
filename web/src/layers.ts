@@ -137,7 +137,7 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform){
 }
 export function layerClick(x:number,y:number):boolean{
  let best:typeof hitPoints[number]|undefined,d=9;for(const p of hitPoints){const n=Math.hypot(x-p.x,y-p.y);if(n<d){best=p;d=n}}
- if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('layers-toggle').setAttribute('aria-expanded','true');return true}
- for(const p of hitAreas){if(hitCtx.isPointInPath(p.path,x,y,'evenodd')){detail('warnings',p.row);$('layer-controls').hidden=false;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
+ if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}
+ for(const p of hitAreas){if(hitCtx.isPointInPath(p.path,x,y,'evenodd')){detail('warnings',p.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
  return false;
 }
