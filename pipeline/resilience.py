@@ -112,7 +112,7 @@ def parse_advisories(html):
 def drinking():
     return parse_advisories(read(ISC))
 def roads():
-    url=ROAD+"?"+urlencode({"format":"json","status":"ACTIVE","limit":100})
+    url=ROAD+"?"+urlencode({"format":"json","status":"ACTIVE","limit":500})
     rows=[]; seen=set()
     for _ in range(40):
         if url in seen or urlparse(url).hostname!="api.open511.gov.bc.ca": raise ValueError("Invalid road pagination")
@@ -128,11 +128,13 @@ def roads():
         if not nxt:
             nxt=next((x.get("href") for x in (data.get("links") or []) if isinstance(x,dict) and x.get("rel")=="next"),None)
         if not nxt:
-            if len(data["events"])>=100:
-                url=ROAD+"?"+urlencode({"format":"json","status":"ACTIVE","limit":100,"offset":len(seen)*100})
+            if len(data["events"])>=500:
+                url=ROAD+"?"+urlencode({"format":"json","status":"ACTIVE","limit":500,"offset":len(seen)*500})
                 continue
             return latest(rows)
         url=urljoin(url,nxt)
+        import time
+        time.sleep(1)
     raise ValueError("Road pagination limit")
 SOURCES={
     "water":(hydrometric,"https://wateroffice.ec.gc.ca/mainmenu/real_time_data_index_e.html"),

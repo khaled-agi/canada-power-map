@@ -48,9 +48,9 @@ export function drawWeather(ctx:CanvasRenderingContext2D,tr:{scale:number;x:numb
   if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
   const cell=Math.floor(x/47)+','+Math.floor(y/47);if(occupied.has(cell))continue;occupied.add(cell);
   const c=(f.condition||'').toLowerCase();
-  const ice=/freezing rain|freezing drizzle|ice pellets/.test(c),snow=!ice&&/snow|flurr|blizzard/.test(c),rain=!ice&&!snow&&/rain|shower|drizzle/.test(c),wind=(f.gust??f.wind??0)>=55,cold=(f.temp??0)<=-25;
-  if(ice||snow||rain||wind||cold){
-   const color=ice?'#8c65ad':snow?'#79a9cb':rain?'#298a9e':wind?'#b67a3c':'#4565b2';
+  const smoke=/smoke/.test(c),ice=/freezing rain|freezing drizzle|ice pellets/.test(c),snow=!ice&&/snow|flurr|blizzard/.test(c),rain=!ice&&!snow&&/rain|shower|drizzle/.test(c),wind=(f.gust??f.wind??0)>=55,cold=(f.temp??0)<=-25;
+  if(ice||snow||rain||wind||cold||smoke){
+   const color=smoke?'#8b796c':ice?'#8c65ad':snow?'#79a9cb':rain?'#298a9e':wind?'#b67a3c':'#4565b2';
    const g=ctx.createRadialGradient(x,y,1,x,y,32);g.addColorStop(0,color+'66');g.addColorStop(1,color+'00');ctx.fillStyle=g;ctx.fillRect(x-32,y-32,64,64);
    if(ice||snow||rain){ctx.fillStyle=ice?'#9260bf':snow?'#ffffff':'#277ca5';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1.1;
    for(let j=0;j<8;j++){const px=x-19+(j*17+i*7)%38;const py=y-18+((j*13+(reduced?0:time*(snow?.009:.027)))%36);ctx.beginPath();if(snow||ice){ctx.arc(px,py,snow?1.65:1.4,0,Math.PI*2);ctx.fill()}else{ctx.moveTo(px,py);ctx.lineTo(px-2,py+6);ctx.stroke()}}}

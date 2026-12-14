@@ -1,5 +1,6 @@
 """Additional official and research data feeds; no fabricated observations."""
-import csv, io, datetime as dt, math, os
+import csv, io, datetime as dt, math, os, re
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from resilience import read, get, items, point, stamp
 
@@ -16,6 +17,7 @@ def sequence(x):
     return x if isinstance(x,list) else [x] if isinstance(x,dict) else []
 def weather():
     rows=[]
+    now_time=dt.datetime.now(dt.timezone.utc)
     for f in items("citypageweather-realtime",{}):
         p=f["properties"]; xy=point(f.get("geometry"))
         if not xy: continue
@@ -25,12 +27,24 @@ def weather():
             return dict(time=val(x.get("timestamp")),temp=num(x.get("temperature")),condition=val(x.get("condition")) or "",conditionFr=val(x.get("condition"),"fr") or "",wind=num(w.get("speed")),gust=num(w.get("gust")),pop=num(x.get("lop")))
         forecasts=[frame(x) for x in sequence((p.get("hourlyForecastGroup") or {}).get("hourlyForecasts")) if x.get("timestamp")]
         now=frame(current)
-        if not forecasts and now["temp"] is None: continue
+        def fresh(x):
+            try:return abs((dt.datetime.fromisoformat(str(x["time"]).replace("Z","+00:00"))-now_time).total_seconds())<=26*3600
+            except (ValueError,TypeError):return False
+        forecasts=[x for x in forecasts if fresh(x)]
+        if not forecasts and (now["temp"] is None or not fresh(now)):continue
         rows.append(dict(id=str(p.get("id") or f.get("id")),name=val(p.get("name")) or "",nameFr=val(p.get("name"),"fr") or "",province=str(p.get("id") or f.get("id","")).split("-")[0].upper(),lon=xy[0],lat=xy[1],time=val(p.get("lastUpdated")) or now["time"],current=now,hours=forecasts))
     if not rows: raise ValueError("No weather observations or forecasts")
     return rows
 def fires():
-    source=read("https://cwfis.cfs.nrcan.gc.ca/downloads/hotspots/hotspots.csv")
+    folder="https://cwfis.cfs.nrcan.gc.ca/downloads/hotspots/"
+    # The undated file is no longer always published. Select the newest dated archive.
+    listing=read(folder)
+    names=sorted(set(re.findall(r"\b20\d{6}\.csv\b",listing)))
+    if not names:raise ValueError("No dated CWFIS hotspot files")
+    newest=names[-1]
+    day=dt.datetime.strptime(newest[:8],"%Y%m%d").date()
+    if (dt.datetime.now(dt.timezone.utc).date()-day).days>3:raise ValueError("Latest hotspot archive is more than three days old")
+    source=read(folder+newest)
     r=csv.DictReader(io.StringIO(source.lstrip("\ufeff")))
     if not {"lat","lon","rep_date"}.issubset(set(r.fieldnames or [])): raise ValueError("Hotspot schema not recognized")
     out=[]
@@ -44,7 +58,9 @@ def fires():
 def telecom():
     now=int(dt.datetime.now(dt.timezone.utc).timestamp())
     url="https://api.ioda.inetintel.cc.gatech.edu/v2/outages/alerts?"+urlencode({"entityType":"country","entityCode":"CA","from":now-86400,"until":now})
-    d=get(url)
+    try:d=get(url)
+    except (HTTPError,URLError,TimeoutError):
+        d=get(url.replace("api.ioda.inetintel.cc.gatech.edu","api.ioda.caida.org"))
     if not isinstance(d.get("data"),list):raise ValueError("IODA data schema not recognized")
     rows=[]
     for i,p in enumerate(d["data"]):
@@ -63,9 +79,43 @@ def warnings():
         # Preserve agency alert wording; no invented polygon centres or severity.
         out.append(dict(id=str(f.get("id","")),properties=p,geometry=g))
     return out
+def municipal_water():
+    # Official City of Kitchener hourly water-main break inventory.
+    url="https://services1.arcgis.com/qAo1OsXi67t7XgmS/ArcGIS/rest/services/Water_Main_Breaks/FeatureServer/0/query"
+    now=dt.datetime.now(dt.timezone.utc)
+    cutoff=(now-dt.timedelta(days=14)).strftime("%Y-%m-%d %H:%M:%S")
+    where="STATUS IN ('UNDER INVESTIGATION','TO BE REPAIRED TOMORROW','REPAIR IN PROGRESS') AND STATUS_DATE >= TIMESTAMP '"+cutoff+"'"
+    d=get(url+"?"+urlencode({"where":where,"outFields":"OBJECTID,STREET,STATUS,STATUS_DATE,INCIDENT_DATE,HOUR_IMPACTED,UNITS_IMPACTED","outSR":"4326","returnGeometry":"true","f":"geojson"}))
+    if d.get("exceededTransferLimit") or not isinstance(d.get("features"),list):raise ValueError("Incomplete Kitchener response")
+    rows=[]
+    for f in d["features"]:
+        p=f["properties"];xy=point(f.get("geometry"))
+        if not xy:continue
+        raw=p.get("STATUS_DATE")
+        when=dt.datetime.fromtimestamp(raw/1000,dt.timezone.utc).isoformat() if isinstance(raw,(int,float)) else str(raw or "")
+        rows.append(dict(id=str(p["OBJECTID"]),name="Kitchener — "+str(p.get("STREET") or "Water-main incident"),province="ON",lon=xy[0],lat=xy[1],time=when,status=p.get("STATUS"),eta=p.get("HOUR_IMPACTED"),impact=p.get("UNITS_IMPACTED")))
+    return rows
+
+def warming():
+    # Publish designated sites, not an inferred open status.
+    from resilience import Tables
+    url="https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/"
+    parser=Tables();parser.feed(read(url))
+    rows=[]
+    for region,table in parser.tables:
+        for r in table:
+            if len(r)<2 or "Address:" not in r[1] or "Operator:" not in r[1]:continue
+            # Limit to publicly designated municipal sites; no private locations.
+            m=re.search(r"Address:\s*(.+?)(?:\s*\(Directions\)|\s*Intersection:|\s*Operator:)",r[1])
+            if not m:continue
+            rows.append(dict(id=str(len(rows)),name=r[0],address=m.group(1).strip(),province="ON",city="Toronto",status="Availability not confirmed",details=r[1][:650]))
+    if not rows:raise ValueError("Warming centre table not recognized")
+    return rows
 EXTRA={
  "weather":(weather,"https://weather.gc.ca/"),
  "fires":(fires,"https://cwfis.cfs.nrcan.gc.ca/"),
  "telecom":(telecom,"https://ioda.inetintel.cc.gatech.edu/country/CA"),
  "warnings":(warnings,"https://weather.gc.ca/warnings/index_e.html"),
+ "municipal":(municipal_water,"https://www.kitchenerutilities.ca/safety/outages-and-news/outages/"),
+ "warming":(warming,"https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/"),
 }

@@ -7,3 +7,5 @@
 - Deployment and source run must be checked; feeds report explicit failure.
 
 - Deployment tolerates missing optional daily IESO price reports instead of failing all frontend changes; downloads are written atomically and raw data is cached.
+
+- Added Kitchener municipal water-main incident pilot and Toronto designated warming-centre directory with unconfirmed open status. CWFIS uses most recent dated archive rather than removed undated file; source age is bounded. Other cities link to official water resources. No inferred real-time shelter availability.
