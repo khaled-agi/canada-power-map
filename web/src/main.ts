@@ -59,13 +59,16 @@ interface Trace {
 }
 
 const CELL = 4; // CSS px per field cell
-const PAPER: [number, number, number] = [244, 241, 233]; // the page, the land and the water: fields fade into it
+const PAGE: [number, number, number] = [244, 241, 233]; // the page: also the sea and lakes
+// Canada is a solid shape a shade darker than the page, so coasts and islands read as land
+// rather than as hairlines. Fields fade into it.
+const PAPER: [number, number, number] = [232, 227, 214];
 const INK: [number, number, number] = [36, 34, 31];
 const FLY_MS = 1400;
 const DRAW_MS = 1000;
 const RIPPLE_MS = 700;
 // Pulses on the landing map's lines (screen px), after the reference site's settings.
-const WIRE = { spacing: 230, speed: 70, trail: 110, width: 1.8, glow: 5, steps: [0.2, 0.5, 1] };
+const WIRE = { spacing: 230, speed: 70, trail: 110, width: 1.5, glow: 4, steps: [0.2, 0.5, 1] };
 // Pulses along a traced route: px per second, seconds between pulses, trail length in px.
 const ROUTE = { speed: 160, every: 1.2, trail: 72 };
 
@@ -269,7 +272,7 @@ function margins() {
   const top = toolbarBottom();
   if (isWide()) {
     const r = panel.getBoundingClientRect();
-    return { left: r.width ? Math.round(r.right) + 20 : 520, top: top + 44, bottom: 40, right: 76 };
+    return { left: r.width ? Math.round(r.right) + 24 : 520, top: top + 40, bottom: 36, right: 40 };
   }
   // Below the overlay chips; above the sheet and the view switcher that rides on it.
   return { left: 10, top: top + 46, bottom: sheetPx() + 58, right: 10 };
@@ -566,8 +569,38 @@ const zoomK = () => state.transform.scale / homeView.scale;
 const detailed = () => !!base && zoomK() > 1.8;
 const landPath = () => (detailed() ? base!.country : country);
 const provincePath = (s: Shape) => (detailed() && base!.provinces.get(s.province.code)) || s.path;
-const WATER = 'rgb(244 241 233)'; // the page: sea and lakes are drawn by their shores only
-const COAST = 'rgba(36, 34, 31, 0.3)';
+const WATER = rgb(PAGE); // sea and lakes are the page
+const LAND = rgb(PAPER);
+const COAST = 'rgba(36, 34, 31, 0.16)';
+
+/** Canada as one filled shape, with a hairline shadow below it, cached until the camera moves. */
+let landKey = '';
+let landCanvas: OffscreenCanvas | null = null;
+function landLayer(): OffscreenCanvas {
+  const { scale, x, y } = state.transform;
+  const path = landPath();
+  const key = `${canvas.width}x${canvas.height}|${scale}|${x}|${y}|${detailed()}`;
+  if (key === landKey && landCanvas) return landCanvas;
+  const dpr = devicePixelRatio || 1;
+  if (!landCanvas || landCanvas.width !== canvas.width || landCanvas.height !== canvas.height) {
+    landCanvas = new OffscreenCanvas(canvas.width, canvas.height);
+  }
+  const g = landCanvas.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, landCanvas.width, landCanvas.height);
+  g.lineJoin = 'round';
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, (y + 1.5) * dpr);
+  g.fillStyle = 'rgba(36, 34, 31, 0.07)';
+  g.fill(path);
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
+  // Stroked in its own colour too, which closes hairline gaps between provincial outlines.
+  g.fillStyle = g.strokeStyle = LAND;
+  g.lineWidth = 1 / scale;
+  g.fill(path);
+  g.stroke(path);
+  landKey = key;
+  return landCanvas;
+}
 
 /** Lakes (and rivers, closer in) over the land, ranked so only the important ones show far out. */
 function drawWater(dpr: number) {
@@ -576,18 +609,18 @@ function drawWater(dpr: number) {
   const { scale } = state.transform;
   inWorld(dpr);
   const lakeRank = k < 1.8 ? 2 : k < 4 ? 5 : k < 10 ? 8 : 12;
-  // Far out the lakes are shorelines on the page; closer in, a faint tint helps the eye.
-  ctx.fillStyle = k < 1.8 ? WATER : 'rgb(232 235 233)';
+  // Lakes are cut out of the land in the page's colour; closer in, a faint shore sharpens them.
+  ctx.fillStyle = WATER;
   ctx.strokeStyle = COAST;
   ctx.lineWidth = 0.6 / scale;
   base.lakes.forEach((path, rank) => {
     if (!path || rank > lakeRank) return;
     ctx.fill(path, 'evenodd');
-    ctx.stroke(path);
+    if (k >= 1.8) ctx.stroke(path);
   });
   if (k < 2.5) return;
   const riverRank = k < 5 ? 5 : k < 12 ? 7 : 12;
-  ctx.strokeStyle = 'rgba(112, 146, 170, 0.2)';
+  ctx.strokeStyle = 'rgba(112, 146, 170, 0.35)';
   ctx.lineWidth = 0.8 / scale;
   base.rivers.forEach((path, rank) => {
     if (path && rank <= riverRank) ctx.stroke(path);
@@ -617,7 +650,7 @@ function drawCities(taken: Box[]) {
     ctx.fillStyle = 'rgba(36, 34, 31, 0.5)';
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(244, 241, 233, 0.9)';
+    ctx.strokeStyle = rgb(PAPER, 0.9);
     ctx.strokeText(c.name, sx + 6, sy);
     ctx.fillStyle = 'rgb(107 101 91)';
     ctx.fillText(c.name, sx + 6, sy);
@@ -638,8 +671,9 @@ function draw(time = performance.now()) {
   ctx.fillStyle = WATER;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  // Canada alone, on the page: a solid shape, with the fields and borders drawn over it.
+  ctx.drawImage(landLayer(), 0, 0);
   inWorld(dpr);
-  // Canada alone, on the page: the land is the page's colour; the borders below draw its coast.
   const layer = fieldLayer();
   if (layer) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -674,14 +708,16 @@ function draw(time = performance.now()) {
   drawLayerFields(ctx, state.transform);
   inWorld(dpr);
 
-  // Borders.
+  // Borders: thin cuts in the page's colour between provinces (which also trims specks of
+  // islands too small to read), and the chosen province outlined in ink on top.
   ctx.lineJoin = ctx.lineCap = 'round';
-  for (const s of shapes) {
-    const active = !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
-    ctx.lineWidth = (active ? 1.6 : 0.7) / scale;
-    ctx.strokeStyle = active ? 'rgb(36 34 31)' : 'rgba(36, 34, 31, 0.3)';
-    ctx.stroke(provincePath(s));
-  }
+  const isActive = (s: Shape) => !state.trace && (s.province.code === state.selected || (state.scope === 'provinces' && state.view !== 'power' && s.province.code === state.hovered));
+  ctx.lineWidth = 1.1 / scale;
+  ctx.strokeStyle = WATER;
+  for (const s of shapes) ctx.stroke(provincePath(s));
+  ctx.lineWidth = 1.6 / scale;
+  ctx.strokeStyle = 'rgb(36 34 31)';
+  for (const s of shapes) if (isActive(s)) ctx.stroke(provincePath(s));
 
   let taken: Box[] = [];
   if (state.view === 'power' || state.view === 'outages' || state.trace || state.event) {
@@ -775,7 +811,7 @@ function drawWires(time: number, dpr: number) {
       ctx.lineWidth = WIRE.glow / scale;
       ctx.stroke(path);
     }
-    ctx.strokeStyle = rgb(col, 0.95 * a);
+    ctx.strokeStyle = rgb(col, 0.8 * a);
     ctx.lineWidth = WIRE.width / scale;
     ctx.stroke(path);
   }
@@ -1038,9 +1074,53 @@ function upcoming(): GridEvent[] {
   return live.planned.filter((e) => (!e.end || e.end >= stampIn(0)) && (!e.start || e.start <= week));
 }
 
+/** Zoomed out to the whole country or a region: planned work shrinks to dots and nearby
+ *  outages merge, so the south isn't buried under overlapping circles. */
+const farOut = () => zoomK() < 2.2;
+
 function eventRadius(e: GridEvent): number {
   // Outages are the news: they stay larger than planned work of the same size.
-  return e.kind === 'outage' ? Math.min(14, 4.5 + Math.sqrt(e.customers) * 0.5) : Math.min(11, 5.5 + Math.sqrt(e.customers) * 0.3);
+  if (e.kind === 'outage') return outageRadius(e.customers);
+  return farOut() ? 2.4 : Math.min(7.5, 3.5 + Math.sqrt(e.customers) * 0.18);
+}
+const outageRadius = (customers: number) => Math.min(10, 3.5 + Math.sqrt(customers) * 0.3);
+
+/** Outages that fall within a few pixels of each other on screen, drawn as one marker. */
+interface OutageGroup { members: GridEvent[]; x: number; y: number; customers: number }
+const GROUP_PX = 22;
+function outageGroups(): OutageGroup[] {
+  if (!live) return [];
+  const { scale, x, y } = state.transform;
+  const groups: OutageGroup[] = [];
+  // Largest first, so each group sits on its biggest outage.
+  for (const e of [...live.outages].sort((a, b) => b.customers - a.customers)) {
+    const px = e.p[0] * scale + x, py = e.p[1] * scale + y;
+    const near = farOut() ? groups.find((g) => Math.hypot(g.x - px, g.y - py) < GROUP_PX) : undefined;
+    if (near) { near.members.push(e); near.customers += e.customers; }
+    else groups.push({ members: [e], x: px, y: py, customers: e.customers });
+  }
+  return groups;
+}
+const groupRadius = (g: OutageGroup) => (g.members.length > 1 ? Math.max(7.5, outageRadius(g.customers)) : outageRadius(g.customers));
+
+/** A group of two or more outages under the pointer. */
+function groupAt(cx: number, cy: number): OutageGroup | null {
+  if (!farOut() || !(state.view === 'outages' || state.view === 'power' || state.trace || state.event)) return null;
+  return outageGroups().find((g) => g.members.length > 1 && Math.hypot(g.x - cx, g.y - cy) < groupRadius(g) + 4) ?? null;
+}
+
+function groupTip(g: OutageGroup): string {
+  const customers = g.customers ? t('customers', { n: fmtNumber(g.customers) }) : t('customersUnknown');
+  return `<span>${t('outageGroup', { n: String(g.members.length), customers })}</span>`;
+}
+
+function openGroup(g: OutageGroup) {
+  const box = eventsBox(g.members);
+  if (!box) return;
+  // Padded, so the outages at its edges aren't cut off.
+  const [x0, y0, x1, y1] = box, pad = Math.max(x1 - x0, y1 - y0) * 0.25;
+  flyTo(frame([x0 - pad, y0 - pad, x1 + pad, y1 + pad], 120));
+  placeTip(null, 0, 0);
 }
 
 function eventsBox(events: GridEvent[]): Box | null {
@@ -1065,30 +1145,41 @@ function drawEvents(time: number, dpr: number) {
   ctx.stroke(live.areas);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const at = (e: GridEvent) => [e.p[0] * scale + x, e.p[1] * scale + y];
-  // Planned: hollow amber rings, dashed.
-  ctx.setLineDash([2.5, 2]);
-  ctx.lineWidth = 1.4;
+  // Planned: far out, small amber dots; closer in, hollow amber rings, dashed.
+  const far = farOut();
+  ctx.setLineDash(far ? [] : [2.5, 2]);
+  ctx.lineWidth = 1.2;
   for (const e of upcoming()) {
     const [px, py] = at(e);
     if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
     ctx.beginPath();
     ctx.arc(px, py, eventRadius(e), 0, Math.PI * 2);
-    ctx.fillStyle = rgb(PLANNED, 0.18 * faded);
+    if (far) {
+      ctx.fillStyle = rgb(PLANNED, 0.6 * faded);
+      ctx.fill();
+      continue;
+    }
+    ctx.fillStyle = rgb(PLANNED, 0.14 * faded);
     ctx.fill();
-    ctx.strokeStyle = rgb(PLANNED, 0.95 * faded);
+    ctx.strokeStyle = rgb(PLANNED, 0.9 * faded);
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  // Outages: solid red, with a ring spreading out from each.
-  for (const e of live.outages) {
-    const [px, py] = at(e);
-    const r = eventRadius(e);
+  // Outages: solid red, with a ring spreading out from each; nearby ones merged far out,
+  // with their count.
+  ctx.font = '600 10px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const g of outageGroups()) {
+    const { x: px, y: py } = g;
+    if (px < -30 || py < -30 || px > innerWidth + 30 || py > innerHeight + 30) continue;
+    const r = groupRadius(g);
     if (!reducedMotion) {
-      const phase = ((time / 1600 + (e.lon * 7.3) % 1) % 1 + 1) % 1;
+      const phase = ((time / 1600 + (g.members[0].lon * 7.3) % 1) % 1 + 1) % 1;
       ctx.beginPath();
-      ctx.arc(px, py, r + phase * 14, 0, Math.PI * 2);
-      ctx.strokeStyle = rgb(OUTAGE, 0.45 * (1 - phase) * faded);
-      ctx.lineWidth = 1.5;
+      ctx.arc(px, py, r + phase * 10, 0, Math.PI * 2);
+      ctx.strokeStyle = rgb(OUTAGE, 0.4 * (1 - phase) * faded);
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
     ctx.beginPath();
@@ -1098,7 +1189,12 @@ function drawEvents(time: number, dpr: number) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    if (g.members.length > 1) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${faded})`;
+      ctx.fillText(String(g.members.length), px, py + 0.5);
+    }
   }
+  ctx.textAlign = 'start';
 }
 
 /** A ring around the open event, and the checked place if there is one. */
@@ -2056,6 +2152,12 @@ function wire() {
   canvas.addEventListener('pointermove', (e) => {
     if (skipMapClick) return;
     const { clientX: cx, clientY: cy } = e;
+    const group = groupAt(cx, cy);
+    if (group) {
+      placeTip(groupTip(group), cx, cy);
+      canvas.style.cursor = 'zoom-in';
+      return;
+    }
     const ev = eventAt(cx, cy);
     if (ev) {
       placeTip(eventTip(ev), cx, cy);
@@ -2099,6 +2201,8 @@ function wire() {
     const { clientX: cx, clientY: cy } = e;
     const shape = shapeAt(cx, cy);
     const code = shape?.province.code ?? null;
+    const group = groupAt(cx, cy);
+    if (group) return openGroup(group);
     const ev = eventAt(cx, cy);
     if (ev) return openEvent(ev);
     if (layerClick(cx, cy)) return;
