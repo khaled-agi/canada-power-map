@@ -24,7 +24,7 @@ async function context(width,height,mobile=false){
   await ctx.route('https://geo.weather.gc.ca/geomet?*',route=>{
    const q=new URL(route.request().url()).searchParams;
    if(q.get('request')==='GetCapabilities')return route.fulfill({contentType:'application/xml',headers:{'access-control-allow-origin':'*'},body:'<WMS_Capabilities><Capability><Layer><Layer><Name>Radar_1km_SfcPrecipType</Name><Dimension name="time">'+iso(-.2)+'/'+iso(0)+'/PT6M</Dimension></Layer></Layer></Capability></WMS_Capabilities>'});
-   return route.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9i0AAAAASUVORK5CYII=','base64')});
+   return route.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGPUnXbnBAMDAwMTAxQAACRnAmue3Nx3AAAAAElFTkSuQmCC','base64')});
   });
   await ctx.route('**/data/live.json*',r=>r.fulfill({json:live}));
  }
@@ -64,7 +64,7 @@ try{
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);
  else {const status=page.locator('#weather-status');await page.waitForFunction(()=>!document.querySelector('#weather-status').textContent.includes('Loading'));const s=await status.innerText();if(/unavailable/i.test(s))console.warn('Production weather source unavailable: '+s);else await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0)}
  await page.locator('[data-weather-mode=radar]').click();await visible(page,'#radar-options');
- if(!real){await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.radarFrames)>=2&&!!document.querySelector('#map').dataset.radarTimestamp);await page.locator('#radar-frame').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#radar-play').click();assert.equal(await page.locator('#radar-play').getAttribute('aria-pressed'),'true')}
+ if(!real){await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.radarFrames)>=2&&!!document.querySelector('#map').dataset.radarTimestamp).catch(async e=>{throw Error('Radar fixture did not render: '+await page.locator('#weather-status').innerText()+'; frames='+await page.locator('#map').getAttribute('data-radar-frames'),{cause:e})});await page.locator('#radar-frame').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#radar-play').click();assert.equal(await page.locator('#radar-play').getAttribute('aria-pressed'),'true')}
  await page.locator('#weather-close').click();assert.equal(await page.locator('#weather-controls').isVisible(),false);
  await page.locator('#layers-toggle').click();await visible(page,'#layer-controls');
  await page.locator('[data-layer-preset=water]').click();await page.locator('#layers-all').click();
