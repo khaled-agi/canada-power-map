@@ -1,5 +1,5 @@
 import { initWeather, drawWeather, weatherMoving } from './weather';
-import { initLayers, drawLayers, layerClick } from './layers';
+import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick } from './layers';
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
@@ -643,6 +643,8 @@ function draw(time = performance.now()) {
   }
 
   drawWater(dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawLayerFields(ctx, state.transform);
   inWorld(dpr);
 
   // Borders.
@@ -667,7 +669,7 @@ function draw(time = performance.now()) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawWeather(ctx, state.transform, time, reducedMotion);
-  drawLayers(ctx, state.transform);
+  drawLayers(ctx, state.transform, time, reducedMotion);
   drawCities(taken);
 }
 
@@ -963,7 +965,7 @@ function frameLoop(time: number) {
   stepFlight(time);
   draw(time);
   const moving =
-    (!reducedMotion && weatherMoving()) ||
+    (!reducedMotion && (weatherMoving() || layersMoving())) ||
     flight !== null ||
     ripples.length > 0 ||
     (!reducedMotion && (state.view === 'power' || state.trace !== null || state.event !== null || (state.view === 'outages' && !!live?.outages.length))) ||
@@ -2055,7 +2057,7 @@ async function main() {
   buildPlants();
   wire();
   initWeather(request);
-  initLayers(request);
+  initLayers(request, (lon, lat) => { const [x,y] = project(lon,lat); const r=20/EARTH_KM; flyTo(frame([x-r,y-r,x+r,y+r])); });
   const toolbar = document.querySelector<HTMLElement>('.top')!;
   const toolbarSize = () => document.documentElement.style.setProperty('--toolbar-bottom', `${Math.ceil(toolbar.getBoundingClientRect().bottom + 4)}px`);
   new ResizeObserver(toolbarSize).observe(toolbar);

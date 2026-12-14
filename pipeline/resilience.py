@@ -66,7 +66,23 @@ def hydrometric():
         if level is None and flow is None: continue
         rows.append(dict(id=p["STATION_NUMBER"],name=p.get("STATION_NAME") or p["STATION_NUMBER"],lon=xy[0],lat=xy[1],province=p.get("PROV_TERR_STATE_LOC") or "",time=p["DATETIME"],level=level,flow=flow,quality=p.get("LEVEL_SYMBOL_EN") or p.get("DISCHARGE_SYMBOL_EN") or ""))
     if not rows: raise ValueError("No usable recent observations")
-    return latest(rows)
+    by_id={}
+    for row in rows:by_id.setdefault(row["id"],[]).append(row)
+    out=[]
+    for samples in by_id.values():
+        samples.sort(key=lambda r:r["time"])
+        newest=samples[-1].copy()
+        # Compare actual observations, never infer a downstream direction.
+        for old in samples:
+            try: hours=(dt.datetime.fromisoformat(newest["time"].replace("Z","+00:00"))-dt.datetime.fromisoformat(old["time"].replace("Z","+00:00"))).total_seconds()/3600
+            except (ValueError,TypeError):continue
+            if hours<0.5:continue
+            if newest["level"] is not None and old["level"] is not None:
+                newest["levelChange"]=round(newest["level"]-old["level"],3)
+                newest["changeHours"]=round(hours,2)
+                break
+        out.append(newest)
+    return out
 def air():
     rows=[]
     now=dt.datetime.now(UTC)
@@ -121,7 +137,7 @@ def roads():
             if e.get("status")!="ACTIVE": continue
             xy=point(e.get("geography"))
             if not xy: continue
-            rows.append(dict(id=str(e.get("id","")),name=e.get("headline") or e.get("event_type","Road event"),lon=xy[0],lat=xy[1],time=e.get("updated") or "",kind=e.get("event_type",""),severity=e.get("severity",""),description=e.get("description",""),province="BC"))
+            rows.append(dict(id=str(e.get("id","")),name=e.get("headline") or e.get("event_type","Road event"),lon=xy[0],lat=xy[1],time=e.get("updated") or "",kind=e.get("event_type",""),severity=e.get("severity",""),description=e.get("description",""),province="BC",geometry=e.get("geography") if (e.get("geography") or {}).get("type")=="LineString" else None))
         pagination=data.get("pagination") or {}
         nxt=pagination.get("next_url") or pagination.get("next")
         if isinstance(nxt,dict): nxt=nxt.get("href")

@@ -4,7 +4,7 @@ type Point = [number, number];
 type Transform = { scale: number; x: number; y: number };
 type Row = {
   id?:string; name?:string; nameFr?:string; lon?:number; lat?:number; province?:string; time?:string;
-  level?:number|null; flow?:number|null; aqhi?:number; kind?:string; severity?:string; description?:string;
+  level?:number|null; flow?:number|null; levelChange?:number; changeHours?:number; aqhi?:number; kind?:string; severity?:string; description?:string;
   status?:string; eta?:string|number; impact?:string|number; sensor?:string; address?:string;
   region?:string; system?:string; issued?:string; details?:string;
   properties?:Record<string,unknown>; geometry?:{type:string;coordinates:unknown};
@@ -24,7 +24,7 @@ const defs:Record<Key,{en:string;fr:string;color:string;scope:string;scopeFr:str
 };
 const keys=Object.keys(defs) as Key[];
 const enabled=new Set<Key>();let layers:Partial<Record<Key,Layer>>={};
-let changed=()=>{};let hitPoints:{x:number;y:number;key:Key;row:Row}[]=[];
+let changed=()=>{};let focus:((lon:number,lat:number)=>void)|null=null;let hitRoads:{path:Path2D;row:Row}[]=[];let hitPoints:{x:number;y:number;key:Key;row:Row}[]=[];
 let hitAreas:{path:Path2D;row:Row}[]=[];
 const hitCtx=document.createElement('canvas').getContext('2d')!;
 let opened:{key:Key;row:Row}|null=null;
@@ -39,7 +39,7 @@ function name(k:Key,r:Row){const p=r.properties;return k==='warnings'?String(p?.
 function value(v:unknown){return v==null||v===''?'—':String(v)}
 function description(k:Key,r:Row):string[]{
  if(k==='warnings'){const p=r.properties??{};return [String(p[fr()?'alert_name_fr':'alert_name_en']??''),t('Issued: ','Émis : ')+date(p.publication_datetime),t('Expires: ','Expire : ')+date(p.expiration_datetime),String(p[fr()?'alert_text_fr':'alert_text_en']??'')]}
- if(k==='water')return [t('Water level: ','Niveau : ')+value(r.level)+' m',t('Discharge: ','Débit : ')+value(r.flow)+' m³/s',t('Gauge readings are not a flood warning or drinking-water test.','Ces mesures ne sont pas une alerte ni un test de salubrité.')];
+ if(k==='water')return [t('Water level: ','Niveau : ')+value(r.level)+' m',t('Discharge: ','Débit : ')+value(r.flow)+' m³/s',...(r.levelChange!=null?[t('Observed level change: ','Variation observée : ')+(r.levelChange>=0?'+':'')+r.levelChange+' m / '+r.changeHours+' h']:[]),t('Gauge readings are not a flood warning or drinking-water test.','Ces mesures ne sont pas une alerte ni un test de salubrité.')];
  if(k==='air')return ['AQHI / CAS: '+value(r.aqhi)];
  if(k==='roads')return [value(r.kind)+' · '+value(r.severity),r.description??''];
  if(k==='fires')return [value(r.sensor),t('Satellite detection, not a confirmed active fire perimeter.','Détection satellite, pas un périmètre confirmé.')];
@@ -53,11 +53,13 @@ function detail(k:Key,r:Row){
  if(r.time)box.append(node('p',date(r.time)));
  if(!fresh(k))box.append(node('p',t('Source stale or unavailable.','Source ancienne ou indisponible.')));
  for(const d of description(k,r))if(d)box.append(node('p',d));
+ if(Number.isFinite(r.lon)&&Number.isFinite(r.lat)){const b=node('button',t('Zoom to observation','Zoom sur le relevé'));b.type='button';b.className='layer-focus';b.onclick=()=>focus?.(r.lon!,r.lat!);box.append(b)}
  const a=node('a',t('Official source','Source officielle'));a.href=defs[k].url;a.target='_blank';a.rel='noopener';box.append(a);box.hidden=false;
 }
 function updateList(){
  const list=$('layer-options');list.replaceChildren();
  for(const k of keys){
+  if(k==='warnings'||k==='water'||k==='roads'||k==='drinking'){const h=node('h3',k==='warnings'?t('Weather & hazards','Météo et risques'):k==='water'?t('Environment','Environnement'):k==='roads'?t('Essential infrastructure','Infrastructures essentielles'):t('Community resources','Ressources communautaires'));h.className='layer-section-label';list.append(h)}
   const d=defs[k],l=layers[k],row=node('div');row.className='layer-row';
   const line=node('label'),check=node('input');check.type='checkbox';check.checked=enabled.has(k);check.onchange=()=>{check.checked?enabled.add(k):enabled.delete(k);if(opened?.key===k&&!check.checked){opened=null;$('layer-detail').hidden=true}updateList();changed()};
   const sw=node('span');sw.className='layer-swatch';sw.style.background=d.color;
@@ -79,12 +81,15 @@ function updateList(){
  $('layers-toggle').setAttribute('aria-label',t('Map layers','Couches de la carte')+' ('+enabled.size+')');
  if(opened)detail(opened.key,opened.row);
 }
-export function initLayers(redraw:()=>void){
- changed=redraw;const toggle=$('layers-toggle'),controls=$('layer-controls');
+export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
+ changed=redraw;focus=zoom;const toggle=$('layers-toggle'),controls=$('layer-controls');
  toggle.onclick=()=>{controls.hidden=!controls.hidden;toggle.setAttribute('aria-expanded',String(!controls.hidden));if(!controls.hidden){$('weather-controls').hidden=true;updateList()}};
  $('layers-close').onclick=()=>{controls.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus()};
  $('layers-clear').onclick=()=>{enabled.clear();opened=null;$('layer-detail').hidden=true;updateList();changed()};
  $('layers-all').onclick=()=>{for(const k of keys)if(defs[k].map)enabled.add(k);updateList();changed()};
+ const presets:Record<string,Key[]>={hazards:['warnings','fires','air'],water:['water','municipal','drinking'],travel:['roads','warnings'],community:['warming','telecom','drinking']};
+ document.querySelectorAll<HTMLButtonElement>('[data-layer-preset]').forEach(b=>b.onclick=()=>{enabled.clear();for(const k of presets[b.dataset.layerPreset??'']??[])enabled.add(k);opened=null;$('layer-detail').hidden=true;updateList();changed()});
+
  $('layers-detail-link').setAttribute('href',fr()?'./resilience.html?lang=fr':'./resilience.html');
  const p=new URLSearchParams(location.search).get('layers');
  if(p){for(const k of keys)if(p==='all'&&defs[k].map||p.split(',').includes(k))enabled.add(k);toggle.click()}
@@ -109,28 +114,76 @@ function polygon(r:Row,tr:Transform):Path2D|null{
  for(const poly of polys){if(!Array.isArray(poly))continue;for(const ring of poly){if(!Array.isArray(ring))continue;let first=true;for(const coord of ring){if(!Array.isArray(coord)||!Number.isFinite(coord[0])||!Number.isFinite(coord[1]))continue;const [x,y]=xy(coord[0],coord[1],tr);if(first){path.moveTo(x,y);first=false;any=true}else path.lineTo(x,y)}if(!first)path.closePath()}}
  return any?path:null;
 }
-export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform){
- hitPoints=[];hitAreas=[];if(!enabled.size)return;
+// Different data types have different visual grammars. Motion is illustrative,
+// never a claim about a physical flow direction, traffic speed or fire spread.
+function halo(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,color:string,alpha:string){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color+alpha);g.addColorStop(.55,color+'22');g.addColorStop(1,color+'00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+}
+function linePath(r:Row,tr:Transform):Path2D|null{
+ const g=r.geometry;if(g?.type!=='LineString'||!Array.isArray(g.coordinates))return null;
+ const p=new Path2D();let n=0;
+ for(const c of g.coordinates){if(!Array.isArray(c)||!Number.isFinite(c[0])||!Number.isFinite(c[1]))continue;const [x,y]=xy(c[0],c[1],tr);if(n++)p.lineTo(x,y);else p.moveTo(x,y)}
+ return n>1?p:null;
+}
+export function layersMoving(){return (enabled.has('water')&&fresh('water'))||(enabled.has('fires')&&fresh('fires'))||(enabled.has('roads')&&fresh('roads'))}
+export function drawLayerFields(ctx:CanvasRenderingContext2D,tr:Transform){
+ hitAreas=[];if(!enabled.size)return;
  ctx.save();
+ if(enabled.has('air')&&fresh('air')){
+  // Soft local footprints around reporting stations, not an interpolated national AQHI field.
+  const seen=new Set<string>();
+  for(const r of layers.air?.rows??[]){if(!Number.isFinite(r.lon)||!Number.isFinite(r.lat)||r.aqhi==null)continue;
+   const [x,y]=xy(r.lon!,r.lat!,tr);if(x< -50||y< -50||x>innerWidth+50||y>innerHeight+50)continue;
+   const cell=Math.floor(x/24)+','+Math.floor(y/24);if(seen.has(cell))continue;seen.add(cell);
+   const color=r.aqhi>=10?'#9a2940':r.aqhi>=7?'#b13d37':r.aqhi>=4?'#bd8a2d':'#558745';
+   halo(ctx,x,y,Math.max(14,Math.min(38,tr.scale*30/6371)),color,'58');
+  }
+ }
  if(enabled.has('warnings')&&fresh('warnings'))for(const r of layers.warnings?.rows??[]){
   if(Date.parse(String(r.properties?.expiration_datetime??''))<=Date.now())continue;
   const p=polygon(r,tr);if(!p)continue;
   const color=String(r.properties?.risk_colour_en??'').toLowerCase();const stroke=color==='red'?'#b52b30':color==='orange'?'#d06b22':color==='yellow'?'#b89012':'#b15c35';
-  ctx.fillStyle=stroke+'28';ctx.strokeStyle=stroke+'aa';ctx.lineWidth=1.15;ctx.fill(p,'evenodd');ctx.stroke(p);hitAreas.push({path:p,row:r});
+  ctx.fillStyle=stroke+'22';ctx.strokeStyle=stroke+'bb';ctx.lineWidth=1.15;ctx.fill(p,'evenodd');ctx.setLineDash([4,3]);ctx.stroke(p);ctx.setLineDash([]);hitAreas.push({path:p,row:r});
  }
+ ctx.restore();
+}
+export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number,reduced:boolean){
+ hitPoints=[];hitRoads=[];if(!enabled.size)return;
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  const seen=new Set<string>();
  for(const k of keys){if(k==='warnings'||!enabled.has(k)||!defs[k].map||!fresh(k))continue;
   for(const r of layers[k]?.rows??[]){
    if(!Number.isFinite(r.lon)||!Number.isFinite(r.lat))continue;
-   const [x,y]=xy(r.lon!,r.lat!,tr);if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
-   const cell=k+':'+Math.floor(x/11)+','+Math.floor(y/11);if(seen.has(cell))continue;seen.add(cell);
-   let color=defs[k].color;if(k==='air'&&r.aqhi!=null)color=r.aqhi>=7?'#b13d37':r.aqhi>=4?'#bd8a2d':'#558745';
-   const radius=k==='municipal'?5:k==='fires'?3.8:3.4;
-   ctx.fillStyle=color;ctx.strokeStyle='#f4f1e9';ctx.lineWidth=1;ctx.beginPath();
-   if(k==='roads'){ctx.moveTo(x,y-radius-1);ctx.lineTo(x+radius+1,y+radius);ctx.lineTo(x-radius-1,y+radius);ctx.closePath()}
-   else if(k==='municipal'){ctx.rect(x-radius,y-radius,radius*2,radius*2)}
-   else ctx.arc(x,y,radius,0,Math.PI*2);
-   ctx.fill();ctx.stroke();hitPoints.push({x,y,key:k,row:r});
+   const [x,y]=xy(r.lon!,r.lat!,tr);
+   if(k==='roads'){
+    const p=linePath(r,tr);
+    if(p){const major=/major|severe/i.test(r.severity??'');ctx.strokeStyle='#f4f1e9';ctx.lineWidth=5;ctx.stroke(p);ctx.strokeStyle=major?'#b25444':'#895793';ctx.lineWidth=2.4;ctx.setLineDash([5,4]);ctx.lineDashOffset=reduced?0:-(time/120)%9;ctx.stroke(p);ctx.setLineDash([]);ctx.lineDashOffset=0;hitRoads.push({path:p,row:r});continue}
+   }
+   if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
+   const spacing=k==='water'?20:k==='fires'?22:15;
+   const cell=k+':'+Math.floor(x/spacing)+','+Math.floor(y/spacing);if(seen.has(cell))continue;seen.add(cell);
+   const phase=reduced?.4:((time/2600+(r.lon!+180)*.137)%1);
+   let color=defs[k].color;
+   if(k==='water'){
+    const radius=r.flow==null?3:Math.min(9,2.8+Math.log10(1+Math.max(0,r.flow))*1.4);
+    const trend=r.levelChange??0;const meaningful=Math.abs(trend)>=.02;
+    // Circle size represents logarithmic discharge, ring motion only recent change.
+    ctx.strokeStyle=trend>0?'#397f98':'#6a94ac';ctx.lineWidth=1.1;
+    if(meaningful){ctx.beginPath();ctx.arc(x,y,radius+2+phase*6,0,Math.PI*2);ctx.globalAlpha=.55*(1-phase);ctx.stroke();ctx.globalAlpha=1}
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle='#167a9f24';ctx.fill();ctx.strokeStyle='#167a9f';ctx.stroke();
+    if(meaningful){ctx.beginPath();ctx.moveTo(x-2,y+(trend>0?1:-1));ctx.lineTo(x,y+(trend>0?-2:2));ctx.lineTo(x+2,y+(trend>0?1:-1));ctx.stroke()}
+   }else if(k==='fires'){
+    const age=(Date.now()-Date.parse(r.time??''))/3600000;const recent=age>=0&&age<=24;
+    halo(ctx,x,y,recent?14:10,'#d36b24',recent?'88':'44');ctx.fillStyle=recent?'#c95d28':'#ab8261';ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();
+    if(recent){ctx.beginPath();ctx.arc(x,y,4+phase*8,0,Math.PI*2);ctx.strokeStyle='#d36b24';ctx.globalAlpha=.6*(1-phase);ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1}
+   }else if(k==='air'){
+    color=(r.aqhi??0)>=7?'#b13d37':(r.aqhi??0)>=4?'#bd8a2d':'#558745';ctx.fillStyle=color;ctx.strokeStyle='#f4f1e9';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillText(String(Math.round(r.aqhi??0)),x,y+3);
+   }else{
+    ctx.fillStyle=color;ctx.strokeStyle='#f4f1e9';ctx.lineWidth=1.2;ctx.beginPath();
+    if(k==='roads'){ctx.moveTo(x,y-5);ctx.lineTo(x+5,y+4);ctx.lineTo(x-5,y+4);ctx.closePath()}
+    else {ctx.rect(x-4,y-4,8,8)}ctx.fill();ctx.stroke();
+   }
+   hitPoints.push({x,y,key:k,row:r});
   }
  }
  ctx.restore();
@@ -138,6 +191,7 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform){
 export function layerClick(x:number,y:number):boolean{
  let best:typeof hitPoints[number]|undefined,d=9;for(const p of hitPoints){const n=Math.hypot(x-p.x,y-p.y);if(n<d){best=p;d=n}}
  if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}
+ hitCtx.lineWidth=14;for(const p of hitRoads){if(hitCtx.isPointInStroke(p.path,x,y)){detail('roads',p.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
  for(const p of hitAreas){if(hitCtx.isPointInPath(p.path,x,y,'evenodd')){detail('warnings',p.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}}
  return false;
 }

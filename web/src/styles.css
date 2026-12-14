@@ -388,3 +388,12 @@ button, input { font: inherit; color: inherit; }
 .north-row { display:flex; gap:12px; align-items:baseline; padding:9px 0; border-bottom:1px solid rgba(34,31,26,.1); font-size:14px; }
 .north-row strong { flex:none; width:24px; font-weight:500; }.north-row a { color:inherit; }.north-row small { display:block; color:var(--muted); margin-top:4px; }
 @media(max-width:979px) { #weather-controls,#layer-controls { right:12px; } .weather-modes button{font-size:12px} }
+
+.layer-intro{color:var(--muted);font-size:14px;line-height:1.4;margin:8px 0 12px}
+.layer-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.layer-presets button{background:transparent;border:1px solid var(--line);border-radius:10px;text-align:left;display:flex;align-items:center;gap:8px;padding:10px;font-size:14px;cursor:pointer}
+.layer-presets button:hover,.layer-presets button:focus-visible{background:#e7e9e1}
+.preset-symbol{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#e4e9e6;color:#427181;font-size:19px}
+.layer-section-label{font:10px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.layer-explanation{border-top:1px solid var(--line);padding-top:10px;font-size:12px;line-height:1.5;color:var(--muted)}.layer-explanation summary{cursor:pointer;color:var(--ink)}
+.layer-focus{display:block;margin:8px 0;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer}
