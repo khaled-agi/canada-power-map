@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/resilience.py', 'pipeline/test_resilience.py', '.github/workflows/resilience.yml']
+    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/test_resilience.py', '.github/workflows/resilience.yml']
 permissions:
   contents: write
 concurrency:

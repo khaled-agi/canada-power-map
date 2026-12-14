@@ -20,7 +20,12 @@ def get(url: str, name: str, refresh: bool = False) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     print(f"downloading {url}")
-    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(path), url], check=True)
+    tmp = path.with_suffix(path.suffix + ".part")
+    try:
+        subprocess.run(["curl", "-fsSL", "--retry", "3", "--connect-timeout", "15", "--max-time", "90", "-o", str(tmp), url], check=True)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def main() -> None:
@@ -40,10 +45,17 @@ def main() -> None:
     get(f"{IESO}/RealtimeMktPriceYear/PUB_RealtimeMktPriceYear_2025.csv", "ieso_rtprice_2025.csv")
 
     # Day-ahead Ontario zonal prices: one file per day; IESO keeps about the last three months.
-    listing = subprocess.run(["curl", "-fsSL", f"{IESO}/DAHourlyOntarioZonalPrice/"],
-                             check=True, capture_output=True, text=True).stdout
+    try:
+        listing = subprocess.run(["curl", "-fsSL", "--connect-timeout", "15", "--max-time", "60", f"{IESO}/DAHourlyOntarioZonalPrice/"],
+                                 check=True, capture_output=True, text=True).stdout
+    except subprocess.CalledProcessError as error:
+        print(f"Optional IESO day-ahead price listing unavailable: {error.returncode}")
+        listing = ""
     for name in sorted(set(re.findall(r"PUB_DAHourlyOntarioZonalPrice_\d{8}\.xml", listing))):
-        get(f"{IESO}/DAHourlyOntarioZonalPrice/{name}", f"ieso_da/{name}")
+        try:
+            get(f"{IESO}/DAHourlyOntarioZonalPrice/{name}", f"ieso_da/{name}")
+        except subprocess.CalledProcessError as error:
+            print(f"Optional IESO price report missing: {name} ({error.returncode}); leaving hour data unavailable")
 
 
 if __name__ == "__main__":

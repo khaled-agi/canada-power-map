@@ -5,3 +5,5 @@
 - Public resource links for municipal water service, smoke forecast, emergency shelter and 211. These are NOT live municipal data or confirmed open shelters. Never claim tower operating status or calibrated outage likelihood from these sources.
 - National composite index and model-based restoration prediction are deliberately not fabricated. A historical benchmark becomes available as observations accumulate. Need coverage validation, durable incident IDs, time-censored training and calibration before a prediction can be published.
 - Deployment and source run must be checked; feeds report explicit failure.
+
+- Deployment tolerates missing optional daily IESO price reports instead of failing all frontend changes; downloads are written atomically and raw data is cached.
