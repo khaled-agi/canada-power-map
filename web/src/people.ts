@@ -1,6 +1,6 @@
 // Who depends on each transmission line, and how many people an outage reaches.
 // The counts are estimated by pipeline/grid_people.py from census population and the mapped
-// lines: every grid point has one feeder, the line toward its main source.
+// lines: a place depends on a line when more than half its power arrives through it.
 
 import { EARTH_KM, type Edge, type Grid } from './grid';
 import type { GridEvent } from './live';
@@ -12,10 +12,11 @@ export interface PeopleFile {
   codes: string[];
   /** Per node: index into codes, or -1. */
   province: number[];
-  /** Per node: the edge toward its main source, -1 at that source, -2 unknown. */
-  feeder: number[];
-  /** Per node: the people served through it, so also through its feeder. */
-  count: number[];
+  /** Per node: the edges that bring it more than half its power, nearest first. Empty when no
+   *  single line does, null when no plant in its province reaches it. */
+  chain: (number[] | null)[];
+  /** Per node: the people whose nearest grid point it is. */
+  people: number[];
   /** People per occupied home, by province. */
   household: Record<string, number>;
   coverage: Record<string, number>;
@@ -24,13 +25,15 @@ export interface PeopleFile {
 /** The line feeding a place, and everything that depends on it. */
 export interface Supply {
   node: number;
-  /** Null when the place's main source connects at its own grid point. */
+  /** Null when no single line brings the place most of its power. */
   edge: Edge | null;
   /** How far the place is from the grid point, km. */
   km: number;
   people: number;
   /** Lines beyond this one that are fed through it. */
   beyond: Edge[];
+  /** The grid points that depend on the line, or on this grid point if there is no one line. */
+  nodes: Set<number>;
 }
 
 export class People {
@@ -43,47 +46,46 @@ export class People {
     const { nodes } = this.grid;
     const code = this.file.codes.indexOf(province);
     let node = -1, best = this.file.reachKm / EARTH_KM;
-    for (let i = 0; i < this.file.feeder.length; i++) {
-      if (this.file.feeder[i] === -2 || this.file.province[i] !== code) continue;
+    for (let i = 0; i < this.file.chain.length; i++) {
+      if (!this.file.chain[i] || this.file.province[i] !== code) continue;
       const d = Math.hypot(nodes[2 * i] - px, nodes[2 * i + 1] - py);
       if (d < best) { best = d; node = i; }
     }
     return node < 0 ? null : { node, km: best * EARTH_KM };
   }
 
-  private next(node: number): number {
-    const k = this.file.feeder[node];
-    if (k < 0) return -1;
-    const e = this.grid.edges[k];
-    return e.a === node ? e.b : e.a;
-  }
-
   supply(p: [number, number], province: string): Supply | null {
     const home = this.home(p, province);
-    if (!home || !this.file.count[home.node]) return null;
-    const { node, km } = home;
-    const k = this.file.feeder[node];
-    const children = new Map<number, number[]>();
-    for (let i = 0; i < this.file.feeder.length; i++) {
-      const up = this.next(i);
-      if (up >= 0) { const list = children.get(up); if (list) list.push(i); else children.set(up, [i]); }
-    }
-    const beyond: Edge[] = [];
-    const stack = [...(children.get(node) ?? [])];
-    while (stack.length) {
-      const i = stack.pop()!;
-      if (this.file.count[i]) beyond.push(this.grid.edges[this.file.feeder[i]]);
-      stack.push(...(children.get(i) ?? []));
-    }
-    return { node, edge: k >= 0 ? this.grid.edges[k] : null, km, people: this.file.count[node], beyond };
+    if (!home) return null;
+    const { chain, people: at } = this.file;
+    const feeder = chain[home.node]![0] ?? -1;
+    const nodes = new Set<number>(), beyond = new Set<number>();
+    let people = 0;
+    chain.forEach((path, i) => {
+      // Follow the point's chain until it reaches the line, or this grid point.
+      let node = i, step = 0;
+      if (!path) return;
+      if (feeder >= 0) step = path.indexOf(feeder);
+      else {
+        while (node !== home.node && step < path.length) {
+          const e = this.grid.edges[path[step++]];
+          node = e.a === node ? e.b : e.a;
+        }
+        if (node !== home.node) return;
+      }
+      if (step < 0) return;
+      nodes.add(i);
+      people += at[i];
+      if (at[i]) for (const k of path.slice(0, step)) beyond.add(k);
+    });
+    return { ...home, edge: feeder >= 0 ? this.grid.edges[feeder] : null, people, nodes, beyond: [...beyond].map((k) => this.grid.edges[k]) };
   }
 
   /** Whether an outage is among the places that depend on a supply line. */
   reaches(supply: Supply, e: GridEvent): boolean {
     let node = this.homes.get(e);
     if (node === undefined) this.homes.set(e, (node = this.home(e.p, e.province)?.node ?? -1));
-    for (; node >= 0; node = this.next(node)) if (node === supply.node) return true;
-    return false;
+    return supply.nodes.has(node);
   }
 
   /** Utility customers as people, using the province's people per home. Null if unknown. */

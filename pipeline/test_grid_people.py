@@ -34,42 +34,64 @@ class PopulationTests(unittest.TestCase):
 
 
 class LineTests(unittest.TestCase):
-    def test_people_beyond_a_line_are_counted_once(self):
-        feeder = gp.feeders(["ON"] * 5, EDGES, [(0, 1000, 2)])
-        self.assertEqual(feeder, [gp.PLANT, 0, 1, 2, 3])
-        self.assertEqual(gp.totals(feeder, EDGES, [1, 10, 100, 1000, 10000]), [11111, 11110, 1100, 1000, 10000])
+    def count(self, node, chain, people, edges=EDGES):
+        return gp.dependents(node, chain, people, edges)
 
-    def test_the_main_source_can_differ_along_a_line(self):
-        feeder = gp.feeders(["ON"] * 5, EDGES, [(0, 1000, 0), (3, 1000, 0)])
-        self.assertEqual(feeder[1], 0)
-        self.assertEqual(feeder[2], 2)
-        total = gp.totals(feeder, EDGES, [1] * 5)
-        self.assertEqual(total[0] + total[3], 5)
+    def test_a_single_line_serves_everyone_beyond_it(self):
+        chain = gp.chains(["ON"] * 5, EDGES, [(0, 1000, 2, "ON")])
+        self.assertEqual(chain, [[], [0], [1, 0], [2, 1, 0], [3, 0]])
+        people = [1, 10, 100, 1000, 10000]
+        self.assertEqual([self.count(i, chain, people) for i in range(5)], [11111, 11110, 1100, 1000, 10000])
+
+    def test_power_split_between_lines_depends_on_none_of_them(self):
+        # 1 sits midway between equal plants at 0 and 2: neither line brings more than half.
+        chain = gp.chains(["ON"] * 5, EDGES, [(0, 1000, 0, "ON"), (2, 1000, 0, "ON")])
+        self.assertEqual(chain[1], [])
+        self.assertEqual(chain[4], [3])
+        self.assertEqual(self.count(1, chain, [1, 10, 100, 1000, 10000]), 10010)
+
+    def test_many_small_shares_do_not_add_up_on_one_plants_line(self):
+        # A hub with five equal plants around it, each on its own line.
+        edges = [(0, i, 50) for i in range(1, 6)]
+        chain = gp.chains(["ON"] * 6, edges, [(i, 1000, 0, "ON") for i in range(1, 6)])
+        self.assertEqual(chain[0], [])
 
     def test_plants_serve_only_their_own_province(self):
-        feeder = gp.feeders(["ON", "ON", "QC", "QC", None], EDGES, [(0, 1000, 0)])
-        self.assertEqual(feeder, [gp.PLANT, 0, gp.NONE, gp.NONE, gp.NONE])
+        chain = gp.chains(["ON", "ON", "QC", "QC", None], EDGES, [(0, 1000, 0, "ON")])
+        self.assertEqual(chain, [[], [0], None, None, None])
 
     def test_population_is_spread_over_addresses(self):
-        cell = 0.5
         spread = {"K7L": [[-159, 88, 3], [-157, 88, 1]], "P0A": [[-160, 120, 5]]}  # P0A: far from any line
-        feeder, people, coverage = gp.estimate(
-            NODES, ["ON"] * 5, EDGES, [(0, 1000, 0)], {"K7L": (400, 100), "P0A": (100, 40), "N0X": (500, 200)}, spread, cell)
-        self.assertEqual(people[0], 400)
-        self.assertEqual(sorted(people)[-1], 400)
+        chain, people, coverage = gp.estimate(
+            NODES, ["ON"] * 5, EDGES, [(0, 1000, 0, "ON")], {"K7L": (400, 100), "P0A": (100, 40), "N0X": (500, 200)}, spread, 0.5)
+        self.assertEqual(sorted(people), [0, 0, 0, 100, 300])
         self.assertEqual(coverage, {"ON": 0.4})  # P0A is out of reach and N0X has no addresses
 
-    def test_random_grids_never_loop_and_keep_everyone(self):
+    def test_random_grids_match_a_direct_count(self):
         import random
         rnd = random.Random(1)
-        for _ in range(200):
-            n = 30
+        for _ in range(60):
+            n = 25
             edges = [(i, rnd.randrange(i), rnd.uniform(1, 90)) for i in range(1, n)]
-            edges += [(rnd.randrange(n), rnd.randrange(n), rnd.uniform(1, 90)) for _ in range(25)]
-            sources = [(rnd.randrange(n), rnd.uniform(1, 3000), rnd.uniform(0, 30)) for _ in range(6)]
-            feeder = gp.feeders(["ON"] * n, edges, sources)
-            total = gp.totals(feeder, edges, [1.0] * n)
-            self.assertEqual(sum(t for t, f in zip(total, feeder) if f == gp.PLANT), n)
+            edges += [(rnd.randrange(n), rnd.randrange(n), rnd.uniform(1, 90)) for _ in range(15)]
+            sources = [(rnd.randrange(n), rnd.uniform(1, 3000), rnd.uniform(0, 30), "ON") for _ in range(6)]
+            for start, chain in enumerate(gp.chains(["ON"] * n, edges, sources)):
+                # Bellman-Ford from the start, then each plant's own route back.
+                dist, via = [float("inf")] * n, [None] * n
+                dist[start] = 0
+                for _ in range(n):
+                    for k, (a, b, km) in enumerate(edges):
+                        for u, v in ((a, b), (b, a)):
+                            if dist[u] + km < dist[v] - 1e-9:
+                                dist[v], via[v] = dist[u] + km, (u, k)
+                through, total = {}, 0
+                for node, mw, link, _ in sources:
+                    w = mw * gp.decay(dist[node] + link)
+                    total += w
+                    while node != start:
+                        node, k = via[node]
+                        through[k] = through.get(k, 0) + w
+                self.assertEqual(set(chain), {k for k, w in through.items() if w > total / 2})
 
 
 if __name__ == "__main__":

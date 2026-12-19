@@ -13,8 +13,9 @@ Output: data/grid/grid.<hash>.json, listed in map.json under "grid":
   plants    per plant row: [node, link km] or null when no line is within reach
   fsa       {FSA: [lon, lat, province, city]} in 1/1000 degree
   people    who depends on each line, estimated (see grid_people.py):
-            feeder    per node: the edge toward its main source, -1 at that source, -2 unknown
-            count     per node: people served through it, so also through its feeder
+            chain     per node: the edges that bring it more than half its power, nearest first;
+                      empty when no single line does, null when no plant reaches it
+            people    per node: the people whose nearest grid point it is
             province  per node: index into `codes`, or -1
             household people per occupied home, coverage share of people placed, reachKm
 
@@ -183,23 +184,38 @@ def people_on_lines(nodes, edges, plants, links) -> dict:
         if link is None or not months:
             continue
         hours = [v for month in months if month for v in month]
-        sources.append((link[0], row[6] * sum(hours) / len(hours), link[1]))
+        sources.append((link[0], row[6] * sum(hours) / len(hours), link[1], row[1]))
     population = grid_people.load_population(RAW / "statcan_19" / "98100019.csv")
     places = json.loads((RAW / "fsa_centroids.json").read_text())
-    feeder, count, coverage = grid_people.estimate(
-        nodes, province, [(e["a"], e["b"], e["km"]) for e in edges], sources,
-        population, places["spread"], places["cell"])
+    lines = [(e["a"], e["b"], e["km"]) for e in edges]
+    chain, at_node, coverage = grid_people.estimate(
+        nodes, province, lines, sources, population, places["spread"], places["cell"])
     print(f"people placed on the grid, by province: {coverage}", file=sys.stderr)
-    for i in sorted((i for i in range(len(nodes)) if feeder[i] >= 0), key=lambda i: -count[i])[:5]:
-        print(f"  busiest line: {count[i]:,} people near {nodes[i][1]:.2f}, {nodes[i][0]:.2f}", file=sys.stderr)
+    # For checking the build log: the busiest lines, and a few well-known postal areas.
+    on_line = defaultdict(int)
+    for c, n in zip(chain, at_node):
+        for k in c or ():
+            on_line[k] += n
+    for k, n in sorted(on_line.items(), key=lambda kv: -kv[1])[:8]:
+        x, y = nodes[lines[k][0]]
+        print(f"  busiest line: {n:,} people near {y:.2f}, {x:.2f} ({province[lines[k][0]]})", file=sys.stderr)
+    nearest = grid_people.Nearest(nodes, province, chain)
+    for code in ("M5V", "K7L", "P3E", "K1A", "H2X", "G1R", "J9X", "V6B", "V2C", "T2P", "T9H", "S4P", "R3C", "E1C", "B3H", "C1A", "A1C", "Y1A", "X1A"):
+        if code not in places["fsa"]:
+            continue
+        lon, lat, _, city = places["fsa"][code]
+        node = nearest(lon, lat, grid_people.province_of(code))
+        if node is not None:
+            kind = "line" if chain[node] else "connection"
+            print(f"  {code} {city}: {grid_people.dependents(node, chain, at_node, lines):,} on its {kind}", file=sys.stderr)
     codes = sorted({p for p in province if p})
     return {
         "year": 2021,
         "reachKm": grid_people.REACH_KM,
         "codes": codes,
         "province": [codes.index(p) if p else -1 for p in province],
-        "feeder": feeder,
-        "count": count,
+        "chain": chain,
+        "people": at_node,
         "household": grid_people.household_sizes(population),
         "coverage": coverage,
     }

@@ -2081,7 +2081,8 @@ function nearbyEvents(fsa: Fsa): string {
 /** How many people depend on the line feeding a traced place, and how many of them are out. */
 function dependsOnLine({ fsa, supply }: Trace): string {
   if (!people) return '';
-  const title = `<p class="mini-title">${t('lineTitle')}</p>`;
+  const title = `<p class="mini-title">${t(supply && !supply.edge ? 'lineTitleHub' : 'lineTitle')}</p>`;
+  if (supply && !supply.people) return `${title}<p class="note small">${t('lineEmpty')}</p>`;
   if (!supply) return `${title}<p class="note small">${t('lineNone', { fsa: fsa.code })}</p>`;
   const { edge, km } = supply;
   const covered = people.coverage(fsa.province);

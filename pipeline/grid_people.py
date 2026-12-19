@@ -5,15 +5,16 @@ No utility publishes this, so it is an estimate from public data:
 1. Each postal area's 2021 Census population (Statistics Canada table 98-10-0019-01) is spread
    over its addresses in 0.05 degree squares, and each square joins the nearest mapped grid point
    in its province, up to REACH_KM away.
-2. Each grid point's main source is the plant with the most output there, discounted by distance
-   along the lines, the same weighting the site uses to trace a place. The line leading toward
-   that plant is the point's "feeder".
-3. The people who depend on a feeder are everyone at that point plus everyone beyond it, whose
-   own feeders lead through it.
+2. Each grid point draws on every plant in its province, weighted by output and by distance along
+   the lines, the same weighting the site uses to trace a place. Each plant's share arrives along
+   the shortest route, so a point's power is split over several lines where the grid is meshed.
+3. A point depends on a line when more than half of its power arrives through it. Those lines form
+   one unbroken path from the point, its "chain". The people who depend on a line are everyone
+   whose chain includes it.
 
-A step toward the main source always raises the discounted output, so feeders never form a loop
-and nobody is counted twice. Real grids are meshed: if one line fails, power is usually rerouted,
-so this is who a line normally serves, not who would lose power without it.
+At the end of a single line that is everyone beyond it. On a busy corridor with other ways around,
+it is few people, however much power the line carries. Real grids reroute when a line fails, so
+this is who a line normally serves, not who would lose power without it.
 """
 
 from __future__ import annotations
@@ -27,7 +28,6 @@ from pathlib import Path
 
 REACH_KM = 75  # farther from any mapped line, a community is treated as off the mapped grid
 HALF_KM = 150  # the distance at which a plant counts for half; decay() in web/src/main.ts
-NONE, PLANT = -2, -1  # feeder values: no known source; the main source connects right here
 
 LETTER = {"A": "NL", "B": "NS", "C": "PE", "E": "NB", "G": "QC", "H": "QC", "J": "QC", "K": "ON",
           "L": "ON", "M": "ON", "N": "ON", "P": "ON", "R": "MB", "S": "SK", "T": "AB", "V": "BC", "Y": "YT"}
@@ -79,66 +79,55 @@ def decay(km: float) -> float:
     return 1 / (1 + (km / HALF_KM) ** 2)
 
 
-def feeders(province: list[str | None], edges: list[tuple[int, int, float]],
-            sources: list[tuple[int, float, float]]) -> list[int]:
-    """For each node, the edge toward its main source, or PLANT or NONE.
+def chains(province: list[str | None], edges: list[tuple[int, int, float]],
+           sources: list[tuple[int, float, float, str]]) -> list[list[int] | None]:
+    """For each node, the edges that bring it more than half its power, nearest first.
 
-    sources: (node, average MW, km from the plant to the node). Plants only serve their own
-    province, as in the site's traces."""
-    adjacent = defaultdict(list)
+    Empty when no single line does; None when no plant in its province reaches it.
+    sources: (node, average MW, km from the plant to the node, the plant's province)."""
+    adjacent = [[] for _ in province]
     for k, (a, b, km) in enumerate(edges):
-        if a != b and province[a] and province[a] == province[b]:
+        if a != b:
             adjacent[a].append((b, km, k))
             adjacent[b].append((a, km, k))
-    best = [0.0] * len(province)
-    feeder = [NONE] * len(province)
-    for start, mw, link in sources:
-        if mw <= 0 or not province[start]:
+    plants = defaultdict(lambda: defaultdict(list))
+    for node, mw, link, code in sources:
+        if mw > 0:
+            plants[code][node].append((mw, link))
+    return [chain(i, adjacent, plants[code]) if code in plants else None for i, code in enumerate(province)]
+
+
+def chain(start: int, adjacent: list, plants: dict[int, list[tuple[float, float]]]) -> list[int] | None:
+    dist, via, order, done = {start: 0.0}, {}, [], set()
+    heap = [(0.0, start)]
+    left = len(plants)
+    while heap and left:
+        d, node = heapq.heappop(heap)
+        if node in done:
             continue
-        dist = {start: link}
-        via = {start: PLANT}
-        heap = [(link, start)]
-        while heap:
-            d, node = heapq.heappop(heap)
-            if d > dist[node]:
-                continue
-            value = mw * decay(d)
-            if value > best[node]:
-                best[node], feeder[node] = value, via[node]
-            for other, km, k in adjacent[node]:
-                nd = d + km
-                if nd < dist.get(other, math.inf):
-                    dist[other], via[other] = nd, k
-                    heapq.heappush(heap, (nd, other))
-    return feeder
-
-
-def totals(feeder: list[int], edges: list[tuple[int, int, float]], at_node: list[float]) -> list[float]:
-    """People at each node plus everyone whose power comes through it."""
-    def parent(i: int) -> int:
-        if feeder[i] < 0:
-            return -1
-        a, b, _ = edges[feeder[i]]
-        return b if a == i else a
-    waiting = [0] * len(feeder)
-    for i in range(len(feeder)):
-        if parent(i) >= 0:
-            waiting[parent(i)] += 1
-    total = list(at_node)
-    ready = [i for i, n in enumerate(waiting) if n == 0]
-    done = 0
-    while ready:
-        i = ready.pop()
-        done += 1
-        p = parent(i)
-        if p >= 0:
-            total[p] += total[i]
-            waiting[p] -= 1
-            if waiting[p] == 0:
-                ready.append(p)
-    if done != len(feeder):
-        raise ValueError("Feeders form a loop")
-    return total
+        done.add(node)
+        order.append(node)
+        left -= node in plants
+        for other, km, k in adjacent[node]:
+            if d + km < dist.get(other, math.inf):
+                dist[other], via[other] = d + km, (node, k)
+                heapq.heappush(heap, (d + km, other))
+    # Add up, from the far ends back to the start, the power arriving through each node.
+    power = {n: sum(mw * decay(dist[n] + link) for mw, link in plants.get(n, ())) for n in order}
+    main: dict[int, int] = {}
+    for node in reversed(order):
+        if node != start:
+            parent = via[node][0]
+            power[parent] += power[node]
+            if parent not in main or power[node] > power[main[parent]]:
+                main[parent] = node
+    if not power[start]:
+        return None
+    out, node = [], start
+    while node in main and power[main[node]] > power[start] / 2:
+        node = main[node]
+        out.append(via[node][1])
+    return out
 
 
 class Nearest:
@@ -146,11 +135,11 @@ class Nearest:
 
     CELL = 0.5
 
-    def __init__(self, nodes, province, feeder) -> None:
+    def __init__(self, nodes, province, chain) -> None:
         self.nodes = nodes
         self.buckets = defaultdict(list)
         for i, (x, y) in enumerate(nodes):
-            if feeder[i] != NONE:
+            if chain[i] is not None:
                 self.buckets[province[i], math.floor(x / self.CELL), math.floor(y / self.CELL)].append(i)
 
     def __call__(self, lon: float, lat: float, code: str | None) -> int | None:
@@ -169,12 +158,12 @@ class Nearest:
         return best
 
 
-def estimate(nodes, province, edges, sources, population, spread, cell: float) -> tuple[list[int], list[int], dict[str, float]]:
-    """(feeder per node, people per node, share of each province's people placed on the grid).
+def estimate(nodes, province, edges, sources, population, spread, cell: float):
+    """(chain per node, people at each node, share of each province's people placed on the grid).
 
     spread: {FSA: [[ix, iy, addresses], …]} in squares of `cell` degrees."""
-    feeder = feeders(province, edges, sources)
-    nearest = Nearest(nodes, province, feeder)
+    chain_of = chains(province, edges, sources)
+    nearest = Nearest(nodes, province, chain_of)
     at_node = [0.0] * len(nodes)
     placed, everyone = defaultdict(float), defaultdict(float)
     found: dict[tuple[int, int, str], int | None] = {}
@@ -193,6 +182,27 @@ def estimate(nodes, province, edges, sources, population, spread, cell: float) -
                 share = people * n / addresses
                 at_node[found[key]] += share
                 placed[code] += share
-    people = [round(v) for v in totals(feeder, edges, at_node)]
     coverage = {code: round(placed[code] / total, 3) for code, total in sorted(everyone.items()) if total}
-    return feeder, people, coverage
+    return chain_of, [round(v) for v in at_node], coverage
+
+
+def path_nodes(start: int, chain: list[int], edges) -> list[int]:
+    """The nodes a chain passes, from its start."""
+    out = [start]
+    for k in chain:
+        a, b = edges[k][0], edges[k][1]
+        out.append(b if a == out[-1] else a)
+    return out
+
+
+def dependents(node: int, chain_of, at_node, edges) -> int:
+    """People who depend on the line feeding a node, or on the node itself when no single line
+    feeds it. The site does the same in web/src/people.ts."""
+    first = chain_of[node][0] if chain_of[node] else None
+    total = 0
+    for i, chain in enumerate(chain_of):
+        if chain is None or not at_node[i]:
+            continue
+        if (first in chain) if first is not None else (node in path_nodes(i, chain, edges)):
+            total += at_node[i]
+    return total

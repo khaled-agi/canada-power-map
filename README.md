@@ -52,8 +52,8 @@ plants feeding it are weighted by their output and their distance along the line
 
 **People on a line:** no utility publishes this. `pipeline/grid_people.py` spreads each postal
 area's 2021 Census population over its addresses, joins each 0.05° square to the nearest mapped
-grid point in its province (up to 75 km), and follows the lines toward the plant that counts most
-there. Everyone beyond a line is counted once. Real grids can reroute, so this is who a line
+grid point in its province (up to 75 km), and routes every plant's share of its power along the
+lines. A line's number is everyone who gets more than half their power through it. Real grids can reroute, so this is who a line
 normally serves, not who would lose power if it failed. **People without power** is utility
 customers times the province's average people per home; customers also include businesses.
 
