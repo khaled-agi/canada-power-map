@@ -37,6 +37,9 @@ This project follows its architecture and ideas with its own code and Canadian d
   outages and planned work within 25 km. The **Live grid events** workflow reads every feed each
   15 minutes and publishes `live.json` to the `live` branch; the site re-reads it every 5 minutes.
   Not covered yet: ATCO (its map needs a sign-in), the territories, and smaller local utilities.
+- **People:** a traced place shows about how many people depend on the line feeding it, outlines
+  that line and the lines beyond it, and counts the current outages among those people. Outages
+  are shown as people as well as utility customers. Both are estimates: see below.
 - **Base map:** Canada alone, drawn on the page itself: OpenStreetMap's provincial borders and
   coastline (via Overture), simplified together so neighbouring provinces share one border, with
   a finer set once zoomed in; lakes and rivers cut at the border, and city names.
@@ -46,6 +49,13 @@ generation by province comes from Statistics Canada. Outside Ontario, each fuel'
 shape is estimated from those monthly totals, and each plant's output is its share of its
 province's capacity for that fuel. A traced place's mix is its province's mix at that hour; the
 plants feeding it are weighted by their output and their distance along the lines.
+
+**People on a line:** no utility publishes this. `pipeline/grid_people.py` spreads each postal
+area's 2021 Census population over its addresses, joins each 0.05° square to the nearest mapped
+grid point in its province (up to 75 km), and follows the lines toward the plant that counts most
+there. Everyone beyond a line is counted once. Real grids can reroute, so this is who a line
+normally serves, not who would lose power if it failed. **People without power** is utility
+customers times the province's average people per home; customers also include businesses.
 
 ## Docs
 
@@ -91,6 +101,7 @@ by `.github/workflows/live.yml` on its own branch, so it doesn't redeploy the si
 - Plants: [WRI Global Power Plant Database](https://datasets.wri.org/datasets/global-power-plant-database) (CC BY 4.0), mostly from Natural Resources Canada
 - Generation: Statistics Canada, table 25-10-0015-01 (Open Government Licence – Canada)
 - Ontario hourly output and prices: [IESO](https://reports-public.ieso.ca/public/)
+- Population and homes by postal area: Statistics Canada, 2021 Census, table 98-10-0019-01 (Statistics Canada Open Licence)
 - Retail prices: Hydro-Québec, *Comparison of Electricity Prices in Major North American Cities*, 2025
 - Power lines and postal areas: [Overture Maps](https://overturemaps.org/) infrastructure and address layers; the lines come from OpenStreetMap (© OpenStreetMap contributors, ODbL)
 - Province and territory outlines: OpenStreetMap boundaries and coastline via Overture Maps' divisions layer (ODbL); lakes, rivers and city names: Natural Earth (public domain)

@@ -65,6 +65,20 @@ try{
   await page.mouse.move(pt.x,pt.y);await page.locator('#tip').filter({hasText:'QA scheduled work'}).waitFor({state:'visible'});await page.mouse.click(pt.x,pt.y);await visible(page,'#back-event');assert.match(await page.locator('#panel').innerText(),/QA scheduled work/);
   await page.locator('#back-event').click();
  }
+ // A traced place says how many people depend on its line, and which outages are among them.
+ {
+  const line=await context(1440,900);
+  await go(line.page,'?at=43.7,-79.4');await visible(line.page,'#line-people');
+  assert.match(await line.page.locator('#line-people .line-count').innerText(),/^About [\d.,]+ (million )?people$/);
+  if(!real){
+   await line.page.locator('#line-people .line-out').filter({hasText:/1 outage among them now\. About 2\d0 people without power \(100 customers\)/}).waitFor({state:'visible'});
+   await line.page.locator('#views [data-view=outages]').click();
+   assert.match(await line.page.locator('#panel .headline').innerText(),/^About 2\d0 people without power$/);
+   await line.page.locator('button[data-event^="outage:"]').first().click();
+   assert.match(await line.page.locator('.people-est').innerText(),/About 2\d0 people/);
+  }
+  await line.ctx.close();
+ }
  await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');
  await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').evaluate(el=>{el.value='6';el.dispatchEvent(new Event('input',{bubbles:true}))});
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);

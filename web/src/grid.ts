@@ -3,6 +3,7 @@
 // All geometry is in projected units (unit sphere, see projection.ts); 1 unit ≈ 6371 km.
 
 import type { Fuel } from './fuels';
+import type { PeopleFile } from './people';
 import { project } from './projection';
 
 export const EARTH_KM = 6371;
@@ -16,6 +17,8 @@ export interface GridFile {
   plants: ([number, number] | null)[];
   /** FSA → [lon, lat, province, city], lon and lat in 1/1000 degree. */
   fsa: Record<string, [number, number, string, string]>;
+  /** Who depends on each line; missing from older files. */
+  people?: PeopleFile;
 }
 
 export interface Edge {

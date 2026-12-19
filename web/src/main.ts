@@ -9,8 +9,9 @@ import { pie, priceChart, stackedChart } from './chart';
 import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type PricesFile, type Province, type RemoteEnergy } from './data';
 import { globalField, regionalField, type FieldPoint } from './field';
 import { FUEL_COLOR, FUELS, GRID_ORDER, fuelIcon, priceColor, rgb, type Fuel } from './fuels';
-import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Fsa, type GridFile, type Polyline } from './grid';
+import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Edge, type Fsa, type GridFile, type Polyline } from './grid';
 import { instant, loadLive, PROVINCE_ZONE, stampIn, type GridEvent, type Live } from './live';
+import { People, type Supply } from './people';
 import { project, unproject } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
 
@@ -55,6 +56,8 @@ interface Trace {
   pool: { plant: Plant; decay: number }[];
   /** This place's mix this hour: nearer plants count for more. */
   mix: Map<Fuel, number>;
+  /** The line feeding the place and who else depends on it, when known. */
+  supply: Supply | null;
   startedAt: number;
 }
 
@@ -128,6 +131,7 @@ let manifest: Manifest;
 let plantsFile: PlantsFile;
 let pricesFile: PricesFile;
 let grid: Grid | null = null;
+let people: People | null = null;
 let base: Base | null = null;
 let places: Places | null = null;
 let shapes: Shape[] = [];
@@ -893,6 +897,7 @@ function drawTrace(trace: Trace, time: number, dpr: number): Box[] {
   const order = [...trace.sources].sort((a, b) => a.shown - b.shown);
   inWorld(dpr);
   ctx.lineCap = ctx.lineJoin = 'round';
+  if (trace.supply) drawSupply(trace.supply, drawn);
   for (const s of order) {
     if (drawn <= 0) break;
     const col = FUEL_COLOR[s.plant.fuel];
@@ -980,6 +985,28 @@ function drawTrace(trace: Trace, time: number, dpr: number): Box[] {
   ctx.strokeStyle = '#fff';
   ctx.stroke();
   return drawLabels(trace, shown);
+}
+
+/** The line feeding the place, and fainter, the lines beyond it that depend on it. */
+function drawSupply({ edge, beyond }: Supply, alpha: number) {
+  const { scale } = state.transform;
+  const lines = (edges: Edge[]) => {
+    ctx.beginPath();
+    for (const e of edges) addStretch(ctx, e, 0, e.along[e.along.length - 1]);
+    ctx.stroke();
+  };
+  ctx.setLineDash([]);
+  ctx.strokeStyle = rgb(INK, 0.55 * alpha);
+  ctx.lineWidth = 1.8 / scale;
+  lines(beyond);
+  if (!edge) return;
+  // Wider than any route, so it still shows as an outline under the route's colour.
+  ctx.strokeStyle = rgb(INK, 0.9 * alpha);
+  ctx.lineWidth = 11 / scale;
+  lines([edge]);
+  ctx.strokeStyle = rgb(PAGE, alpha);
+  ctx.lineWidth = 8 / scale;
+  lines([edge]);
 }
 
 /** Plant names beside their dots, skipping any that would overlap. */
@@ -1160,7 +1187,7 @@ function groupAt(cx: number, cy: number): OutageGroup | null {
 }
 
 function groupTip(g: OutageGroup): string {
-  const customers = g.customers ? t('customers', { n: fmtNumber(g.customers) }) : t('customersUnknown');
+  const customers = [aboutPeople(g.members), g.customers ? t('customers', { n: fmtNumber(g.customers) }) : t('customersUnknown')].filter(Boolean).join(' · ');
   return `<span>${t('outageGroup', { n: String(g.members.length), customers })}</span>`;
 }
 
@@ -1321,12 +1348,29 @@ function span(e: GridEvent): string {
   return `${start} – ${end.includes(', ') && start.split(', ')[0] === end.split(', ')[0] ? end.split(', ').pop() : end}`;
 }
 
+/** An estimate, rounded so it doesn't look more exact than it is: "84,000 people". */
+function peopleText(n: number): string {
+  if (n >= 999500) {
+    const m = n / 1e6;
+    const v = m.toLocaleString(locale(), { maximumFractionDigits: 1 });
+    return t(state.lang === 'fr' && m < 1.95 ? 'peopleMillion1' : 'peopleMillion', { n: v });
+  }
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1);
+  const v = Math.round(n / step) * step;
+  return v <= 1 ? t('people1') : t('peopleN', { n: fmtNumber(v) });
+}
+/** "About 20,000 people", or null when it can't be worked out. */
+function aboutPeople(events: GridEvent[]): string | null {
+  const n = people?.persons(events);
+  return n ? t('aboutPeople', { people: peopleText(n) }) : null;
+}
+
 function customersText(e: GridEvent): string {
   return e.customers ? t('customers', { n: fmtNumber(e.customers) }) : t('customersUnknown');
 }
 
 function eventTip(e: GridEvent): string {
-  const customers = customersText(e);
+  const customers = [aboutPeople([e]), customersText(e)].filter(Boolean).join(' · ');
   if (e.kind === 'outage') {
     return `<strong>${t('outageAt', { place: eventPlace(e) })}</strong><span>${customers} · ${t(`cause_${e.cause || 'unknown'}` as Key)}</span>
       ${e.start ? `<span>${t('since', { time: when(e.start, e.province) })}</span>` : ''}
@@ -1492,6 +1536,7 @@ function renderEvent(e: GridEvent): string {
     .filter((x) => x !== e && Math.hypot(x.p[0] - e.p[0], x.p[1] - e.p[1]) * EARTH_KM <= 25);
   const index = (x: GridEvent) => (x.kind === 'outage' ? live!.outages : live!.planned).indexOf(x);
   let headline: string, status: string;
+  const est = aboutPeople([e]), size = people?.perHome(e.province);
   if (e.kind === 'outage') {
     headline = e.customers ? t('evOutHeadline', { n: fmtNumber(e.customers) }) : t('evOutHeadlineUnknown');
     status = since ? t('evOutFor', { d: duration(now - since.getTime()), time: when(e.start, e.province) }).replace('..', '.') : t('evOutSinceUnknown');
@@ -1511,6 +1556,7 @@ function renderEvent(e: GridEvent): string {
   return `<button type="button" class="back" id="back-event"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>${t('back')}</button>
     <p class="eyebrow">${e.kind === 'outage' ? `<span class="live-dot"></span>${t('evOutage')}` : t('evPlanned')} · ${eventPlace(e)}, ${e.province}</p>
     <h1 class="headline headline-event">${headline}</h1>
+    ${est ? `<p class="people-est">${est} <small>${t('perHome', { size: size!.toLocaleString(locale(), { maximumFractionDigits: 1 }) })}</small></p>` : ''}
     <p class="subline">${status}</p>
     <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <p class="mini-title">${t('checkTitle')}</p>
@@ -1578,7 +1624,7 @@ function computeTrace(fsa: Fsa): Trace {
     covered += v;
   }
   const pool = all.map((s) => ({ plant: s.plant, decay: decay(s.km) }));
-  const trace: Trace = { fsa, sources: kept, pool, mix: new Map(), startedAt: 0 };
+  const trace: Trace = { fsa, sources: kept, pool, mix: new Map(), supply: people?.supply(fsa.p, code) ?? null, startedAt: 0 };
   updateShares(trace);
   for (const s of kept) s.shown = s.share;
   return trace;
@@ -1961,7 +2007,7 @@ function eventItem(e: GridEvent, i: number): string {
     : span(e);
   return `<li><button type="button" class="event-row" data-event="${e.kind}:${i}"><span class="ev-dot ev-${e.kind}"></span>
     <span class="ev-text"><span class="ev-place">${eventPlace(e)}, ${e.province}</span><span class="ev-when">${detail} · ${e.utility}</span></span>
-    <span class="ev-n">${e.customers ? fmtNumber(e.customers) : '—'}</span><span class="event-chevron" aria-hidden="true">›</span></button></li>`;
+    <span class="ev-n">${e.customers ? `${fmtNumber(e.customers)}<small>${t('customersShort')}</small>` : '—'}</span><span class="event-chevron" aria-hidden="true">›</span></button></li>`;
 }
 
 function eventsLegend(): string {
@@ -1972,8 +2018,9 @@ function eventsLegend(): string {
 function liveStrip(): string {
   if (!live) return '';
   const customers = live.outages.reduce((sum, e) => sum + e.customers, 0);
+  const about = aboutPeople(live.outages);
   return `<button type="button" class="live-strip" data-goto="outages">
-    <span class="live-text"><span class="live-dot"></span><strong>${t('liveEyebrow')}</strong> · ${live.outages.length ? t('liveStrip', { n: fmtNumber(customers), outages: fmtNumber(live.outages.length) }) : t('outagesNone')} · ${t('plannedStrip', { n: fmtNumber(upcoming().length) })}</span>
+    <span class="live-text"><span class="live-dot"></span><strong>${t('liveEyebrow')}</strong> · ${live.outages.length ? (about ? t('liveStripPeople', { about, n: fmtNumber(customers), outages: fmtNumber(live.outages.length) }) : t('liveStrip', { n: fmtNumber(customers), outages: fmtNumber(live.outages.length) })) : t('outagesNone')} · ${t('plannedStrip', { n: fmtNumber(upcoming().length) })}</span>
     <span class="live-go">${t('seeOutages')} →</span></button>`;
 }
 
@@ -2002,11 +2049,13 @@ function renderOutages() {
     byProvince.set(e.province, (byProvince.get(e.province) ?? 0) + e.customers);
     countIn.set(e.province, (countIn.get(e.province) ?? 0) + 1);
   }
+  const about = aboutPeople(out);
   const covered = live.sources.filter((x) => x.ok).map((x) => x.name);
   const failed = live.sources.filter((x) => !x.ok).map((x) => x.name);
   const index = (e: GridEvent) => (e.kind === 'outage' ? live!.outages : live!.planned).indexOf(e);
   return `<p class="eyebrow"><span class="live-dot"></span>${t('liveEyebrow')} · ${t('updated', { time: updated })}</p>
-    <h1 class="headline">${out.length ? t('outagesHeadline', { n: fmtNumber(customers) }) : t('outagesNone')}</h1>
+    <h1 class="headline">${out.length ? (about ? t('outagesHeadlinePeople', { about }) : t('outagesHeadline', { n: fmtNumber(customers) })) : t('outagesNone')}</h1>
+    ${out.length && about ? `<p class="people-est">${t('outagesReported', { n: fmtNumber(customers) })}</p>` : ''}
     <p class="subline">${t('outagesSub', { outages: fmtNumber(out.length), planned: fmtNumber(planned.length), customers: fmtNumber(planned.reduce((s, e) => s + e.customers, 0)) })}</p>
     ${eventsLegend()}
     ${byProvince.size ? `<p class="mini-title">${t('outByProvince')}</p><div class="prov-out">${[...byProvince].sort((a, b) => b[1] - a[1]).map(([code, n]) => `<span><strong>${code}</strong> ${n ? fmtNumber(n) : t('nOutages', { n: String(countIn.get(code)) })}</span>`).join('')}</div>` : ''}
@@ -2027,6 +2076,30 @@ function nearbyEvents(fsa: Fsa): string {
   const index = (e: GridEvent) => (e.kind === 'outage' ? live!.outages : live!.planned).indexOf(e);
   return `<p class="mini-title">${t('nearbyTitle')}</p>
     ${near.length ? `<ol class="events-list">${near.slice(0, 4).map((e) => eventItem(e, index(e))).join('')}</ol>${near.length > 4 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 4) })}</p>` : ''}` : `<p class="note small">${t('nearbyNone')}</p>`}`;
+}
+
+/** How many people depend on the line feeding a traced place, and how many of them are out. */
+function dependsOnLine({ fsa, supply }: Trace): string {
+  if (!people) return '';
+  const title = `<p class="mini-title">${t('lineTitle')}</p>`;
+  if (!supply) return `${title}<p class="note small">${t('lineNone', { fsa: fsa.code })}</p>`;
+  const { edge, km } = supply;
+  const covered = people.coverage(fsa.province);
+  const what = t(!edge ? 'lineHub' : edge.kv ? 'lineFeeds' : 'lineFeedsNoKv', { kv: String(edge?.kv ?? ''), fsa: fsa.code, km: fmtKm(km) });
+  let now = '';
+  if (live?.provinces.has(fsa.province)) {
+    const out = live.outages.filter((e) => people!.reaches(supply, e));
+    const customers = out.reduce((sum, e) => sum + e.customers, 0);
+    const about = aboutPeople(out);
+    const time = live.updated.toLocaleString(locale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: PROVINCE_ZONE[fsa.province] ?? 'America/Toronto' });
+    now = `<div class="line-now${out.length ? ' line-out' : ''}">${out.length
+      ? `<span class="live-dot"></span>${t(out.length === 1 ? 'lineOut1' : 'lineOut', { n: fmtNumber(out.length) })} ${about ? t('lineOutPeople', { about, customers: fmtNumber(customers) }) : t('lineOutUnknown')}`
+      : t('lineNoOut')} <small>${t('lineAsOf', { time })}</small></div>`;
+  } else if (live) now = `<div class="line-now"><small>${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</small></div>`;
+  return `${title}<div class="line-people" id="line-people">
+    <p class="line-count">${t('aboutPeople', { people: peopleText(supply.people) })}</p>
+    <p>${what}</p>${now}
+    <p class="note small">${covered < 0.9 ? `${t('linePartial', { pct: pct(covered), province: provinceName(fsa.province) })} ` : ''}${t('lineNote')}</p></div>`;
 }
 
 function provinceLine(code: string): string {
@@ -2056,6 +2129,7 @@ function renderPlace(trace: Trace) {
     <h1 class="headline">${pct(topShare)} ${t(topFuel).toLowerCase()}</h1>
     <p class="subline">${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
     <p class="supplier"><span>${t('supplier')}</span><strong>${supplierName(code)}</strong></p>
+    ${dependsOnLine(trace)}
     ${nearbyEvents(fsa)}
     ${localConditions(fsa)}
     <div class="place-mix">
@@ -2481,6 +2555,7 @@ async function main() {
     plantsFile = p;
     pricesFile = pr;
     if (g) grid = new Grid(g);
+    if (grid && g?.people) people = new People(grid, g.people);
   } catch (error) {
     panel.innerHTML = `<p class="subline">${(error as Error).message}</p>`;
     return;

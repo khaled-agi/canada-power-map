@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 — people on a line, people without power (not yet run in CI or deployed)
+- A traced place shows about how many people depend on the line feeding it, outlines that line and the lines beyond it, and says which current outages are among them (EN/FR).
+- Outages, the landing strip, map tips and outage details show people as well as utility customers. Outage lists label their numbers as customers.
+- New `pipeline/grid_people.py` with unit tests; new source: Statistics Canada table 98-10-0019-01.
+- Verified locally with synthetic lines, postal areas and census rows, real plants and a real live.json: 33 Python tests, build and Chromium smoke. Counts on real data need this change's CI and a production check.
+
 ## 2026-12-14 — sharper map on Retina screens and phones (local only; not committed)
 - The detailed 1:10m outlines are now chosen by device pixels, not by zoom alone: whenever the national outlines (simplified by ~0.025°, ~2.8 km) would be off by more than half a device pixel. Retina laptops and phones get the detailed coast at the national view instead of jagged outlines; standard screens are unchanged until 1.8× zoom as before.
 - While the camera moves, the lighter national outlines are used below 1.8× zoom and the map sharpens ~160 ms after it stops, so animation and zooming stay as fast as before.

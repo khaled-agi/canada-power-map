@@ -12,6 +12,11 @@ Output: data/grid/grid.<hash>.json, listed in map.json under "grid":
             a is the end nearer the plant that colours the line, so power pulses run from a to b
   plants    per plant row: [node, link km] or null when no line is within reach
   fsa       {FSA: [lon, lat, province, city]} in 1/1000 degree
+  people    who depends on each line, estimated (see grid_people.py):
+            feeder    per node: the edge toward its main source, -1 at that source, -2 unknown
+            count     per node: people served through it, so also through its feeder
+            province  per node: index into `codes`, or -1
+            household people per occupied home, coverage share of people placed, reachKm
 
 Lines are split wherever another line ends on one of their towers, and line ends within
 SUBSTATION_KM of each other are joined, because separate OpenStreetMap lines meet in a
@@ -28,7 +33,8 @@ import sys
 from collections import defaultdict
 
 from build_map import CACHE, OUT, SCALE, simplify, write_hashed
-from build_heat import FUELS, province_polygons, inside
+from build_heat import FUELS, locate, province_polygons, inside
+import grid_people
 
 RAW = CACHE / "raw"
 MIN_KV = 60  # below this a line is distribution, not transmission
@@ -167,6 +173,38 @@ def components(n: int, edges) -> list[int]:
     return [find(i) for i in range(n)]
 
 
+def people_on_lines(nodes, edges, plants, links) -> dict:
+    """Estimate who depends on each line; grid_people.py explains how."""
+    polygons = province_polygons()
+    province = [locate(x, y, polygons) for x, y in nodes]
+    sources = []
+    for row, link in zip(plants["rows"], links):
+        months = plants["profiles"].get(row[1], {}).get(plants["fuels"][row[2]])
+        if link is None or not months:
+            continue
+        hours = [v for month in months if month for v in month]
+        sources.append((link[0], row[6] * sum(hours) / len(hours), link[1]))
+    population = grid_people.load_population(RAW / "statcan_19" / "98100019.csv")
+    places = json.loads((RAW / "fsa_centroids.json").read_text())
+    feeder, count, coverage = grid_people.estimate(
+        nodes, province, [(e["a"], e["b"], e["km"]) for e in edges], sources,
+        population, places["spread"], places["cell"])
+    print(f"people placed on the grid, by province: {coverage}", file=sys.stderr)
+    for i in sorted((i for i in range(len(nodes)) if feeder[i] >= 0), key=lambda i: -count[i])[:5]:
+        print(f"  busiest line: {count[i]:,} people near {nodes[i][1]:.2f}, {nodes[i][0]:.2f}", file=sys.stderr)
+    codes = sorted({p for p in province if p})
+    return {
+        "year": 2021,
+        "reachKm": grid_people.REACH_KM,
+        "codes": codes,
+        "province": [codes.index(p) if p else -1 for p in province],
+        "feeder": feeder,
+        "count": count,
+        "household": grid_people.household_sizes(population),
+        "coverage": coverage,
+    }
+
+
 def main() -> None:
     where = Locator()
     lines = load_lines(where)
@@ -276,6 +314,7 @@ def main() -> None:
         fsa[code] = [round(lon * SCALE), round(lat * SCALE), prov, city]
     print(f"{len(fsa)} FSAs", file=sys.stderr)
 
+    people = people_on_lines(nodes, edges, plants, links)
     stem = write_hashed("grid", "grid", {
         "notice": "Power lines from Overture Maps (derived from OpenStreetMap, ODbL). "
                   "FSA points are the mean of Overture address points in each FSA.",
@@ -284,6 +323,7 @@ def main() -> None:
         "edges": edge_flat,
         "plants": links,
         "fsa": fsa,
+        "people": people,
     })
     manifest["grid"] = stem
     (OUT / "map.json").write_text(json.dumps(manifest, separators=(",", ":")))

@@ -7,6 +7,7 @@ The most common city among its addresses names the FSA.
 Writes pipeline/.cache/raw/fsa_centroids.json: {"FSA": [lon, lat, addresses, city], …}
 and, so a click anywhere can be named, the FSA and city most addresses have in each CELL-degree
 square: "cells": {"ix,iy": [FSA, city, addresses]} with ix = floor(lon / CELL), iy = floor(lat / CELL).
+"spread" lists where each FSA's addresses are, for placing its population: {FSA: [[ix, iy, addresses], …]}.
 """
 
 from __future__ import annotations
@@ -73,10 +74,16 @@ def main() -> None:
         for k, s in sorted(sums.items())
     }
     by_cell = {}
+    spread: dict[str, list[list[int]]] = defaultdict(list)
     for (ix, iy), counter in cells.items():
         (fsa, city), n = counter.most_common(1)[0]
         by_cell[f"{ix},{iy}"] = [fsa, title(city) if city else "", sum(counter.values())]
-    (CACHE / "raw" / "fsa_centroids.json").write_text(json.dumps({"release": release, "cell": CELL, "fsa": out, "cells": by_cell}))
+        here: Counter = Counter()
+        for (code, _), count in counter.items():
+            here[code] += count
+        for code, count in here.items():
+            spread[code].append([ix, iy, count])
+    (CACHE / "raw" / "fsa_centroids.json").write_text(json.dumps({"release": release, "cell": CELL, "fsa": out, "cells": by_cell, "spread": spread}))
     print(f"{len(by_cell)} cells", file=sys.stderr)
     print(f"wrote {len(out)} FSAs from {seen:,} addresses", file=sys.stderr)
 
