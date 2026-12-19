@@ -17,7 +17,8 @@ Output: data/grid/grid.<hash>.json, listed in map.json under "grid":
                       empty when no single line does, null when no plant reaches it
             people    per node: the people whose nearest grid point it is
             province  per node: index into `codes`, or -1
-            household people per occupied home, coverage share of people placed, reachKm
+            household people per occupied home, coverage share of people placed, reachKm,
+            cell      degrees: places join the grid by square, from the middle of the square
 
 Lines are split wherever another line ends on one of their towers, and line ends within
 SUBSTATION_KM of each other are joined, because separate OpenStreetMap lines meet in a
@@ -204,6 +205,9 @@ def people_on_lines(nodes, edges, plants, links) -> dict:
         if code not in places["fsa"]:
             continue
         lon, lat, _, city = places["fsa"][code]
+        # By square, as population is placed and as the site looks places up.
+        cell = places["cell"]
+        lon, lat = (math.floor(lon / cell) + 0.5) * cell, (math.floor(lat / cell) + 0.5) * cell
         node = nearest(lon, lat, grid_people.province_of(code))
         if node is not None:
             kind = "line" if chain[node] else "connection"
@@ -212,6 +216,7 @@ def people_on_lines(nodes, edges, plants, links) -> dict:
     return {
         "year": 2021,
         "reachKm": grid_people.REACH_KM,
+        "cell": places["cell"],
         "codes": codes,
         "province": [codes.index(p) if p else -1 for p in province],
         "chain": chain,

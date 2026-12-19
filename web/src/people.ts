@@ -4,11 +4,14 @@
 
 import { EARTH_KM, type Edge, type Grid } from './grid';
 import type { GridEvent } from './live';
+import { project, unproject } from './projection';
 
 export interface PeopleFile {
   year: number;
   /** Farther than this from a mapped line, a place is treated as off the mapped grid. */
   reachKm: number;
+  /** Population joins the grid by squares of this many degrees, from each square's middle. */
+  cell: number;
   codes: string[];
   /** Per node: index into codes, or -1. */
   province: number[];
@@ -41,9 +44,14 @@ export class People {
 
   constructor(private grid: Grid, private file: PeopleFile) {}
 
-  /** The grid point serving a place: the nearest in its province with a known source. */
-  private home([px, py]: [number, number], province: string): { node: number; km: number } | null {
+  /** The grid point serving a place: the nearest in its province with a known source. Looked up
+   *  from the middle of the place's square, so it's the point its neighbours were counted at. */
+  private home(p: [number, number], province: string): { node: number; km: number } | null {
     const { nodes } = this.grid;
+    const { cell } = this.file;
+    const middle = (v: number) => (Math.floor(v / cell) + 0.5) * cell;
+    const [lon, lat] = unproject(p[0], p[1]);
+    const [px, py] = project(middle(lon), middle(lat));
     const code = this.file.codes.indexOf(province);
     let node = -1, best = this.file.reachKm / EARTH_KM;
     for (let i = 0; i < this.file.chain.length; i++) {
@@ -51,7 +59,7 @@ export class People {
       const d = Math.hypot(nodes[2 * i] - px, nodes[2 * i + 1] - py);
       if (d < best) { best = d; node = i; }
     }
-    return node < 0 ? null : { node, km: best * EARTH_KM };
+    return node < 0 ? null : { node, km: Math.hypot(nodes[2 * node] - p[0], nodes[2 * node + 1] - p[1]) * EARTH_KM };
   }
 
   supply(p: [number, number], province: string): Supply | null {
