@@ -9,7 +9,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ['pipeline/outage_archive.py', 'pipeline/outage_analytics.py', 'pipeline/test_outage_analytics.py', '.github/workflows/archive.yml']
+    paths: ['pipeline/outage_archive.py', 'pipeline/outage_analytics.py', 'pipeline/test_outage_analytics.py', 'pipeline/test_outage_archive.py', '.github/workflows/archive.yml']
 permissions:
   contents: write
 concurrency:
@@ -22,20 +22,34 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - name: Test historical analytics
-        run: python3 -m unittest discover -s pipeline -p test_outage_analytics.py
+      - name: Test archive and historical analytics
+        run: python3 -m unittest discover -s pipeline -p 'test_outage_*.py'
       - name: Archive snapshot
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin outage-history && git worktree add -b archive-local "$RUNNER_TEMP/archive" FETCH_HEAD || {
-            git worktree add --detach "$RUNNER_TEMP/archive" HEAD
-            cd "$RUNNER_TEMP/archive"
-            git switch --orphan archive-local
+          # Connections to GitHub sometimes drop, so network steps get three tries.
+          retry() {
+            for attempt in 1 2 3; do
+              timeout 45 "$@" && return 0
+              echo "Attempt $attempt failed: $*"
+              sleep 5
+            done
+            return 1
           }
+          if retry git fetch origin outage-history; then
+            git worktree add -b archive-local "$RUNNER_TEMP/archive" FETCH_HEAD
+          else
+            # Start a new history only if the branch really doesn't exist (exit code 2).
+            found=0
+            timeout 45 git ls-remote --exit-code --heads origin outage-history || found=$?
+            [ "$found" -eq 2 ] || { echo "::error::Could not read the outage-history branch"; exit 1; }
+            git worktree add --detach "$RUNNER_TEMP/archive" HEAD
+            (cd "$RUNNER_TEMP/archive" && git switch --orphan archive-local)
+          fi
           python3 "$GITHUB_WORKSPACE/pipeline/outage_archive.py" "$RUNNER_TEMP/archive"
           cd "$RUNNER_TEMP/archive"
           git add .
           git diff --cached --quiet && exit 0
           git commit -m "Hourly outage observation"
-          git push origin HEAD:outage-history
+          retry git push origin HEAD:outage-history

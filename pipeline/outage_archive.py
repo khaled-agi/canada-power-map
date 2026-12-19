@@ -5,6 +5,7 @@ from outage_analytics import restoration, disruption
 from pathlib import Path
 from urllib.request import urlopen, Request
 UTC=dt.timezone.utc
+MAX_AGE=5400  # seconds; an older snapshot is never archived as a new observation
 def parse(s):return dt.datetime.fromisoformat(s.replace("Z","+00:00"))
 def key(r,source):
     # Composite identity is provisional: utilities can move or split outage markers.
@@ -13,11 +14,14 @@ def key(r,source):
 def main():
     root=Path(sys.argv[1]); root.mkdir(parents=True,exist_ok=True)
     d=json.load(urlopen(Request("https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/live.json?ts="+str(int(dt.datetime.now(UTC).timestamp())),headers={"User-Agent":"CanadaPowerMap"}),timeout=30))
-    when=parse(d["updated"]); now=dt.datetime.now(UTC)
-    if not 0<=(now-when).total_seconds()<5400:raise ValueError("Power snapshot too old")
+    when=parse(d["updated"]); now=dt.datetime.now(UTC); age=(now-when).total_seconds()
     prevpath=root/"tracking.json"
     prev=json.loads(prevpath.read_text()) if prevpath.exists() else {"active":{},"closed":[],"series":[]}
-    if prev.get("updated")==d["updated"]:return
+    # Nothing new to record is normal: GitHub often delays the live collection for hours.
+    if prev.get("updated")==d["updated"]:
+        if age>=MAX_AGE:print(f"::warning::Live snapshot is {age/3600:.1f} h old and already archived; waiting for the next live collection.")
+        return
+    if not 0<=age<MAX_AGE:raise ValueError("Power snapshot too old")
     good={s["name"] for s in d["sources"] if s["ok"] and s.get("scope")!="planned" and "planned notices only" not in s["name"]}
     active=prev["active"]; seen=set(); closed=prev["closed"]; current=[]
     for r in d["outages"]:
