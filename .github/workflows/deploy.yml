@@ -18,6 +18,8 @@ on:
       - 'pipeline/test_remote_energy.py'
       - 'pipeline/fetch_*.py'
       - 'pipeline/provinces_geo.py'
+      - 'pipeline/grid_people.py'
+      - 'pipeline/test_grid_people.py'
   schedule:
     - cron: '17 9 * * 1' # weekly, for new StatCan months and IESO days
   workflow_dispatch:

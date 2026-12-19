@@ -5,6 +5,7 @@ See docs/canada-data-plan.md for electricity modelling assumptions. Data is coll
 | Layer | Source | Coverage / caveat |
 |---|---|---|
 | Power outages | Utility public maps; live branch | 10 provinces, Yukon planned notices only; incomplete local utility coverage; every 15 min scheduled |
+| People on a line, people without power | Statistics Canada 2021 Census, table 98-10-0019-01, with mapped lines and addresses from Overture | Estimates, not utility data; method in pipeline/grid_people.py; blank more than 75 km from a mapped line; the build log prints the share of each province placed |
 | Northern candidates | https://www.ntpc.com/safety-environment-outages/outages ; https://www.qec.nu.ca/safety-outages/report-power-outage | Public notices, not automated territory-wide real-time counts |
 | Water | ECCC hydrometric-realtime | National reporting stations, measured readings, not flood warnings |
 | Air | ECCC aqhi-observations-realtime | Reporting locations only |

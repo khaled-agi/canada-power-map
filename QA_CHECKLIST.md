@@ -8,3 +8,4 @@
 - Check browser console, network errors, source timestamps, URL deep links, scroll/zoom, touch, keyboard and visual layout.
 - Confirm GitHub Pages deployment and public verification workflow for the exact commit. Check live/resilience/archive branches independently.
 - Record test evidence, coverage limitations, remaining defects and status. Do not mark unavailable data as passing live-data verification.
+- People on a line: in the Build data log, check the share of people placed in each province and that the busiest lines are plausible; then trace a city, a rural and a northern place.

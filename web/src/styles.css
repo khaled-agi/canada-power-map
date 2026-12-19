@@ -514,3 +514,17 @@ body[data-sheet='max'] { --sheet-h: calc(100dvh - var(--toolbar-bottom, 64px) - 
   .top > .find { grid-row: 2; }
   body[data-sheet='max'] .map-chips, body[data-sheet='max'] .map-tools, body[data-sheet='max'] .map-info { display: none; }
 }
+
+/* People who depend on a line, and people behind customer counts */
+.people-est { margin: 10px 0 0; font-size: 16px; line-height: 1.4; }
+.people-est small { color: var(--muted); font-size: 13px; }
+.ev-n { text-align: right; }
+.ev-n small { display: block; font-size: 11px; line-height: 1.1; color: var(--muted); }
+.line-people { font-size: 15px; line-height: 1.4; }
+.line-people p { margin: 4px 0 0; }
+.line-people .line-count { margin: 0; font-size: 30px; line-height: 1.1; }
+.line-people .note { margin-top: 8px; }
+.line-now { margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(34, 31, 26, 0.05); }
+.line-now.line-out { background: rgba(214, 64, 44, 0.1); }
+.line-now .live-dot { margin-right: 7px; vertical-align: 1px; }
+.line-now small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }

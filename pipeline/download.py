@@ -37,6 +37,11 @@ def main() -> None:
     with zipfile.ZipFile(RAW / "statcan_25100015.zip") as z:
         z.extractall(RAW / "statcan_15")
 
+    # 2021 Census population by postal area: a finished table, so it's only fetched once.
+    get("https://www150.statcan.gc.ca/n1/tbl/csv/98100019-eng.zip", "statcan_98100019.zip")
+    with zipfile.ZipFile(RAW / "statcan_98100019.zip") as z:
+        z.extractall(RAW / "statcan_19")
+
     this_year = date.today().year
     for year in (this_year - 1, this_year):
         get(f"{IESO}/GenOutputbyFuelHourly/PUB_GenOutputbyFuelHourly_{year}.xml",
