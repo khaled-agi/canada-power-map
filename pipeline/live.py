@@ -17,6 +17,7 @@ Writes web/public/data/live.json (or the first argument):
   areas      outage areas: [[lon0, lat0, dlon1, dlat1, …] in 1/10000 degree, …]
   planned    [lon, lat, customers, start, end, cause, province, place, source, more], not yet over
   restored   [{id, utility, lon, lat, …}] outages that ended in the last few hours, and how we know
+  trend      one total an hour for two days, then every six hours for two weeks, with a mark for which utilities it covers
   totals     customers and outages by state and province, computed once here
 Times are UTC, "YYYY-MM-DDTHH:MMZ", empty when unknown. customers is 0 when not given, and
 `more` says so: {id, state, why, first, last, late, unknown, atMost, history, sharedWith}.
@@ -974,7 +975,22 @@ def build(results: list[tuple[Feed, dict | None]], state: dict, now: datetime) -
     out["restored"] = [{k: e.get(k) for k in ("id", "utility", "lon", "lat", "customers", "start", "first", "last", "endedAt", "basis", "province", "place")}
                        for e in following["ended"] if e["state"] == "restored" and reconcile.hours_since(e["endedAt"], now) <= reconcile.SHOW_RESTORED_HOURS]
     out["totals"] = reconcile.totals(following)
-    following.update(health=health, planned=planned_state)
+    # One point an hour for two days, then one every six hours for two weeks, so the site can say
+    # how things changed. Each carries the set
+    # of utilities it covers: two totals compare only when that set is the same.
+    readable = sorted(s["id"] for s in out["sources"] if s["ok"] and s["scope"] != "planned" and not s["health"].get("frozen"))
+    trend, slots = [], set()
+    for p in state.get("trend", []):
+        age, slot = reconcile.hours_since(p["at"], now), p["at"][:11] + str(int(p["at"][11:13]) // 6)
+        if age <= 48 or (age <= 15 * 24 and slot not in slots):
+            trend.append(p)
+        slots.add(slot)
+    if not trend or reconcile.hours_since(trend[-1]["at"], now) >= 0.8:
+        active = out["totals"]["active"]
+        trend.append({"at": out["updated"], "outages": active["outages"], "customers": active["customers"],
+                      "of": hashlib.sha1("|".join(readable).encode()).hexdigest()[:8]})
+    out["trend"], out["covers"] = trend, hashlib.sha1("|".join(readable).encode()).hexdigest()[:8]
+    following.update(health=health, planned=planned_state, trend=trend)
     return out, following
 
 

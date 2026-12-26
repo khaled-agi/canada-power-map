@@ -59,9 +59,72 @@ try {
   await shot(page, 'outages-272-minutes');
   await done();
   ({ page, done } = await open('', { minutes: 272 }));
-  await page.locator('.live-strip').waitFor();
-  assert.match(await text(page, '.live-strip'), /Out of date[\s\S]*were out[\s\S]*4 h 32 min ago/);
+  await page.locator('#province-bars').waitFor();
+  assert.match(await text(page, '#panel h1'), /were without power/);
+  assert.match(await text(page, '.home-fresh'), /Out of date[\s\S]*4 h 32 min ago/);
+  assert.equal(await page.locator('#province-bars .bar:not(.bar-none)').count(), 0, 'no province shows a number from an old picture');
+  assert.equal(await page.locator('#largest').count(), 0);
   await shot(page, 'home-272-minutes');
+  await done();
+
+  // 2b. The overview: every number comes from the files, and says what it can't speak for.
+  const minutesAgo = (m) => new Date(Date.parse(live.updated) - m * MIN).toISOString().slice(0, 19) + 'Z';
+  const counted = edit(live, (d) => {
+    d.covers = 'same';
+    // Test values: two days of hourly readings, one from a different set of utilities.
+    d.trend = Array.from({ length: 48 }, (_, i) => ({ at: minutesAgo((47 - i) * 60), outages: active.outages + i - 47, customers: active.customers + (47 - i) * 100, of: i === 20 ? 'other' : 'same' }));
+  });
+  const demand = edit(recent, (r) => {
+    const h = { retrieved: live.updated, observed: minutesAgo(20), rows: 1 };
+    r.layers.demandOn = { ok: true, updated: live.updated, health: h, rows: [{ id: 'ON', province: 'ON', name: 'Ontario', time: minutesAgo(20), demand: 15210, generation: 16100, generationTime: minutesAgo(20), fuels: { nuclear: 9100, hydro: 4000, naturalGas: 3000 } }] };
+    delete r.layers.demandQc;
+  });
+  ({ page, done } = await open('', { power: counted, other: demand }));
+  await page.locator('#incidents, #demand .big').first().waitFor();
+  assert.match(await text(page, '#panel h1'), new RegExp(`^${number(active.customers)} customer`));
+  assert.match(await text(page, '#panel .subline'), /serving about \d+% of Canada’s customers\. Outages elsewhere aren’t counted/);
+  assert.match(await text(page, '.deltas'), /100 fewer than an hour ago[\s\S]*2,400 fewer than a day ago/);
+  assert.doesNotMatch(await text(page, '.deltas'), /week/);
+  assert.equal(await page.locator('.trend polyline').count(), 2, 'the line breaks where another set of utilities was read');
+  for (const [code, sum] of Object.entries(active.provinces)) if (sum.unknown < sum.outages) assert.ok((await text(page, `[data-province=${code}]`)).includes(number(sum.customers)), `${code} bar`);
+  for (const code of ['YT', 'NT', 'NU']) assert.match(await text(page, `[data-province=${code}]`), /Notices only/);
+  assert.match(await text(page, '[data-province=ON]'), /\*/);
+  const demandText = await text(page, '#demand');
+  assert.match(demandText, /Ontario[\s\S]*15\.2 GW[\s\S]*57% nuclear/);
+  assert.match(demandText, /Qu[ée]bec[\s\S]*Unavailable/, 'a missing operator is never filled in');
+  await shot(page, 'home-current');
+  if (shots) { await page.locator('.chart-head').first().evaluate((e) => e.scrollIntoView()); await shot(page, 'home-chart'); await page.locator('#incidents').evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot(page, 'home-feed'); await page.locator('#demand').evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot(page, 'home-demand'); }
+  await page.locator('[data-bars=share]').click();
+  assert.match(await text(page, '#province-bars'), /%/);
+  await page.locator('[data-province=ON]').click();
+  assert.match(page.url(), /show=outages.*in=on/);
+  await done();
+  ({ page, done } = await open('?lang=fr', { power: counted, other: demand, viewport: { width: 390, height: 844 } }));
+  await page.locator('#province-bars').waitFor();
+  assert.match(await text(page, '#panel h1'), /clients sans électricité/);
+  assert.ok(await page.evaluate(() => document.querySelector('#panel').scrollWidth <= innerWidth), 'nothing runs off a phone screen');
+  await shot(page, 'home-phone-fr');
+  if (shots) { await page.evaluate(() => { document.body.dataset.sheet = 'max'; }); await page.locator('#stats').evaluate((e) => e.scrollIntoView()); await shot(page, 'home-phone-fr-2'); }
+  await done();
+  // A reading from other utilities is never compared, and nothing is shown when warnings can't be read.
+  ({ page, done } = await open('', { power: edit(counted, (d) => { d.covers = 'fewer'; }), other: edit(demand, (r) => { delete r.layers.warnings; }) }));
+  await page.locator('#stats').waitFor();
+  assert.equal(await page.locator('.deltas, .trend').count(), 0);
+  await page.waitForFunction(() => /Not readable/.test(document.querySelector('#stats [data-layer]').textContent));
+  assert.match(await text(page, '#stats [data-layer]'), /—/);
+  await done();
+
+  // 2c. The coverage map and its table.
+  ({ page, done } = await open('?show=outages&coverage=1', { other: recent }));
+  await page.locator('#coverage .cover-track').first().waitFor();
+  await page.waitForFunction(() => document.querySelector('#map').dataset.coverage);
+  const levels = await page.locator('#map').getAttribute('data-coverage');
+  for (const x of ['BC:comprehensive', 'ON:partial', 'AB:partial', 'YT:notices', 'NU:notices']) assert.ok(levels.includes(x), x);
+  assert.match(await page.locator('#coverage').textContent(), /London Hydro[\s\S]*About 169,142 customers/);
+  await page.locator('#coverage').evaluate((e) => e.scrollIntoView());
+  await shot(page, 'coverage');
+  await page.locator('[data-coverage=toggle]').click();
+  assert.doesNotMatch(page.url(), /coverage=1/);
   await done();
 
   // 3. The December 21 record: listed, but apart, never as restored, never in the total.
@@ -127,7 +190,7 @@ try {
   // 7. Status page: every source, both times kept apart, in both languages.
   ({ page, done } = await open('status.html', { other: recent }));
   await page.locator('#counts').waitFor();
-  assert.equal(await page.locator('details[data-source]').count(), 31);
+  assert.equal(await page.locator('details[data-source]').count(), JSON.parse(await fs.readFile(new URL('../../pipeline/catalogue.json', import.meta.url), 'utf8')).sources.length);
   const weather = page.locator('details[data-source=weather]');
   assert.notEqual(await weather.locator('.observed').innerText(), await weather.locator('.read').innerText());
   await page.locator('details[data-source=nb-power] summary').click();

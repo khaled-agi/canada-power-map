@@ -1,6 +1,14 @@
 # Changelog
 
-## 2026-12-26: data reliability (pull request 9: CI passed, not merged)
+## 2026-12-26: utility coverage and national overview (not merged)
+- Inventory of electricity distributors in every province and territory (`pipeline/utilities.json`), with customer counts and where they come from. Coverage is now stated as a share of customers, on the home panel, in Outages, on the status page and in DATA_SOURCES.md.
+- Coverage map with four levels, and the towns served by utilities that aren't connected. Tracing a place in one of them says so instead of "none listed".
+- The home panel is a national overview built only from collected data. Provinces without a feed say so in the chart; they never show a zero.
+- Changes and the two-day line compare totals only when they cover the same utilities.
+- Ontario (IESO) and Quebec (Hydro-Québec) demand and generation. No national figure, because none is published live.
+- The resilience run retries once on another machine when several sources time out together.
+
+## 2026-12-26: data reliability (pull request 9, merged and deployed)
 - One source catalogue (`pipeline/catalogue.json`) with coverage, licence, expected interval and limits, used by the collectors, the site, the status page, the alerts and DATA_SOURCES.md.
 - Time read and time observed are kept apart for every source. Seven labels, one rule, on every page and layer. "Unavailable" now means no data at all; old data stays visible, faint and still, as last known.
 - Public status page (`status.html`), English and French.

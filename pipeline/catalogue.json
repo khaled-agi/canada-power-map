@@ -1038,6 +1038,73 @@
    "volume": "steady"
   },
   {
+   "id": "demandOn",
+   "label": {
+    "en": "Demand and generation, Ontario",
+    "fr": "Demande et production, Ontario"
+   },
+   "publisher": "IESO",
+   "group": "demand",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Hourly demand and output by fuel for the Ontario grid",
+    "fr": "Demande horaire et production par source du réseau ontarien"
+   },
+   "page": "https://www.ieso.ca/power-data",
+   "endpoint": "https://reports-public.ieso.ca/public/",
+   "every": 1440,
+   "everyBasis": "assumed",
+   "read": [
+    240,
+    1440
+   ],
+   "licence": {
+    "en": "IESO terms of use; public reports, credited",
+    "fr": "Conditions d’utilisation de la SIERE; rapports publics, avec mention de la source"
+   },
+   "observed": [
+    2160,
+    4320
+   ]
+  },
+  {
+   "id": "demandQc",
+   "label": {
+    "en": "Demand and generation, Quebec",
+    "fr": "Demande et production, Québec"
+   },
+   "publisher": "Hydro-Québec",
+   "group": "demand",
+   "kind": "observation",
+   "provinces": [
+    "QC"
+   ],
+   "coverage": {
+    "en": "Demand and output on Hydro-Québec's main grid; not its isolated networks",
+    "fr": "Demande et production du réseau principal d’Hydro-Québec, sans les réseaux autonomes"
+   },
+   "page": "https://www.hydroquebec.com/documents-data/open-data/electricity-demand-quebec/",
+   "endpoint": "https://www.hydroquebec.com/data/documents-donnees/donnees-ouvertes/json/",
+   "every": 15,
+   "everyBasis": "published",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Creative Commons BY-NC 4.0 (non-commercial use only)",
+    "fr": "Creative Commons BY-NC 4.0 (usage non commercial seulement)",
+    "url": "https://creativecommons.org/licenses/by-nc/4.0/"
+   },
+   "observed": [
+    120,
+    300
+   ]
+  },
+  {
    "id": "disasters",
    "label": {
     "en": "Canadian Disaster Database",
@@ -1156,150 +1223,6 @@
   }
  ],
  "unsupported": [
-  {
-   "name": "ATCO Electric",
-   "group": "power",
-   "provinces": [
-    "AB"
-   ],
-   "reason": {
-    "en": "Its map needs a sign-in; no public feed found",
-    "fr": "Sa carte exige une connexion; aucune source publique trouvée"
-   },
-   "page": "https://electric.atco.com/en-ca/outages-safety.html"
-  },
-  {
-   "name": "Alberta municipal utilities and rural co-ops",
-   "group": "power",
-   "provinces": [
-    "AB"
-   ],
-   "reason": {
-    "en": "Lethbridge, Medicine Hat, Red Deer and others are not connected",
-    "fr": "Lethbridge, Medicine Hat, Red Deer et d’autres ne sont pas reliés"
-   },
-   "page": ""
-  },
-  {
-   "name": "BC municipal utilities",
-   "group": "power",
-   "provinces": [
-    "BC"
-   ],
-   "reason": {
-    "en": "New Westminster, Nelson, Penticton, Summerland and Grand Forks are not connected",
-    "fr": "New Westminster, Nelson, Penticton, Summerland et Grand Forks ne sont pas reliés"
-   },
-   "page": ""
-  },
-  {
-   "name": "Saskatoon Light & Power, Swift Current",
-   "group": "power",
-   "provinces": [
-    "SK"
-   ],
-   "reason": {
-    "en": "Not connected",
-    "fr": "Non reliés"
-   },
-   "page": ""
-  },
-  {
-   "name": "Other Ontario local utilities",
-   "group": "power",
-   "provinces": [
-    "ON"
-   ],
-   "reason": {
-    "en": "More than 50 local distributors, such as London Hydro, Enova Power and Utilities Kingston, are not connected",
-    "fr": "Plus de 50 distributeurs locaux, comme London Hydro, Enova Power et Utilities Kingston, ne sont pas reliés"
-   },
-   "page": ""
-  },
-  {
-   "name": "Quebec municipal and co-op networks",
-   "group": "power",
-   "provinces": [
-    "QC"
-   ],
-   "reason": {
-    "en": "Sherbrooke, Saguenay, Magog, Westmount and others are not connected",
-    "fr": "Sherbrooke, Saguenay, Magog, Westmount et d’autres ne sont pas reliés"
-   },
-   "page": ""
-  },
-  {
-   "name": "Saint John Energy, Edmundston, Perth-Andover",
-   "group": "power",
-   "provinces": [
-    "NB"
-   ],
-   "reason": {
-    "en": "Not connected",
-    "fr": "Non reliés"
-   },
-   "page": ""
-  },
-  {
-   "name": "Nova Scotia municipal utilities",
-   "group": "power",
-   "provinces": [
-    "NS"
-   ],
-   "reason": {
-    "en": "Not connected",
-    "fr": "Non reliés"
-   },
-   "page": ""
-  },
-  {
-   "name": "City of Summerside",
-   "group": "power",
-   "provinces": [
-    "PE"
-   ],
-   "reason": {
-    "en": "Not connected",
-    "fr": "Non relié"
-   },
-   "page": ""
-  },
-  {
-   "name": "Yukon Energy and ATCO Electric Yukon, current outages",
-   "group": "power",
-   "provinces": [
-    "YT"
-   ],
-   "reason": {
-    "en": "Only planned notices can be read; there is no feed of current outages",
-    "fr": "Seuls les avis planifiés sont lisibles; aucune source de pannes en cours"
-   },
-   "page": "https://yukonenergy.ca/customer-service/power-outages/"
-  },
-  {
-   "name": "NTPC and Naka Power",
-   "group": "power",
-   "provinces": [
-    "NT"
-   ],
-   "reason": {
-    "en": "Notices are posted as text, with no data feed",
-    "fr": "Avis publiés sous forme de texte, sans source de données"
-   },
-   "page": "https://www.ntpc.com/safety-environment-outages/outages"
-  },
-  {
-   "name": "Qulliq Energy",
-   "group": "power",
-   "provinces": [
-    "NU"
-   ],
-   "reason": {
-    "en": "Outages are listed on a web page, with no data feed",
-    "fr": "Pannes affichées sur une page Web, sans source de données"
-   },
-   "page": "https://www.qec.nu.ca/safety-outages"
-  },
   {
    "name": "Provincial 511 services outside BC and Quebec",
    "group": "transport",

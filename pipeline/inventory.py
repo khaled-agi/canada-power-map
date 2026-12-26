@@ -36,6 +36,15 @@ def main() -> None:
                      f"{short(h.get('retrieved'))} | {short(h.get('observed')) if h.get('observed') else 'not dated'} | {problem or '—'} | {licence} |")
     lines += ["", "**Unsupported: no source connected**", "", "| Service | Where | Why |", "|---|---|---|"]
     lines += [f"| {u['name']} | {', '.join(u['provinces']) if len(u['provinces']) < 12 else 'Canada'} | {u['reason']['en']} |" for u in CATALOGUE["unsupported"]]
+    utilities = json.loads((Path(__file__).resolve().parent / "utilities.json").read_text(encoding="utf-8"))["utilities"]
+    known, reached = (sum(u["customers"] or 0 for u in utilities if test(u)) for test in (lambda u: True, lambda u: u["level"] == "outages"))
+    lines += ["", f"**Electricity distributors: outage feeds reach about {reached / known:.0%} of customers ({reached:,} of {known:,})**", "",
+              "Estimated from published counts of different years. Utilities with no count found are listed but not in the percentage.", "",
+              "| Utility | Where | Customers | Year | What we receive | How the public sees outages |", "|---|---|---|---|---|---|"]
+    for u in utilities:
+        count = f"[{u['customers']:,}]({u['source']})" + ("" if u["official"] else " (secondary source)") if u["customers"] else "not found"
+        name = f"[{u['name']}]({u['page']})" if u["page"] else u["name"]
+        lines.append(f"| {name} | {u['province']} | {count} | {u['year'] or '—'} | {'planned notices only' if u['level'] == 'notices' else 'nothing' if u['level'] == 'none' else 'outages'} | {u['note']['en'] or u['access']} |")
     text = FILE.read_text(encoding="utf-8")
     FILE.write_text(text[:text.index(START)] + "\n".join(lines + ["", END]) + text[text.index(END) + len(END):], encoding="utf-8")
 

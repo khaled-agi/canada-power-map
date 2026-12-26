@@ -181,7 +181,10 @@ def warming():
     return rows
 from roadwork_quebec import collect_quebec
 from historical_disasters import catalogue
+from demand import ontario, quebec
 EXTRA={
+ "demandOn":(ontario,"https://www.ieso.ca/power-data"),
+ "demandQc":(quebec,"https://www.hydroquebec.com/documents-data/open-data/electricity-demand-quebec/"),
  "roadsQc":(collect_quebec,"https://www.quebec511.gouv.qc.ca/"),
  "weather":(weather,"https://weather.gc.ca/"),
  "fires":(fires,"https://cwfis.cfs.nrcan.gc.ca/"),

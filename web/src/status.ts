@@ -6,6 +6,7 @@ import {
   ageText, ALL_STATUSES, chip, dateText, layerHealth, noteTexts, reasonText, REFERENCE, SOURCES, statusMeaning, statusOf, UNSUPPORTED,
   type Health, type Lang, type Source, type Status,
 } from './freshness';
+import { coverageOf, UTILITIES, type Level } from './coverage';
 import { fetchLive, liveSources } from './live';
 import { loadResilience } from './resilience-feed';
 
@@ -24,6 +25,7 @@ for (const [id, text, href] of [['nav-map', t('Map', 'Carte'), `./${query}`], ['
 
 const GROUPS: [string, string, string][] = [
   ['power', t('Power outages', 'Pannes de courant'), t('What each utility’s public outage map lists.', 'Ce que publie la carte des pannes de chaque distributeur.')],
+  ['demand', t('Electricity demand', 'Demande d’électricité'), ''],
   ['weather', t('Weather, air and fire', 'Météo, air et feux'), ''], ['water', t('Water', 'Eau'), ''],
   ['transport', t('Roads', 'Routes'), ''], ['internet', t('Internet', 'Internet'), ''],
   ['community', t('Community', 'Communauté'), ''], ['history', t('History', 'Histoire'), ''],
@@ -68,13 +70,28 @@ function limits(s: Source): string {
     `Lu depuis moins de ${span(s.read[0])}${s.observed ? `, données de moins de ${span(s.observed[0])}` : ''}. Périmé après ${span(s.read[1])}${s.observed ? ` ou ${span(s.observed[1])}` : ''}.`);
 }
 
+const number = (n: number) => n.toLocaleString(lang === 'fr' ? 'fr-CA' : 'en-CA');
+const LEVEL: Record<Level, string> = { comprehensive: t('Comprehensive', 'Complète'), partial: t('Partial', 'Partielle'), notices: t('Notices only', 'Avis seulement'), unavailable: t('Not connected', 'Non relié') };
+/** Every utility we know of, by province, with how much of the province the feeds reach. */
+function coverageTable(): string {
+  const codes = [...new Set(UTILITIES.map((u) => u.province))], all = coverageOf(null);
+  const access: Record<string, string> = { connected: t('Outages connected', 'Pannes reliées'), notices: t('Notices on its website', 'Avis sur son site'), 'public map': t('Public map, no documented data feed found', 'Carte publique, aucune source de données documentée trouvée'),
+    'sign-in': t('Map needs a sign-in', 'Carte avec connexion obligatoire'), none: t('No outage map', 'Aucune carte des pannes'), 'not checked': t('Not checked yet', 'Pas encore vérifié'), varies: t('Varies', 'Variable') };
+  return `<h2 id="coverage">${t('Outage coverage, by customers', 'Couverture des pannes, selon le nombre de clients')}</h2>
+    <p class="runs" style="margin:0">${t(`Connected utilities serve about ${number(Math.round(all.connected / 1000) * 1000)} of ${number(Math.round(all.known / 1000) * 1000)} customers (${Math.round(all.share * 100)}%). Estimated from published counts of different years; utilities with no published size are left out.`,
+      `Les distributeurs reliés desservent environ ${number(Math.round(all.connected / 1000) * 1000)} des ${number(Math.round(all.known / 1000) * 1000)} clients (${Math.round(all.share * 100)} %). Estimation d’après des nombres publiés d’années différentes; les distributeurs sans taille publiée sont exclus.`)}</p>
+    ${codes.map((code) => { const c = coverageOf(null, code), list = UTILITIES.filter((u) => u.province === code);
+      return `<details class="cover" data-keep="${code}"><summary><strong>${code}</strong> ${LEVEL[c.level]} · ${c.level === 'notices' ? t('no feed of current outages', 'aucune source de pannes en cours') : `${Math.round(c.share * 100)}${t('%', ' %')}`}${c.unsized.length ? ` <small>${t(`${c.unsized.length} not counted: size unknown`, `${c.unsized.length} non compté(s) : taille inconnue`)}</small>` : ''}</summary>
+        <ul class="plain">${list.map((u) => `<li>${u.page ? `<a href="${u.page}" target="_blank" rel="noopener">${safe(u.name)}</a>` : safe(u.name)}<small>${u.customers ? `${u.source ? `<a href="${u.source}" target="_blank" rel="noopener">${number(u.customers)} ${t('customers', 'clients')}</a>` : number(u.customers)} (${u.year}${u.official ? '' : t(', secondary source', ', source secondaire')})` : t('Size not found', 'Taille introuvable')} · ${u.level === 'notices' ? t('Planned notices connected', 'Avis planifiés reliés') : access[u.access] ?? u.access}${u.note[lang] ? ` · ${safe(u.note[lang])}` : ''}</small></li>`).join('')}</ul></details>`; }).join('')}`;
+}
+
 let health: Record<string, Health | null> | null = null;
 let runs: { power?: string; other?: string } = {};
 let trouble: string[] = [];
 
 function render() {
   const main = document.getElementById('main')!;
-  const open = new Set([...main.querySelectorAll<HTMLDetailsElement>('details[open]')].map((d) => d.dataset.source));
+  const open = new Set([...main.querySelectorAll<HTMLDetailsElement>('details[open]')].map((d) => d.dataset.source ?? d.dataset.keep));
   const all = Object.values(SOURCES);
   const count = new Map<Status, number>();
   if (health) for (const s of all) { const x = statusOf(s, health[s.id]); count.set(x, (count.get(x) ?? 0) + 1); }
@@ -90,13 +107,14 @@ function render() {
     <h2>${t('Estimates and records', 'Estimations et archives')}</h2>
     <ul class="plain">${REFERENCE.map((r) => `<li>${chip(r.kind, lang)} <a href="${r.page}" target="_blank" rel="noopener">${safe(r.label[lang])}</a><small>${safe(r.coverage[lang])} · ${safe(r.publisher)} · ${safe(r.licence[lang])}</small></li>`).join('')}
       <li>${t('Radar', 'Radar')} <small>${t('Your browser loads radar images straight from Environment Canada when you open them, so they aren’t tracked here.', 'Votre navigateur charge les images radar directement d’Environnement Canada à l’ouverture; elles ne sont donc pas suivies ici.')}</small></li></ul>
+    ${coverageTable()}
     <h2>${t('Not covered', 'Non couvert')}</h2>
     <p class="runs" style="margin:0">${t('An empty map in these places means we have no source, not that all is well.', 'Une carte vide à ces endroits signifie que nous n’avons aucune source, pas que tout va bien.')}</p>
     <ul class="plain" id="uncovered">${UNSUPPORTED.map((u) => `<li>${chip('none', lang)} ${u.page ? `<a href="${u.page}" target="_blank" rel="noopener">${safe(u.name)}</a>` : safe(u.name)}<small>${u.provinces.length > 9 ? '' : `${u.provinces.join(', ')} · `}${safe(u.reason[lang])}</small></li>`).join('')}</ul>
     <h2>${t('What the labels mean', 'Signification des étiquettes')}</h2>
     <ul class="legend">${ALL_STATUSES.map((x) => `<li>${chip(x, lang)} ${statusMeaning(x, lang)}</li>`).join('')}</ul>
     <footer>${t('This page updates itself every minute. When a source fails, the site keeps its last good data with its real age and never reads the gap as “no problems”. In an emergency, follow local authorities.', 'Cette page se met à jour chaque minute. Quand une source échoue, le site garde ses dernières données valides avec leur âge réel et n’interprète jamais ce vide comme « aucun problème ». En cas d’urgence, suivez les autorités locales.')}</footer>`;
-  main.querySelectorAll<HTMLDetailsElement>('details[data-source]').forEach((d) => { d.open = open.has(d.dataset.source); });
+  main.querySelectorAll<HTMLDetailsElement>('details[data-source], details[data-keep]').forEach((d) => { d.open = open.has(d.dataset.source ?? d.dataset.keep); });
 }
 
 async function load() {

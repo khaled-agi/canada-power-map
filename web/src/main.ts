@@ -1,6 +1,6 @@
 import { initWeather, drawWeather, weatherMoving } from './weather';
-import { initLocalConditions, onLocalConditions, warningsAt, warningsCount, warningsStatus, weatherAt } from './local';
-import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick } from './layers';
+import { initLocalConditions, onLocalConditions, warningsAt, warningsStatus, weatherAt } from './local';
+import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick, openLayer } from './layers';
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
@@ -11,7 +11,10 @@ import { decodeRing, load, loadManifest, type Manifest, type PlantsFile, type Pr
 import { globalField, regionalField, type FieldPoint } from './field';
 import { FUEL_COLOR, FUELS, GRID_ORDER, fuelIcon, priceColor, rgb, type Fuel } from './fuels';
 import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, type Fsa, type GridFile, type Polyline } from './grid';
-import { ageText, chip, noteTexts, reasonText, timesText, UNSUPPORTED, type Status } from './freshness';
+import { coverageOf, LEVELS, unconnectedAt, UTILITIES, type Level } from './coverage';
+import { alertGroups, change, incidents, layerState, trendChart, type AlertGroup, type Layers } from './dashboard';
+import { ageText, chip, noteTexts, reasonText, timesText, type Status } from './freshness';
+import { loadResilience } from './resilience-feed';
 import { covered, covers, instant, loadLive, provinceStatus, provinceTime, sourceStatus, stampIn, tally, type GridEvent, type Live, type Tally } from './live';
 import { project, unproject } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
@@ -120,6 +123,8 @@ const state = {
   grid: { w: 0, h: 0, regionOf: new Uint8Array(0) },
   trace: null as Trace | null,
   focus: null as Source | null,
+  /** The coverage map: which parts of the country the outage totals can speak for. */
+  coverage: params.get('coverage') === '1',
   /** An outage or planned interruption opened for its details. */
   event: null as GridEvent | null,
   /** The answer to "does this affect me?" for the open event. */
@@ -171,6 +176,7 @@ function writeUrl() {
   else {
     if (state.view === 'plants') p.set('heat', 'plants');
     if (state.view === 'outages') p.set('show', 'outages');
+    if (state.view === 'outages' && state.coverage) p.set('coverage', '1');
     if (state.view === 'prices') p.set('heat', state.priceMode === 'wholesale' ? 'wholesale' : 'retail');
     if (state.scope === 'provinces') p.set('by', 'provinces');
     if (state.selected) p.set('in', state.selected.toLowerCase());
@@ -536,6 +542,67 @@ function getHatch(): CanvasPattern {
   return hatch;
 }
 
+/** The coverage map's fills. Pattern as well as shade tells the levels apart. */
+const levelFills = new Map<Level, CanvasPattern | string>();
+function levelFill(level: Level): CanvasPattern | string {
+  const known = levelFills.get(level);
+  if (known) return known;
+  if (level === 'comprehensive') { levelFills.set(level, 'rgba(47, 100, 70, 0.62)'); return 'rgba(47, 100, 70, 0.62)'; }
+  const dpr = devicePixelRatio || 1, size = level === 'partial' ? 6 : 8, c = new OffscreenCanvas(size * dpr, size * dpr), g = c.getContext('2d')!;
+  g.scale(dpr, dpr);
+  if (level === 'partial') {
+    g.fillStyle = 'rgba(47, 100, 70, 0.26)'; g.fillRect(0, 0, size, size);
+    g.fillStyle = 'rgba(47, 100, 70, 0.6)'; g.beginPath(); g.arc(size / 2, size / 2, 1.1, 0, Math.PI * 2); g.fill();
+  } else {
+    if (level === 'notices') { g.fillStyle = 'rgba(191, 136, 38, 0.2)'; g.fillRect(0, 0, size, size); }
+    g.strokeStyle = level === 'notices' ? 'rgba(138, 90, 0, 0.55)' : 'rgba(36, 34, 31, 0.3)';
+    g.beginPath(); g.moveTo(0, size); g.lineTo(size, 0); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(size - 2, size + 2); g.lineTo(size + 2, size - 2); g.stroke();
+  }
+  const pattern = ctx.createPattern(c, 'repeat')!;
+  pattern.setTransform(new DOMMatrix().scale(1 / dpr));
+  levelFills.set(level, pattern);
+  return pattern;
+}
+function drawCoverage(dpr: number) {
+  const { scale, x, y } = state.transform;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const seen: string[] = [];
+  for (const s of shapes) {
+    const level = coverageOf(live, s.province.code).level, path = new Path2D();
+    path.addPath(provincePath(s), new DOMMatrix([scale, 0, 0, scale, x, y]));
+    ctx.fillStyle = levelFill(level);
+    ctx.fill(path, 'evenodd');
+    seen.push(`${s.province.code}:${level}`);
+  }
+  ctx.restore();
+  canvas.dataset.coverage = seen.join(' ');
+}
+/** Towns served by a utility that isn't connected: outages there would not show. */
+function drawMissingTowns(dpr: number) {
+  const { scale, x, y } = state.transform;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = '500 11px system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+  const labels: Box[] = [];
+  for (const u of UTILITIES) {
+    if (u.level === 'outages') continue;
+    for (const [name, lon, lat] of u.towns) {
+      const p = project(lon, lat), px = p[0] * scale + x, py = p[1] * scale + y;
+      if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
+      ctx.fillStyle = 'rgb(244 241 233)';
+      ctx.strokeStyle = 'rgb(36 34 31)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.rect(px - 3.5, py - 3.5, 7, 7); ctx.fill(); ctx.stroke();
+      if (farOut()) continue;
+      const w = ctx.measureText(name).width, box: Box = [px + 6, py - 7, px + 10 + w, py + 7];
+      if (labels.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      labels.push(box);
+      halo(name, px + 8, py, [36, 34, 31]);
+    }
+  }
+}
+
 let layerKey = '';
 let layerCanvas: OffscreenCanvas | null = null;
 
@@ -735,7 +802,8 @@ function draw(time = performance.now()) {
 
   // Outages: provinces where no utility can be read are hatched, so an empty map there isn't
   // taken for a quiet one.
-  if (live && state.view === 'outages' && !state.trace) {
+  if (state.coverage && state.view === 'outages' && !state.trace && !state.event) drawCoverage(dpr);
+  else if (live && state.view === 'outages' && !state.trace) {
     const { x, y } = state.transform;
     let blank = 0;
     for (const s of shapes) {
@@ -792,8 +860,12 @@ function draw(time = performance.now()) {
 
   let taken: Box[] = [];
   if (state.view === 'power' || state.view === 'outages' || state.trace || state.event) {
-    drawWires(time, dpr);
-    drawEvents(time, dpr);
+    const mapCoverage = state.coverage && state.view === 'outages' && !state.trace && !state.event;
+    if (mapCoverage) drawMissingTowns(dpr);
+    else {
+      drawWires(time, dpr);
+      drawEvents(time, dpr);
+    }
     drawSelected(time, dpr);
     drawRipples(time, dpr);
     if (state.trace) taken = drawTrace(state.trace, time, dpr);
@@ -1410,6 +1482,13 @@ function updateFeedBadge() {
   el.dataset.health = status === 'live' && good === total.length ? 'ok' : status === 'live' || status === 'delayed' ? 'partial' : 'stale';
 }
 
+function refreshFeeds() {
+  loadResilience().then((d) => { feeds = d.layers as Layers; }).catch(() => { /* what was read before stays, with its age */ }).finally(() => {
+    feedsTried = true;
+    if (state.view === 'power' && !state.trace && !state.event) render();
+  });
+}
+
 function refreshLive() {
   loadLive().then((l) => {
     liveTried = true;
@@ -1813,7 +1892,7 @@ const provinceName = (code: string) => {
 };
 const locale = () => (state.lang === 'fr' ? 'fr-CA' : 'en-CA');
 const fmtGW = (mw: number) => (mw >= 1000 ? `${(mw / 1000).toFixed(mw >= 10000 ? 0 : 1)} GW` : `${Math.round(mw)} MW`);
-const pct = (v: number) => (v > 0 && v < 0.01 ? '<1%' : `${Math.round(v * 100)}%`);
+const pct = (v: number) => { const sign = state.lang === 'fr' ? '\u00a0%' : '%'; return v > 0 && v < 0.01 ? `<1${sign}` : `${Math.round(v * 100)}${sign}`; };
 const fmtKm = (km: number) => `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString(locale())} km`;
 const money = (v: number) => v.toLocaleString(locale(), { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
 const supplierName = (code: string) => {
@@ -1915,17 +1994,105 @@ function renderPrices() {
     <p class="note small">${t('retailNote')}</p>`;
 }
 
+/** Everything but outages, for the overview (weather, water, roads, internet, demand). */
+let feeds: Layers | null = null;
+let feedsTried = false;
+let barMode: 'customers' | 'share' = 'customers';
+
+/** "1,240 fewer than a day ago", from readings that cover the same utilities. */
+function changeText(): string {
+  if (!live) return '';
+  const spans: [number, number, Key][] = [[1, 0.6, 'agoHour'], [24, 1.6, 'agoDay'], [168, 5, 'agoWeek']];
+  const parts = spans.map(([hours, slack, key]) => {
+    const d = change(live!, hours, slack);
+    if (!d) return '';
+    if (!d.customers) return t('changeSame', { when: t(key) });
+    return `<span class="delta"><b aria-hidden="true">${d.customers > 0 ? '▲' : '▼'}</b> ${t(d.customers > 0 ? 'changeMore' : 'changeFewer', { n: fmtNumber(Math.abs(d.customers)), when: t(key) })}</span>`;
+  }).filter(Boolean);
+  return parts.length ? `<p class="deltas">${parts.join('')}</p>` : '';
+}
+
+/** Customers without power in every province and territory. Places with no outage feed say so in
+ *  the row instead of showing a zero. */
+function provinceChart(): string {
+  if (!live) return '';
+  const rows = shapes.map(({ province: { code } }) => {
+    const sum = tally(live!.outages.filter((e) => e.province === code)), cover = coverageOf(live, code), status = provinceStatus(live!, code);
+    return { code, sum, cover, status, share: cover.connected ? sum.customers / cover.connected : 0, known: covered(live!, code) };
+  });
+  const value = (r: (typeof rows)[number]) => (barMode === 'share' ? r.share : r.sum.customers);
+  rows.sort((a, b) => Number(b.known) - Number(a.known) || value(b) - value(a) || b.sum.outages - a.sum.outages || a.code.localeCompare(b.code));
+  const top = Math.max(...rows.filter((r) => r.known).map(value), 1e-9);
+  const share = (v: number) => {
+    const sign = state.lang === 'fr' ? '\u00a0%' : '%', least = (0.01).toLocaleString(locale());
+    return v > 0 && v < 0.0001 ? `<${least}${sign}` : `${(v * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })}${sign}`;
+  };
+  return `<div class="chart-head"><h2 class="mini-title">${t('chartTitle')}</h2><div class="seg small" role="group" aria-label="${t('chartTitle')}">
+      <button type="button" data-bars="customers" aria-pressed="${barMode === 'customers'}">${t('barCustomers')}</button><button type="button" data-bars="share" aria-pressed="${barMode === 'share'}">${t('barShare')}</button></div></div>
+    <ul class="bars" id="province-bars">${rows.map((r) => {
+      const name = provinceName(r.code);
+      const text = !r.known ? (r.status === 'none' ? t(r.cover.level === 'notices' ? 'barNotices' : 'barNone') : t('barOld'))
+        : r.sum.outages && r.sum.unknown === r.sum.outages ? t('customersUnknown') : barMode === 'share' ? share(r.share) : fmtNumber(r.sum.customers);
+      const tipText = r.known ? `${name}: ${t('barTip', { customers: fmtNumber(r.sum.customers), outages: fmtNumber(r.sum.outages), share: pct(r.cover.share) })}` : `${name}: ${text}`;
+      return `<li><button type="button" class="bar${r.known ? '' : ' bar-none'}" data-province="${r.code}" title="${tipText}" aria-label="${tipText}"><span class="bar-code">${r.code}</span>
+        <span class="bar-track">${r.known ? `<i style="width:${value(r) ? Math.max(0.6, (value(r) / top) * 100) : 0}%"></i>` : ''}</span><span class="bar-value">${text}${r.known && r.cover.level === 'partial' ? '<sup>*</sup>' : ''}</span></button></li>`;
+    }).join('')}</ul>
+    <p class="note small">${t(barMode === 'share' ? 'barNoteShare' : 'barNote')}</p>`;
+}
+
+/** Demand and output where an operator publishes them, each with its own time. */
+function demandBlock(): string {
+  const lang = state.lang, gw = (mw: number) => `${(mw / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GW`;
+  const rows = (['demandOn', 'demandQc'] as const).map((key) => {
+    const row = feeds?.[key]?.rows?.[0], status = layerState(feeds, key), code = key === 'demandOn' ? 'ON' : 'QC';
+    if (!row || status === 'unavailable') return `<li><strong>${provinceName(code)}</strong><span>${feedsTried ? chip('unavailable', lang) : t('loading')}</span></li>`;
+    const fuels = Object.entries((row.fuels ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]), total = fuels.reduce((s, [, v]) => s + v, 0);
+    const made = row.generation ? `<span>${t('generating', { gw: gw(row.generation) })}${total ? ` · ${pct(fuels[0][1] / total)} ${t(fuels[0][0] as Fuel).toLowerCase()}` : ''}${row.generationTime !== row.time ? ` <small>(${when(row.generationTime, code)})</small>` : ''}</span>` : '';
+    return `<li><strong>${provinceName(code)}</strong><b class="big">${gw(row.demand)}</b><span>${t('usedAt', { time: when(row.time, code) })} ${chip(status, lang)}</span>${made}</li>`;
+  });
+  return `<h2 class="mini-title">${t('demandTitle')}</h2><ul class="demand" id="demand">${rows.join('')}</ul><p class="note small">${t('demandNote')}</p>`;
+}
+
+/** A road event is named by the start of its description; its own name is only its category. */
+function incidentName(row: Record<string, any>, fr: boolean): string {
+  const name = String((fr && row.nameFr) || row.name || ''), about = String(row.description ?? '').split(/\. |\n/)[0];
+  return name && name !== name.toUpperCase() ? name : about.length > 90 ? `${about.slice(0, 88).trimEnd()}…` : about || name;
+}
+/** The newest incidents of every kind, in one short list. */
+function incidentFeed(): string {
+  const fr = state.lang === 'fr', list = incidents(live && current() ? live : null, feeds, fr).slice(0, 8);
+  const ago = (at: number) => t('ago', { age: ageText(new Date(at), state.lang) });
+  const line = (dot: string, attrs: string, place: string, detail: string, n: string) => `<li><button type="button" class="event-row" ${attrs}><span class="ev-dot ${dot}"></span>
+    <span class="ev-text"><span class="ev-place">${place}</span><span class="ev-when">${detail}</span></span><span class="ev-n">${n}</span><span class="event-chevron" aria-hidden="true">›</span></button></li>`;
+  const html = list.map((x) => {
+    if (x.kind === 'outage') return line('ev-outage', `data-event="outage:${live!.outages.indexOf(x.event)}"`, `${escaped(eventPlace(x.event))}, ${x.event.province}`, `${t('feedOutage')} · ${x.event.start ? ago(x.at) : t('firstSeen', { age: ageText(new Date(x.at), state.lang) })} · ${x.event.utility}`, `${x.event.atMost ? '<' : ''}${fmtNumber(x.event.customers + (x.event.atMost ? 1 : 0))}`);
+    if (x.kind === 'alert') return line('ev-alert', 'data-layer="warnings"', `${escaped(x.alert.name[0].toUpperCase() + x.alert.name.slice(1))}, ${x.alert.province}`, `${t('feedAlert')} · ${ago(x.at)}`, t(x.alert.areas === 1 ? 'area1' : 'areas', { n: String(x.alert.areas) }));
+    const kind = { water: 'feedWater', road: 'feedRoad', internet: 'feedInternet' }[x.kind] as Key;
+    return line(`ev-${x.kind}`, `data-layer="${x.layer}"`, escaped(incidentName(x.row, fr)), `${t(kind)} · ${ago(x.at)}`, x.row.province ?? '');
+  }).join('');
+  return `<h2 class="mini-title">${t('feedTitle')}</h2>${html ? `<ol class="events-list" id="incidents">${html}</ol>` : `<p class="note small">${t(feedsTried ? 'feedEmpty' : 'loading')}</p>`}<p class="note small">${t('feedNote')}</p>`;
+}
+
+/** The national overview: what is known to be happening now, and how much of the country it covers. */
 function renderPower() {
+  const lang = state.lang, fr = lang === 'fr';
   const key = GRID_ORDER.filter((f) => f !== 'other' && f !== 'biomass')
     .map((f) => `<span><i style="background:${rgb(FUEL_COLOR[f])}"></i>${t(f)}</span>`)
     .join('');
-  const alerts = warningsCount();
-  const alertsKnown = ['live', 'delayed'].includes(warningsStatus());
-  const fr = state.lang === 'fr';
   const help = ['tipNeighbours', 'tipWarming', 'tipMedical', 'tipCO', 'tipLines'] as Key[];
+  const now = current(), sum = live ? tally(live.outages) : null, cover = coverageOf(live);
+  const groups = alertGroups(feeds, fr), severe = groups?.filter((g) => g.type === 'warning') ?? [], areas = (list: AlertGroup[]) => list.reduce((s, g) => s + g.areas, 0);
+  const planned = live ? upcoming() : [], underway = planned.filter((e) => e.start && e.start <= stampIn(0));
+  const good = live?.sources.filter((x) => covers(x) && ['live', 'delayed'].includes(sourceStatus(x))).length ?? 0, all = live?.sources.filter(covers).length ?? 0;
+  const largest = live ? [...live.outages].filter((e) => !e.unknown && !e.shared).sort((a, b) => b.customers - a.customers).slice(0, 5) : [];
+  const headline = !live ? (liveTried ? t('headUnavailable') : t('loading')) : !sum!.outages ? t('headNone') : t(now ? (sum!.customers === 1 ? 'head1' : 'head') : 'headOld', { n: fmtNumber(sum!.customers) });
+  const trend = live ? trendChart(live, t('trendTitle')) : '';
   return `<p class="kicker">${t('homeKicker')}</p>
-    <h1 class="headline">${t('homeHeadline')}</h1>
-    <p class="subline">${t('homeSubline')}</p>
+    <h1 class="headline">${headline}</h1>
+    <p class="eyebrow home-fresh">${live ? `${chip(provinceStatus(live), lang)} · ${t('readAgo', { age: ageText(live.updated, lang) })}` : liveTried ? chip('unavailable', lang) : ''}</p>
+    ${live ? `<p class="subline">${t(now ? 'homeSub' : 'homeSubOld', { outages: fmtNumber(sum!.outages), share: pct(cover.readable / cover.known) })}</p>` : ''}
+    ${changeText()}
+    <p class="home-ask">${t('homeHeadline')}</p>
     <form id="home-form" class="home-search" novalidate>
       <input id="home-input" autocomplete="postal-code" spellcheck="false" maxlength="7" placeholder="${t('homePlaceholder')}" aria-label="${t('homePlaceholder')}">
       <button type="submit">${t('homeTrace')}</button>
@@ -1933,12 +2100,22 @@ function renderPower() {
     <button type="button" class="link-button home-locate" id="home-locate"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>${t('homeLocate')}</button>
     ${state.message ? `<p class="note">${state.message}</p>` : `<p class="note small">${t('homeNote')}</p>`}
     ${myPlace()}
-    ${liveStrip()}
+    <div class="stats" id="stats">
+      <button type="button" data-goto="outages"><small>${t('statOutages')}</small><b>${live ? fmtNumber(sum!.outages) : '—'}</b><span>${live ? t('statUnconfirmed', { n: fmtNumber(live.unconfirmed.length) }) : t('statUnknown')}</span></button>
+      <button type="button" data-goto="outages"><small>${t('statPlanned')}</small><b>${live ? fmtNumber(planned.length) : '—'}</b><span>${live ? t('statUnderway', { n: fmtNumber(underway.length) }) : t('statUnknown')}</span></button>
+      <button type="button" data-layer="warnings"><small>${t('statWarnings')}</small><b>${groups ? fmtNumber(areas(severe)) : '—'}</b><span>${groups ? (severe.length ? escaped(severe[0].name) + (severe.length > 1 ? ` ${t('statAndMore', { n: String(severe.length - 1) })}` : '') : t('statNoWarnings')) : feedsTried ? t('statUnknown') : t('loading')}</span></button>
+      <button type="button" data-coverage="1"><small>${t('statCoverage')}</small><b>${pct(cover.share)}</b><span>${live ? t('statReadable', { good: String(good), total: String(all) }) : t('statUnknown')}</span></button>
+    </div>
+    ${provinceChart()}
+    ${trend ? `<h2 class="mini-title">${t('trendTitle')}</h2>${trend}<p class="note small" id="trend-value">${t('trendNote')}</p>` : ''}
+    ${largest.length && now ? `<h2 class="mini-title">${t('largestDisruptions')}</h2><ol class="events-list" id="largest">${largest.map((e) => eventItem(e)).join('')}</ol>` : ''}
+    ${incidentFeed()}
+    ${demandBlock()}
     <div class="home-tiles">
-      <button type="button" class="tile" data-goto="outages"><span><span class="tile-icon" style="color:rgb(214 64 44)">●</span> ${t('tileOutages')}</span><small>${t('tileOutagesSub')}</small></button>
-      <button type="button" class="tile" id="open-weather"><span><span class="tile-icon" style="color:#466b86">☁</span> ${t('tileWeather')}</span><small>${alerts && alertsKnown ? (alerts === 1 ? t('tileWeatherAlert1') : t('tileWeatherAlerts', { n: fmtNumber(alerts) })) : t('tileWeatherSub')}</small></button>
+      <button type="button" class="tile" id="open-weather"><span><span class="tile-icon" style="color:#466b86">☁</span> ${t('tileWeather')}</span><small>${t('tileWeatherSub')}</small></button>
       <button type="button" class="tile" data-goto="plants"><span><svg class="bolt" aria-hidden="true" style="fill:${rgb(FUEL_COLOR.hydro)}"><use href="#bolt" /></svg> ${t('tilePlants')}</span><small>${t('tilePlantsSub')}</small></button>
       <a class="tile" href="./resilience.html${fr ? '?lang=fr' : ''}"><span><span class="tile-icon" style="color:#427181">+</span> ${t('tileReady')}</span><small>${t('tileReadySub')}</small></a>
+      <a class="tile" href="./status.html${fr ? '?lang=fr' : ''}"><span><span class="tile-icon">◷</span> ${t('tileStatus')}</span><small>${t('tileStatusSub')}</small></a>
     </div>
     <details class="home-more"><summary>${t('helpTitle')}</summary>
       <ul class="advice">${help.map((k) => `<li>${t(k)}</li>`).join('')}</ul>
@@ -1951,6 +2128,21 @@ function renderPower() {
     </details>`;
 }
 
+const LEVEL_KEY: Record<Level, Key> = { comprehensive: 'levelFull', partial: 'levelPartial', notices: 'levelNotices', unavailable: 'levelNone' };
+/** How much of each province the outage feeds cover, by customers, and the switch for its map. */
+function coverageBlock(): string {
+  const lang = state.lang, national = coverageOf(live);
+  const rows = shapes.map(({ province: { code } }) => ({ code, c: coverageOf(live, code) })).sort((a, b) => b.c.share - a.c.share || b.c.known - a.c.known);
+  const missing = UTILITIES.filter((u) => u.level !== 'outages').sort((a, b) => (b.customers ?? 0) - (a.customers ?? 0));
+  return `<section class="coverage" id="coverage"><div class="chart-head"><h2 class="mini-title">${t('coverTitle')}</h2><button type="button" class="pill" data-coverage="toggle" aria-pressed="${state.coverage}">${t(state.coverage ? 'coverHide' : 'coverShow')}</button></div>
+    <p class="note small">${t('coverSub', { share: pct(national.share), connected: fmtNumber(Math.round(national.connected / 1e5) / 10), known: fmtNumber(Math.round(national.known / 1e5) / 10) })}</p>
+    <p class="ev-legend">${LEVELS.map((l) => `<span><i class="lv lv-${l}"></i>${t(LEVEL_KEY[l])}</span>`).join('')}<span><i class="lv-town"></i>${t('levelTown')}</span></p>
+    <ul class="bars">${rows.map(({ code, c }) => `<li><div class="bar"><span class="bar-code">${code}</span><span class="bar-track cover-track"><i class="lv-${c.level}" style="width:${c.share * 100}%"></i></span><span class="bar-value">${c.level === 'notices' || c.level === 'unavailable' ? t(LEVEL_KEY[c.level]) : pct(c.share)}${c.unsized.length ? '<sup>†</sup>' : ''}</span></div></li>`).join('')}</ul>
+    <details class="utilities"><summary>${t('notConnected')} · ${missing.length}</summary><ul>${missing.map((u) => `<li><span><strong>${u.province}</strong> ${u.page ? `<a href="${u.page}" target="_blank" rel="noopener">${u.name}</a>` : u.name} ${chip('none', lang, t(u.level === 'notices' || u.access === 'notices' ? 'levelNotices' : 'levelNone'))}</span>
+      <small>${u.customers ? t('utilitySize', { n: fmtNumber(u.customers), year: String(u.year) }) : t('utilityNoSize')}${u.note[lang] ? ` · ${u.note[lang]}` : ''}</small></li>`).join('')}</ul></details>
+    <p class="note small">† ${t('coverUnsized')} ${t('coverNote')}</p></section>`;
+}
+
 const SAVED = 'cpm-place';
 function savedPlace(): string | null { try { return localStorage.getItem(SAVED); } catch { return null; } }
 function rememberPlace(code: string | null) { try { if (code) localStorage.setItem(SAVED, code); else localStorage.removeItem(SAVED); } catch { /* storage blocked */ } }
@@ -1961,7 +2153,8 @@ function myPlace(): string {
   const fsa = code && grid ? fsaFromInput(code) : null;
   if (!fsa) return '';
   let status = '';
-  if (live && provinceStatus(live, fsa.province) === 'none') status = t('myPlaceNoCoverage');
+  const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
+  if (live && (gap || provinceStatus(live, fsa.province) === 'none')) status = t('myPlaceNoCoverage');
   else if (live && !covered(live, fsa.province)) status = t('myPlaceOld', { age: ageText(live.updated, state.lang) });
   else if (live) {
     const near = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM <= 25;
@@ -2041,15 +2234,6 @@ function eventsLegend(): string {
   return `<p class="ev-legend"><span><i class="ev-dot ev-outage"></i>${t('legendOutage')}</span><span><i class="ev-dot ev-unconfirmed"></i>${t('legendUnconfirmed')}</span><span><i class="ev-dot ev-planned"></i>${t('legendPlanned')}</span><span><i class="ev-area"></i>${t('legendArea')}</span><span><i class="ev-hatch"></i>${t('legendNone')}</span></p>`;
 }
 
-/** The landing page's line about the grid right now, linking to the Outages view. */
-function liveStrip(): string {
-  if (!live) return liveTried ? `<p class="note small">${chip('unavailable', state.lang)} ${t('outagesUnavailable')}</p>` : '';
-  const status = provinceStatus(live), sum = tally(live.outages), now = current();
-  return `<button type="button" class="live-strip" data-goto="outages">
-    <span class="live-text">${chip(status, state.lang)} ${sum.outages ? t(now ? 'liveStrip' : 'oldStrip', { n: fmtNumber(sum.customers), outages: fmtNumber(sum.outages), age: ageText(live.updated, state.lang) }) : t('outagesNone')} · ${t('plannedStrip', { n: fmtNumber(upcoming().length) })}</span>
-    <span class="live-go">${t('seeOutages')} →</span></button>`;
-}
-
 function northernCoverage(): string {
   const fr = state.lang === 'fr';
   return '<section class="north-coverage"><p class="mini-title">'+(fr?'Couverture du Nord':'Northern coverage')+'</p><p class="note small">'+(fr?'Les avis publics ne constituent pas une carte exhaustive des pannes.':'Public notices do not provide comprehensive live outage coverage.')+'</p>'+
@@ -2058,6 +2242,7 @@ function northernCoverage(): string {
     '<div class="north-row"><strong>NU</strong><div><a href="https://www.qec.nu.ca/safety-outages" target="_blank" rel="noopener">Qulliq Energy</a><small>'+(fr?'Avis publics et services isolés':'Public notices and isolated community grids')+'</small></div></div></section>';
 }
 
+const keepScroll = (draw: () => void) => { const at = panel.scrollTop; draw(); panel.scrollTop = at; };
 let showAllPlanned = false;
 function renderOutages() {
   if (!live) return `<p class="eyebrow">${liveTried ? chip('unavailable', state.lang) : ''}</p><h1 class="headline">${t('outages')}</h1>
@@ -2088,6 +2273,7 @@ function renderOutages() {
       <p class="note small">${t('unconfirmedNote')}${left.length ? ` ${t('leftList', { n: fmtNumber(left.length) })}` : ''}${live.restored.length ? ` ${t('restoredCount', { n: fmtNumber(live.restored.length) })}` : ''}</p>
       ${doubt.length ? `<ol class="events-list">${doubt.slice(0, 5).map((e) => eventItem(e)).join('')}</ol>` : ''}` : ''}
     ${planned.length ? `<p class="mini-title">${t('plannedNext')} · ${planned.length}</p><ol class="events-list">${planned.slice(0, showAllPlanned ? planned.length : 6).map((e) => eventItem(e)).join('')}</ol>${planned.length > 6 ? `<button class="pill" type="button" id="toggle-planned">${lang === 'fr' ? (showAllPlanned ? 'Voir moins' : 'Voir tous les travaux') : (showAllPlanned ? 'Show fewer' : 'Show all planned work')}</button>` : ''}` : ''}
+    ${coverageBlock()}
     ${utilityList()}
     ${northernCoverage()}
     <p class="note small">${t('outagesCredit')}</p>`;
@@ -2098,11 +2284,9 @@ function utilityList(): string {
   const lang = state.lang;
   const rows = live!.sources.map((x) => ({ x, status: sourceStatus(x) }));
   const bad = rows.filter((r) => covers(r.x) && !['live', 'delayed'].includes(r.status));
-  const missing = UNSUPPORTED.filter((u) => u.group === 'power');
   return `<details class="utilities"${bad.length ? ' open' : ''}><summary>${t('utilities')} · ${t('utilitiesCount', { good: String(rows.filter((r) => covers(r.x)).length - bad.length), total: String(rows.filter((r) => covers(r.x)).length) })}</summary>
     <ul>${rows.map(({ x, status }) => `<li><span><strong>${x.province}</strong> <a href="${x.map}" target="_blank" rel="noopener">${lang === 'fr' && x.id === 'nb-power' ? 'Énergie NB' : x.name}</a> ${chip(status, lang)}</span>
       <small>${timesText(x.health, lang)}${x.health.error ? ` · ${reasonText(x.health.error, lang)}` : ''}${x.health.frozen ? ` · ${t('frozenSince', { age: ageText(x.health.unchangedSince, lang) })}` : ''}${noteTexts(x.health, lang).map((n) => ` · ${n}`).join('')}</small></li>`).join('')}</ul>
-    <p class="mini-title">${t('notConnected')}</p><ul>${missing.map((u) => `<li><span><strong>${u.provinces.join(', ')}</strong> ${u.page ? `<a href="${u.page}" target="_blank" rel="noopener">${u.name}</a>` : u.name} ${chip('none', lang)}</span><small>${u.reason[lang]}</small></li>`).join('')}</ul>
     <p><a href="./status.html${lang === 'fr' ? '?lang=fr' : ''}">${t('allSources')} →</a></p></details>`;
 }
 
@@ -2112,9 +2296,11 @@ function nearbyEvents(fsa: Fsa): string {
   const status = provinceStatus(live, fsa.province);
   if (status === 'none') return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${chip('none', state.lang)} ${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>`;
   const km = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM;
+  const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
   const near = [...live.outages, ...doubtful(), ...upcoming()].filter((e) => km(e) <= 25).sort((a, b) => (a.kind === b.kind ? Number(!!a.why) - Number(!!b.why) || km(a) - km(b) : a.kind === 'outage' ? -1 : 1));
   return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${chip(status, state.lang)} · ${t('readAgo', { age: ageText(live.updated, state.lang) })}</p>
-    ${near.length ? `<ol class="events-list">${near.slice(0, 4).map((e) => eventItem(e)).join('')}</ol>${near.length > 4 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 4) })}</p>` : ''}` : `<p class="note small">${t(covered(live, fsa.province) ? 'nearbyNone' : 'nearbyOld')}</p>`}`;
+    ${gap ? `<p class="fresh-note" id="gap-note">${t('gapNote', { town: gap.town, utility: gap.utility.towns.length > 9 || /^(Other|Municipal|About)/.test(gap.utility.name) ? t('gapLocal') : gap.utility.name })}${gap.utility.page ? ` <a href="${gap.utility.page}" target="_blank" rel="noopener">${t('gapLink')} ↗</a>` : ''}</p>` : ''}
+    ${near.length ? `<ol class="events-list">${near.slice(0, 4).map((e) => eventItem(e)).join('')}</ol>${near.length > 4 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 4) })}</p>` : ''}` : `<p class="note small">${t(!covered(live, fsa.province) ? 'nearbyOld' : gap ? 'nearbyGap' : 'nearbyNone')}</p>`}`;
 }
 
 function provinceLine(code: string): string {
@@ -2376,11 +2562,13 @@ function wire() {
   $('views').addEventListener('click', (e) => {
     const view = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.view as View | undefined;
     if (!view) return;
+    const leaving = state.view === 'outages' || state.view === 'power';
     state.event = null;
     state.check = null;
     checkedAt = null;
     state.view = view;
     state.message = null;
+    if (leaving) state.selected = null; // a province picked in the outage chart, not in Plants or Prices
     state.trace = null;
     state.focus = null;
     $<HTMLInputElement>('place').value = '';
@@ -2415,6 +2603,22 @@ function wire() {
     if (el.id === 'open-saved') { const f = fsaFromInput(savedPlace() ?? ''); if (f) startTrace(f); return; }
     if (el.id === 'forget-saved') { rememberPlace(null); render(); return; }
     if (el.id === 'back-event') return closeEvent();
+    if (el.dataset.bars) { barMode = el.dataset.bars as typeof barMode; keepScroll(render); return; }
+    if (el.dataset.layer) { openLayer(el.dataset.layer); return; }
+    if (el.dataset.province) {
+      state.view = 'outages'; state.selected = el.dataset.province; state.coverage = false;
+      flyTo(target()); writeUrl(); render(); panel.scrollTop = 0;
+      return;
+    }
+    if (el.dataset.coverage) {
+      const toggled = el.dataset.coverage === 'toggle';
+      state.coverage = toggled ? !state.coverage : true;
+      state.view = 'outages';
+      if (!toggled) { state.selected = null; flyTo(target()); }
+      writeUrl();
+      if (toggled) keepScroll(render); else { render(); document.getElementById('coverage')?.scrollIntoView({ block: 'start' }); }
+      return;
+    }
     if (el.id === 'toggle-planned') { const scroll = panel.scrollTop; showAllPlanned = !showAllPlanned; render(); panel.scrollTop = scroll; return; }
     if (el.id === 'check-here') return checkHere();
     if (el.id === 'trace-event' && state.event) {
@@ -2466,6 +2670,18 @@ function wire() {
     }
     writeUrl();
     render();
+  });
+
+  // Point at the two-day line to read a value.
+  panel.addEventListener('pointermove', (e) => {
+    const svg = (e.target as Element).closest<SVGSVGElement>('svg.trend'), out = document.getElementById('trend-value');
+    if (!svg || !out) return;
+    const box = svg.getBoundingClientRect(), at = ((e.clientX - box.left) / box.width) * 420;
+    const points = JSON.parse(svg.dataset.points!) as [number, string, number][];
+    const p = points.reduce((a, b) => (Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a));
+    svg.querySelector('.trend-cursor')!.setAttribute('x1', String(p[0]));
+    svg.querySelector('.trend-cursor')!.setAttribute('x2', String(p[0]));
+    out.textContent = `${new Date(p[1]).toLocaleString(locale(), { weekday: 'short', hour: 'numeric', minute: '2-digit' })}: ${t('customers', { n: fmtNumber(p[2]) })}`;
   });
 
   // Scrub the chart to pick the hour.
@@ -2591,6 +2807,8 @@ async function main() {
   render();
   refreshLive();
   setInterval(refreshLive, LIVE_MS);
+  refreshFeeds();
+  setInterval(refreshFeeds, 10 * 60000);
   // The detailed map and the place lookup aren't needed for the first paint.
   const extras = Promise.all([
     manifest.base ? load<BaseFile>(`base/${manifest.base}`).then((f) => { base = new Base(f); layerKey = ''; request(); }) : null,
