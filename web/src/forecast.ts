@@ -10,7 +10,7 @@ const HOUR = 3600000, AHEAD = 48;
 let offers: Offer[] = [], health: Health | null = null;
 let field: Field | null = null, times: number[] = [], at = 0, playing = false, busy = false, failed = false;
 let shown: Picture | null = null, shownKey = '', box: Box = CANADA, view: Transform | null = null;
-let redraw = () => {}, notify = () => {};
+let redraw = () => {}, notify = () => {}, opacity = 0.72, wanted = 0;
 
 export const forecastStatus = (): Status => (offers.length ? statusOf(SOURCES.geomet, health) : 'unavailable');
 export const offered = (f: Field) => offers.find((o) => o.id === f) ?? null;
@@ -31,7 +31,7 @@ function hours(o: Offer): number[] {
   return out;
 }
 export function choose(f: Field | null) {
-  const before = times[at];
+  const before = times[at] ?? (wanted || undefined);
   field = f;
   if (!f) { playing = false; shown = null; shownKey = ''; return; }
   const o = offered(f);
@@ -40,20 +40,28 @@ export function choose(f: Field | null) {
   const same = times.findIndex((t) => t >= (before ?? Date.now() - 30 * 60000));
   step(same < 0 ? 0 : same);
 }
+/** Open on this hour (from a shared link) if it is still ahead. */
+export const want = (t: number) => { if (Number.isFinite(t)) wanted = t; };
+export const setOpacity = (v: number) => { opacity = v; redraw(); };
+/** What the layer's own name says about its model and grid. */
+export function modelOf(layer: string): { model: 'RDPS' | 'HRDPS' | 'GDPS' | ''; grid: string } {
+  const model = /HRDPS/.test(layer) ? 'HRDPS' : /RDPS/.test(layer) ? 'RDPS' : /GDPS/.test(layer) ? 'GDPS' : '';
+  return { model, grid: /_(\d+(?:\.\d+)?)km/.exec(layer)?.[1] ?? '' };
+}
 export function step(i: number) { at = Math.max(0, Math.min(times.length - 1, i)); void load(); notify(); }
 export function play(on: boolean) { playing = on && times.length > 1; notify(); }
 
 async function load() {
   const o = field && offered(field);
   if (!o || !times.length) { shown = null; failed = false; redraw(); return; }
-  const stamp = (t: number) => new Date(t).toISOString().slice(0, 19) + 'Z', wanted = `${o.layer}|${times[at]}|${boxKey(box)}`;
+  const stamp = (t: number) => new Date(t).toISOString().slice(0, 19) + 'Z', asked = `${o.layer}|${times[at]}|${boxKey(box)}`;
   busy = true;
   try {
     const p = await picture(o.layer, stamp(times[at]), box, o.run);
-    if (wanted !== `${field && offered(field)?.layer}|${times[at]}|${boxKey(box)}`) return; // moved on meanwhile
-    shown = p; shownKey = wanted; failed = false;
+    if (asked !== `${field && offered(field)?.layer}|${times[at]}|${boxKey(box)}`) return; // moved on meanwhile
+    shown = p; shownKey = asked; failed = false;
     for (const n of [1, 2]) if (times[at + n]) void picture(o.layer, stamp(times[at + n]), box, o.run).catch(() => {});
-  } catch { if (wanted === `${o.layer}|${times[at]}|${boxKey(box)}`) { failed = true; shown = null; shownKey = ''; playing = false; } }
+  } catch { if (asked === `${o.layer}|${times[at]}|${boxKey(box)}`) { failed = true; shown = null; shownKey = ''; playing = false; } }
   finally { busy = false; notify(); redraw(); }
 }
 /** The map stopped moving: ask for a sharper image if it is now closer in. */
@@ -79,7 +87,7 @@ export function drawForecast(ctx: CanvasRenderingContext2D, tr: Transform, land:
       g.drawImage(shown.canvas, shown.x0 * tr.scale + tr.x, shown.y0 * tr.scale + tr.y, (shown.x1 - shown.x0) * tr.scale, (shown.y1 - shown.y0) * tr.scale);
       cutKey = key;
     }
-    ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(cut!, 0, 0, innerWidth, innerHeight); ctx.restore();
+    ctx.save(); ctx.globalAlpha = opacity; ctx.drawImage(cut!, 0, 0, innerWidth, innerHeight); ctx.restore();
   }
   if (!view) forecastView(tr);
 }

@@ -1,4 +1,4 @@
-import { chipNode, layerHealth, noteTexts, reasonText, SOURCES, statusOf, timesText, type Health, type Status } from './freshness';
+import { chipNode, layerHealth, noteTexts, reasonText, SOURCES, undated, statusOf, timesText, type Health, type Status } from './freshness';
 import { loadResilience } from './resilience-feed';
 import { project } from './projection';
 import { page, theme } from './theme';
@@ -47,6 +47,7 @@ const fresh=(k:Key)=>['live','delayed'].includes(status(k));
 /** Old data still shows, faint and still, as the last known picture. */
 const shown=(k:Key)=>status(k)!=='unavailable';
 const FAINT=.42;
+const sourceMark=(k:Key)=>undated(status(k),healthOf(k))?chipNode('live',lang(),t('Read recently, undated','Lu récemment, non daté')):chipNode(status(k),lang());
 function name(k:Key,r:Row){const p=r.properties;return k==='warnings'?String(p?.[fr()?'feature_name_fr':'feature_name_en']??label(k)):(fr()&&r.nameFr)||r.name||label(k)}
 function value(v:unknown){return v==null||v===''?'—':String(v)}
 function description(k:Key,r:Row):string[]{
@@ -63,7 +64,7 @@ function description(k:Key,r:Row):string[]{
 }
 function detail(k:Key,r:Row){
  opened={key:k,row:r};const box=$('layer-detail');box.replaceChildren(node('strong',name(k,r)),node('p',label(k)+(r.province?' · '+r.province:'')));
- const mark=node('p');mark.className='layer-times';mark.append(chipNode(status(k),lang()),document.createTextNode(' '+timesText(healthOf(k),lang())));box.append(mark);
+ const mark=node('p');mark.className='layer-times';mark.append(sourceMark(k),document.createTextNode(' '+timesText(healthOf(k),lang())));box.append(mark);
  if(r.time)box.append(node('p',(k==='roads'?t('Last updated: ','Mise à jour : '):t('Observed: ','Observé : '))+date(r.time)));
  if(!fresh(k))box.append(node('p',t('This is the last known record, not current conditions.','Dernier relevé connu, pas la situation actuelle.')));
  for(const d of description(k,r))if(d)box.append(node('p',d));
@@ -99,7 +100,7 @@ function updateList(){
   const sw=node('span');sw.className='layer-swatch';sw.style.background=d.color;
   const labelText=node('span',label(k));line.append(check,sw,labelText);row.append(line);
   const s=status(k),right=node('small');right.className=fresh(k)?'layer-ok':'layer-muted';
-  right.append(loaded?chipNode(s,lang()):document.createTextNode(t('Loading…','Chargement…')));
+  right.append(loaded?sourceMark(k):document.createTextNode(t('Loading…','Chargement…')));
   if(loaded&&s!=='unavailable')right.append(document.createTextNode(' '+l!.rows.length));
   row.append(right);
   if(enabled.has(k)){

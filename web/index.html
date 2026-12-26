@@ -85,21 +85,6 @@
       <div class="weather-modes weather-maps" role="group" aria-label="Forecast maps / Cartes de prévision">
         <button type="button" data-weather-mode="map-temp" aria-pressed="false"><span class="weather-en">Temperature</span><span class="weather-fr">Température</span></button><button type="button" data-weather-mode="map-wind" aria-pressed="false"><span class="weather-en">Wind</span><span class="weather-fr">Vent</span></button><button type="button" data-weather-mode="map-gust" aria-pressed="false"><span class="weather-en">Gusts</span><span class="weather-fr">Rafales</span></button><button type="button" data-weather-mode="map-precip" aria-pressed="false"><span class="weather-en">Precipitation</span><span class="weather-fr">Précipitations</span></button><button type="button" data-weather-mode="map-type" aria-pressed="false"><span class="weather-en">Rain, snow or ice</span><span class="weather-fr">Pluie, neige ou glace</span></button><button type="button" data-weather-mode="map-snow" aria-pressed="false"><span class="weather-en">Snowfall</span><span class="weather-fr">Neige</span></button><button type="button" data-weather-mode="map-freezing" aria-pressed="false"><span class="weather-en">Freezing risk</span><span class="weather-fr">Risque de verglas</span></button>
       </div>
-      <div id="forecast-options"><div class="weather-time-row"><label for="weather-hour"><span class="weather-en">Next 24 hours</span><span class="weather-fr">Prochaines 24 heures</span></label><strong id="weather-time">Now</strong></div>
-      <input id="weather-hour" type="range" min="0" max="24" step="1" value="0">
-      <div class="weather-ticks"><span><span class="weather-en">Now</span><span class="weather-fr">Maintenant</span></span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
-      <p class="weather-foot"><span class="weather-en">At 0, what stations measured. Later hours are the city forecast. Arrows point the way the wind blows, where the station reports it.</span><span class="weather-fr">À 0, les mesures des stations. Ensuite, la prévision locale. Les flèches indiquent où va le vent, si la station le rapporte.</span></p></div>
-      <div id="radar-options" hidden>
-        <div class="weather-time-row"><button type="button" id="radar-play" aria-pressed="false">Play</button><strong id="radar-time">—</strong></div>
-        <input id="radar-frame" type="range" min="0" max="0" value="0" aria-label="Radar time / Heure du radar">
-        <p class="weather-foot"><span class="weather-en">Precipitation radar has measured, not a forecast. A blank area may be dry or out of radar range, as in most of the North.</span><span class="weather-fr">Précipitations mesurées par radar, pas une prévision. Une zone vide peut être sèche ou hors de portée, comme presque tout le Nord.</span></p>
-      </div>
-      <div id="model-options" hidden>
-        <div class="weather-time-row"><button type="button" id="model-play" aria-pressed="false">Play</button><strong id="model-time">—</strong></div>
-        <input id="model-hour" type="range" min="0" max="0" value="0" aria-label="Forecast hour / Heure de prévision">
-        <p class="weather-foot"><span class="weather-en">Calculated on a grid, so it covers places with no station, but it can be wrong locally.</span><span class="weather-fr">Calculé sur une grille : couvre les endroits sans station, mais peut se tromper localement.</span></p>
-      </div>
-      <div id="weather-legend" class="weather-legend"></div>
       <div id="weather-status" role="status">Loading weather…</div>
       <div class="weather-over"><label><input id="with-outages" type="checkbox" checked> <span class="weather-en">Reported outages on top</span><span class="weather-fr">Pannes signalées par-dessus</span></label>
         <label><input id="with-warnings" type="checkbox"> <span class="weather-en">Official warning areas</span><span class="weather-fr">Zones d’alerte officielles</span></label></div>
@@ -127,6 +112,34 @@
     <div class="map-tools" aria-label="Map navigation / Navigation">
       <button type="button" id="map-zoom-in" aria-label="Zoom in / Agrandir">+</button><button type="button" id="map-zoom-out" aria-label="Zoom out / Réduire">−</button><button type="button" id="map-reset" aria-label="Reset map / Réinitialiser">⌖</button>
     </div>
+    <section id="weather-key" hidden aria-label="Weather key / Légende météo">
+      <div class="key-head"><strong id="weather-name"></strong><span id="weather-model"></span></div>
+      <button type="button" id="weather-legend" class="weather-legend" title="Larger or smaller / Agrandir ou réduire"></button>
+      <label id="opacity-row"><span class="weather-en">Opacity</span><span class="weather-fr">Opacité</span> <input id="weather-opacity" type="range" min="20" max="100" step="5" value="70"> <span id="opacity-value">70%</span></label>
+    </section>
+    <section id="timebar" aria-label="Time / Temps">
+      <div class="modes" role="group" aria-label="Mode"><button type="button" data-mode-choice="live">Live</button><button type="button" data-mode-choice="historical">Historical</button><button type="button" data-mode-choice="simulation">Simulation</button><button type="button" data-mode-choice="forecast">Forecast</button></div>
+      <p id="tb-text" role="status"></p>
+      <div id="tb-history" class="tb-row" hidden><button type="button" id="history-back" aria-label="Earlier / Avant">‹</button><button type="button" id="history-play">Replay</button><button type="button" id="history-next" aria-label="Later / Après">›</button><input id="history-at" type="range" min="0" max="0" value="0"><strong id="history-when"></strong></div>
+      <div id="tb-simulation" class="tb-row" hidden><button type="button" id="sim-play">Play</button><input id="sim-hour" type="range" min="0" max="23" value="0"><strong id="sim-when"></strong></div>
+      <div id="tb-weather" hidden>
+      <div id="forecast-options"><div class="weather-time-row"><label for="weather-hour"><span class="weather-en">Next 24 hours</span><span class="weather-fr">Prochaines 24 heures</span></label><strong id="weather-time">Now</strong></div>
+      <input id="weather-hour" type="range" min="0" max="24" step="1" value="0">
+      <div class="weather-ticks"><span><span class="weather-en">Now</span><span class="weather-fr">Maintenant</span></span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+      <p class="weather-foot"><span class="weather-en">At 0, what stations measured. Later hours are the city forecast. Arrows point the way the wind blows, where the station reports it.</span><span class="weather-fr">À 0, les mesures des stations. Ensuite, la prévision locale. Les flèches indiquent où va le vent, si la station le rapporte.</span></p></div>
+      <div id="radar-options" hidden>
+        <div class="weather-time-row"><button type="button" id="radar-play" aria-pressed="false">Play</button><strong id="radar-time">—</strong></div>
+        <input id="radar-frame" type="range" min="0" max="0" value="0" aria-label="Radar time / Heure du radar">
+        <p class="weather-foot"><span class="weather-en">Precipitation radar has measured, not a forecast. A blank area may be dry or out of radar range, as in most of the North.</span><span class="weather-fr">Précipitations mesurées par radar, pas une prévision. Une zone vide peut être sèche ou hors de portée, comme presque tout le Nord.</span></p>
+      </div>
+      <div id="model-options" hidden>
+        <div class="weather-time-row"><button type="button" id="model-play" aria-pressed="false">Play</button><strong id="model-time">—</strong></div>
+        <input id="model-hour" type="range" min="0" max="0" value="0" aria-label="Forecast hour / Heure de prévision">
+        <p class="weather-foot"><span class="weather-en">Calculated on a grid, so it covers places with no station, but it can be wrong locally.</span><span class="weather-fr">Calculé sur une grille : couvre les endroits sans station, mais peut se tromper localement.</span></p>
+      </div>
+      </div>
+    </section>
+    <button type="button" id="panel-toggle" aria-expanded="true" aria-controls="panel">‹</button>
     <div id="map-info" class="map-info"><span id="feed-status" role="status">Loading power data…</span><span id="active-layer-summary" hidden></span></div>
     <datalist id="place-list"></datalist>
     <main id="panel" class="panel"></main>

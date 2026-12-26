@@ -3,7 +3,7 @@ import '@fontsource/newsreader/400.css';
 import './status.css';
 import './fresh.css';
 import {
-  ageText, ALL_STATUSES, chip, dateText, layerHealth, noteTexts, reasonText, REFERENCE, SOURCES, statusMeaning, statusOf, UNSUPPORTED,
+  ageText, ALL_STATUSES, chip, dateText, layerHealth, noteTexts, reasonText, REFERENCE, sourceChip, undated, SOURCES, statusMeaning, statusOf, UNSUPPORTED,
   type Health, type Lang, type Source, type Status,
 } from './freshness';
 import { coverageOf, UTILITIES, type Level } from './coverage';
@@ -45,7 +45,7 @@ function sourceRow(s: Source, h: Health | null): string {
   const published = h?.published;
   return `<details class="source" data-source="${s.id}" data-status="${status}"><summary>
       <span class="name">${safe(s.label[lang])}<small>${s.provinces.length > 9 ? t('Across Canada', 'Partout au Canada') : s.provinces.join(', ')}</small></span>
-      <span class="state">${chip(status, lang)}</span>
+      <span class="state">${sourceChip(status, h, lang)}</span>
       <span class="cell observed"><b>${t('Data from', 'Données du')} </b>${h?.observed ? `${ageText(h.observed, lang)} <small>${dateText(h.observed, lang)}</small>` : h?.retrieved ? `<small>${t('Not dated by the source', 'Non datées par la source')}</small>` : '—'}</span>
       <span class="cell read"><b>${t('Last read', 'Dernière lecture')} </b>${h?.retrieved ? `${ageText(h.retrieved, lang)} <small>${dateText(h.retrieved, lang)}</small>` : t('Never', 'Jamais')}</span>
       <span class="strip" role="img" aria-label="${history.length ? t(`${history.length - failed} of the last ${history.length} reads worked`, `${history.length - failed} des ${history.length} dernières lectures réussies`) : t('No history yet', 'Pas encore d’historique')}">${history.map((x) => `<i${x.ok ? '' : ' class="bad"'}></i>`).join('')}</span>
@@ -93,12 +93,12 @@ function render() {
   const main = document.getElementById('main')!;
   const open = new Set([...main.querySelectorAll<HTMLDetailsElement>('details[open]')].map((d) => d.dataset.source ?? d.dataset.keep));
   const all = Object.values(SOURCES);
-  const count = new Map<Status, number>();
+  const count = new Map<Status, number>(), noDate = health ? all.filter((s) => undated(statusOf(s, health![s.id]), health![s.id])).length : 0;
   if (health) for (const s of all) { const x = statusOf(s, health[s.id]); count.set(x, (count.get(x) ?? 0) + 1); }
   main.innerHTML = `<h1>${t('Data status', 'État des données')}</h1>
     <p class="lede">${t('What this site can and can’t tell you right now. For each source: when its data was observed, and separately when we last read it.', 'Ce que ce site peut et ne peut pas vous dire en ce moment. Pour chaque source : quand ses données ont été observées et, séparément, quand nous les avons lues.')}</p>
     ${!health ? `<p class="runs" role="status">${t('Reading the status of each source…', 'Lecture de l’état de chaque source…')}</p>` : `
-    <div class="counts" id="counts">${ALL_STATUSES.filter((x) => count.get(x)).map((x) => `<span>${chip(x, lang)} ${count.get(x)}</span>`).join('')}</div>
+    <div class="counts" id="counts">${ALL_STATUSES.filter((x) => count.get(x)).map((x) => x === 'live' ? `<span>${chip(x, lang)} ${count.get(x)! - noDate}</span>${noDate ? `<span>${sourceChip('live', { retrieved: 'x' }, lang)} ${noDate}</span>` : ''}` : `<span>${chip(x, lang)} ${count.get(x)}</span>`).join('')}</div>
     <p class="runs">${t('Outages last collected:', 'Dernière collecte des pannes :')} ${runs.power ? `${ageText(runs.power, lang)} · ${dateText(runs.power, lang)}` : '—'}<br>${t('Everything else last collected:', 'Dernière collecte des autres sources :')} ${runs.other ? `${ageText(runs.other, lang)} · ${dateText(runs.other, lang)}` : '—'}</p>`}
     ${trouble.map((x) => `<p class="alert" role="alert">${x}</p>`).join('')}
     ${GROUPS.map(([group, title, note]) => `<h2>${title}</h2>${note ? `<p class="runs" style="margin:0">${note}</p>` : ''}

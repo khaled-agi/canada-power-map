@@ -418,7 +418,7 @@ def oms(host: str):
                 f.plan(lon, lat, count(v.get("CURCUST")), start, end, native=native_id(v))
             else:
                 f.outage(lon, lat, count(v.get("CURCUST")), start, end, "", cause_of(v.get("DESC_CAUSE")), native=native_id(v),
-                         restored=any(is_restored(v.get(k)) for k in ("CASESTAT", "WORKSTAT", "TYPE")))
+                         restored=any(is_restored(v.get(k)) for k in ("CASESTAT", "TYPE")))
     return collect
 
 
@@ -871,7 +871,7 @@ COLLECTORS = {
     "hydro-ottawa": kubra("75aa35eb-53c1-42e0-b705-d8abcf71334a", "671ab4e4-6e66-453f-9179-040b44c3f155"),
     "grandbridge": oms("https://outages.grandbridgeenergy.com"), "enova": oms("https://oms.enovapower.com"),
     "oakville-hydro": oms("https://www.oakvilleoutages.ca"),
-    "milton-hydro": oms("https://outages.miltonhydro.com"), "innpower": oms("https://outage.innpower.ca"),
+    "milton-hydro": oms("https://outages.miltonhydro.com"),
     "saskatoon": oms("https://outages.saskatoon.ca"),
     "alectra": alectra, "nb-power": nb_power, "ns-power": ns_power, "maritime-electric": maritime_electric,
     "newfoundland-power": newfoundland_power, "nl-hydro": nl_hydro, "yukon-energy": yukon_plans,

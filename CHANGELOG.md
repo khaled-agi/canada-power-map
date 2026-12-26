@@ -1,6 +1,19 @@
 # Changelog
 
-## 2026-12-26: one map, local report, weather maps (not merged)
+## 2026-12-26: modes, replay, regional incidents, reports (pull request 13, not merged)
+- Four modes, each named under the map and in the address: Live, Historical (recorded outages, with replay), Simulation (typical-day estimates; the only one with a day and hour) and Forecast.
+- Customers out over 24 hours, 7 days or the whole archive, for Canada or one province. Points are joined only when they count the same utilities the same way. A province that nothing could read has no value, not a zero.
+- Outages close together (15 km, 3 hours) show as one regional incident that opens to every utility record. The grouping is ours and says so.
+- Outage page: rounded headline, chart by province, filters (province, utility, cause, duration, customers), sorting, and the qualifications in one expandable section with the exact sum.
+- Weather: timeline under the map, larger colour scale, opacity, model and grid size, valid time; the side panel folds away.
+- `report.html`: a report for a province, territory or Canada that rebuilds itself from the latest data, can be tied to a recorded moment, copied as text, or printed.
+- Notices for saved places while the page is open, and one Atom feed per province for outages of 100 customers or more.
+- New outage feeds: GrandBridge Energy, Enova Power, Oakville Hydro, Milton Hydro and Saskatoon Light & Power. NB Power is read from its regional totals page, because its map layer stopped on November 20, 2026. An empty list counts only when it has the shape of one.
+- Toronto and Montréal costs use published 2026 charges; other cities still use the April 2025 comparison and say so.
+- "Utility-estimated restoration" everywhere, and "Retrieved recently: observation age unknown" for sources that never date their data.
+- A place whose own utility can't be read says so, even when neighbours can.
+
+## 2026-12-26: one map, local report, weather maps (pull request 12, merged and deployed)
 - Search takes a province, a town or a postal code, in English or French.
 - Layer markers group by zoom and stay under the outages. Shapes are projected once, so thousands of observations stay quick.
 - The address keeps the position, layers, weather map and colours; layers and saved places stay on the device.
@@ -9,7 +22,7 @@
 - Forecast maps from Environment Canada (temperature, wind, gusts, precipitation, type, snow, freezing risk) with a 48-hour timeline, the model run and the official colour scale. Radar and stations are labelled as measured. Closer in, sharper images are requested.
 - The resilience page links to the main map instead of drawing a second one.
 
-## 2026-12-26: utility coverage and national overview (pull request 11, not merged)
+## 2026-12-26: utility coverage and national overview (pull request 11, merged and deployed)
 - Inventory of electricity distributors in every province and territory (`pipeline/utilities.json`), with customer counts and where they come from. Coverage is now stated as a share of customers, on the home panel, in Outages, on the status page and in DATA_SOURCES.md.
 - Coverage map with four levels, and the towns served by utilities that aren't connected. Tracing a place in one of them says so instead of "none listed".
 - The home panel is a national overview built only from collected data. Provinces without a feed say so in the chart; they never show a zero.

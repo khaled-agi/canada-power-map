@@ -14,6 +14,8 @@ const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'], 
 const errors = [];
 const number = (n) => n.toLocaleString('en-CA');
 const MIN = 60000;
+/** The headline's rounding: exact under a hundred, then to the nearest ten or hundred. */
+const rounded = (n) => (n < 100 ? number(n) : `Approximately ${number(n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100)}`);
 
 /** Open a page as if it were `minutes` after the outage file was made. */
 async function open(path, { minutes = 5, power = live, other = resilience, viewport = { width: 1440, height: 900 }, block = false } = {}) {
@@ -35,13 +37,17 @@ const recent = edit(resilience, (r) => { for (const l of Object.values(r.layers)
 try {
   // 1. Current: the headline is exactly the pipeline's active total, and says what it leaves out.
   let { page, done } = await open('?show=outages', { other: recent });
-  await page.locator('#total-note').waitFor();
+  await page.locator('#methodology').waitFor();
   const active = live.totals.active;
-  assert.match(await text(page, '#panel h1'), new RegExp(`^${number(active.customers)} customer`));
+  assert.match(await text(page, '#panel h1'), new RegExp(`^${rounded(active.customers)} reported without power`));
   assert.match(await text(page, '#panel .subline'), new RegExp(`${number(active.outages)} active outages`));
-  assert.match(await text(page, '#total-note'), /not a national total/);
-  assert.match(await text(page, '#total-note'), /It isn’t a count of people/);
-  const provinces = Object.fromEntries((await page.locator('.prov-out span').allInnerTexts()).map((x) => [x.slice(0, 2), x]));
+  // The exact sum and the qualifications are one click away, not in the way.
+  assert.equal(await page.locator('#methodology').evaluate((e) => e.open), false);
+  await page.locator('#methodology summary').click();
+  const method = await text(page, '#methodology');
+  assert.ok(method.includes(`${number(active.customers)} customers`), method);
+  assert.match(method, /not a national total/i); assert.match(method, /isn’t a count of people|not a count of people/);
+  const provinces = Object.fromEntries((await page.locator('#province-bars .bar').allInnerTexts()).map((x) => [x.slice(0, 2), x]));
   for (const [code, sum] of Object.entries(active.provinces)) if (sum.unknown < sum.outages) assert.ok(provinces[code].includes(number(sum.customers)), `${code} total`);
   assert.ok(Number(await page.locator('#map').getAttribute('data-uncovered-provinces')) >= 3, 'the territories are hatched');
   assert.match(await text(page, '#feed-status'), /Current|Delayed/);
@@ -53,14 +59,14 @@ try {
   await page.locator('.fresh-note').waitFor();
   assert.match(await text(page, '#feed-status'), /Out of date[\s\S]*4 h 32 min/);
   assert.match(await text(page, '.fresh-note'), /last picture we have, from 4 h 32 min ago/);
-  assert.match(await text(page, '#panel h1'), /were without power/);
+  assert.match(await text(page, '#panel h1'), /were reported without power/);
   assert.equal(await page.locator('#panel .live-dot').count(), 0);
   assert.equal(await page.locator('#map').getAttribute('data-uncovered-provinces'), '13');
   await shot(page, 'outages-272-minutes');
   await done();
   ({ page, done } = await open('', { minutes: 272 }));
   await page.locator('#province-bars').waitFor();
-  assert.match(await text(page, '#panel h1'), /were without power/);
+  assert.match(await text(page, '#panel h1'), /were reported without power/);
   assert.match(await text(page, '.home-fresh'), /Out of date[\s\S]*4 h 32 min ago/);
   assert.equal(await page.locator('#province-bars .bar:not(.bar-none)').count(), 0, 'no province shows a number from an old picture');
   assert.equal(await page.locator('#largest').count(), 0);
@@ -81,8 +87,8 @@ try {
   });
   ({ page, done } = await open('', { power: counted, other: demand }));
   await page.locator('#incidents, #demand .big').first().waitFor();
-  assert.match(await text(page, '#panel h1'), new RegExp(`^${number(active.customers)} customer`));
-  assert.match(await text(page, '#panel .subline'), /serving about \d+% of Canada’s customers\. Outages elsewhere aren’t counted/);
+  assert.match(await text(page, '#panel h1'), new RegExp(`^${rounded(active.customers)} reported without power`));
+  assert.match(await text(page, '#panel .subline'), /serve about \d+% of Canada’s customers\. Outages elsewhere aren’t counted/);
   assert.match(await text(page, '.deltas'), /100 fewer than an hour ago[\s\S]*2,400 fewer than a day ago/);
   assert.doesNotMatch(await text(page, '.deltas'), /week/);
   assert.equal(await page.locator('.trend polyline').count(), 2, 'the line breaks where another set of utilities was read');
@@ -101,7 +107,7 @@ try {
   await done();
   ({ page, done } = await open('?lang=fr', { power: counted, other: demand, viewport: { width: 390, height: 844 } }));
   await page.locator('#province-bars').waitFor();
-  assert.match(await text(page, '#panel h1'), /clients sans électricité/);
+  assert.match(await text(page, '#panel h1'), /clients signalés sans électricité/);
   assert.ok(await page.evaluate(() => document.querySelector('#panel').scrollWidth <= innerWidth), 'nothing runs off a phone screen');
   await shot(page, 'home-phone-fr');
   if (shots) { await page.evaluate(() => { document.body.dataset.sheet = 'max'; }); await page.locator('#stats').evaluate((e) => e.scrollIntoView()); await shot(page, 'home-phone-fr-2'); }
@@ -131,6 +137,7 @@ try {
   const old = live.outages.find((r) => r[10].why === 'expired');
   if (old) {
     ({ page, done } = await open('?show=outages', { other: recent }));
+    await page.locator('#unconfirmed summary').click();
     const row = page.locator('button[data-event^="unconfirmed:"]').filter({ hasText: 'estimate passed over a day ago' }).first();
     await row.click();
     await page.locator('#back-event').waitFor();
@@ -151,12 +158,12 @@ try {
     for (const r of d.outages) if (r[9] === i) Object.assign(r[10], { state: 'unconfirmed', why: 'source' });
   });
   ({ page, done } = await open('?show=outages', { power: failed, other: recent }));
-  await page.locator('.utilities[open]').waitFor();
-  const line = await page.locator('.utilities li').filter({ hasText: target.name }).first().innerText();
+  await page.locator('#utility-list[open]').waitFor();
+  const line = await page.locator('#utility-list li').filter({ hasText: target.name }).first().innerText();
   assert.match(line, /Out of date[\s\S]*didn’t answer in time/);
-  const now = Number((await text(page, '#panel h1')).replace(/\D/g, ''));
+  const now = Number((await page.locator('#methodology').textContent()).match(/exact sum is ([\d,]+)/)[1].replace(/,/g, ''));
   assert.ok(now < active.customers, 'a failed utility’s last known customers are not in the current total');
-  assert.match(await text(page, '#unconfirmed-title'), /Not confirmed/i);
+  assert.match(await text(page, '#unconfirmed summary'), /Not confirmed/i);
   await done();
 
   // 5. Weather and layers: old data shows as last known; "unavailable" is kept for no data at all.
@@ -217,8 +224,8 @@ try {
 
   // 9. A phone in French on the outages view.
   ({ page, done } = await open('?show=outages&lang=fr', { other: recent, viewport: { width: 390, height: 844 } }));
-  await page.locator('#total-note').waitFor({ state: 'attached' });
-  assert.match(await text(page, '#total-note'), /Ce n’est pas un nombre de personnes/);
+  await page.locator('#methodology').waitFor({ state: 'attached' });
+  assert.match(await page.locator('#methodology').textContent(), /pas un nombre de personnes|pas une personne/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
   await shot(page, 'outages-phone-fr');
   await done();

@@ -3,7 +3,8 @@ import { CANADA, boxKey, drawPicture, picture, query, viewBox, type Box, type Pi
 type Frame={time:string;image:Picture};
 export const RADAR='Radar_1km_SfcPrecipType';
 const layer=RADAR;
-let box:Box=CANADA;
+let box:Box=CANADA;let opacity=.73;
+export const setRadarOpacity=(v:number)=>{opacity=v;redraw()};
 let frames:Frame[]=[], selected=0, playing=false, active=false, busy=false, error=false, fetched=0;
 let redraw=()=>{}, notify=()=>{};
 function timestamps(xml:string):string[]{
@@ -68,6 +69,6 @@ export function drawRadar(ctx:CanvasRenderingContext2D,tr:Transform){
  ctx.canvas.dataset.radarFrames=String(frames.length);
  const f=frames[selected];ctx.canvas.dataset.radarTimestamp='';
  if(!active||!f||radarState().stale)return;
- drawPicture(ctx,f.image,tr,.73);
+ drawPicture(ctx,f.image,tr,opacity);
  ctx.canvas.dataset.radarTimestamp=f.time;
 }

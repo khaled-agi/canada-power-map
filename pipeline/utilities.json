@@ -885,13 +885,13 @@
    "year": 2024,
    "source": "https://www.oeb.ca/utility-performance-and-monitoring/scorecard/572/view",
    "official": true,
-   "feed": "innpower",
-   "level": "outages",
-   "page": "",
-   "access": "connected",
+   "feed": null,
+   "level": "none",
+   "page": "https://innpower.ca/outages-and-safety",
+   "access": "public map",
    "note": {
-    "en": "",
-    "fr": ""
+    "en": "Its outage map runs the software we read elsewhere, but didn’t answer on December 26, 2026",
+    "fr": "Sa carte des pannes utilise un logiciel que nous lisons ailleurs, mais ne répondait pas le 26 décembre 2026"
    },
    "towns": [
     [

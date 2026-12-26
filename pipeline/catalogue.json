@@ -521,35 +521,6 @@
    }
   },
   {
-   "id": "innpower",
-   "label": {
-    "en": "InnPower",
-    "fr": "InnPower"
-   },
-   "publisher": "InnPower",
-   "group": "power",
-   "kind": "observation",
-   "provinces": [
-    "ON"
-   ],
-   "coverage": {
-    "en": "Innisfil and south Barrie",
-    "fr": "Innisfil et le sud de Barrie"
-   },
-   "page": "https://outage.innpower.ca/outages",
-   "endpoint": "https://outage.innpower.ca/Outages/Home/UpdatePushpin",
-   "every": 15,
-   "everyBasis": "assumed",
-   "read": [
-    30,
-    90
-   ],
-   "licence": {
-    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
-    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
-   }
-  },
-  {
    "id": "nb-power",
    "label": {
     "en": "NB Power",
