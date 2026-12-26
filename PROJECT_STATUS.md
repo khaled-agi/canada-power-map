@@ -6,7 +6,8 @@
 - Local report for any traced place: provider (only as firmly as it is known), outages and work within 5 to 100 km, weather, water, drinking water, roads, internet, help, and yearly cost at three levels of use. Every part is marked local, regional estimate or not available. Up to eight places saved on the device, without an account.
 - Weather: measured (stations, radar) and forecast maps (Environment Canada's models, 48 hours) are separate groups with their own times.
 - Checked locally with published data: 6,000 observations drawn as fewer than 700 marks; 20 places in all 13 provinces and territories; failed and missing forecast images.
-- **Unverified until CI and production:** which forecast layers GeoMet offers (`pipeline/geomet.py` tries several names per field; only some are confirmed in the public documentation), wind direction at stations, and the images themselves, which visitors' browsers load straight from GeoMet.
+- Pull request 12. CI passed: [run 51984467627](https://github.com/khaled-agi/canada-power-map/actions/runs/51984467627). GeoMet offers all seven forecast fields from its 10 km regional model, hourly to 84 hours. `tests/geomet-real.mjs` then loads the real images in a browser during the build.
+- **Unverified until production:** wind direction at stations, and how the images look on real phones.
 - Not possible with current sources: water interruptions outside Kitchener and Calgary, roads outside BC and Quebec, local internet outages, community resources outside Toronto. The report says so in each place.
 
 **Utility coverage and national overview** (branch `feature/coverage-and-dashboard`, from main 31ca515). Not merged, not deployed.
