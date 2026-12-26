@@ -48,6 +48,14 @@ async function open(path, { viewport = { width: 1440, height: 900 }, power = liv
     await ctx.route('**/data/map.json*', async (r) => { const m = await (await r.fetch()).json(); m.grid = 'test.json'; delete m.places; await r.fulfill({ json: m }); });
     await ctx.route('**/data/grid/test.json*', (r) => r.fulfill({ json: grid }));
   }
+  // Some test browsers refuse all notices, whatever is granted: there, record what would be shown.
+  if (permissions.includes('notifications')) await ctx.addInitScript(() => {
+    if (Notification.permission === 'granted') return;
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    const shown = [];
+    ServiceWorkerRegistration.prototype.showNotification = async (title, o) => { shown.push({ title, body: o.body }); };
+    ServiceWorkerRegistration.prototype.getNotifications = async () => shown;
+  });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(updated + 5 * 60000));
   page.on('pageerror', (e) => errors.push(`${path}: ${e.message}`));
