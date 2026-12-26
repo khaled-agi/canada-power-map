@@ -1,4 +1,4 @@
-import subprocess, tempfile, unittest
+import contextlib, io, subprocess, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 import download
@@ -12,7 +12,8 @@ class DownloadTests(unittest.TestCase):
             p.start(); self.addCleanup(p.stop)
     def test_failed_refresh_keeps_the_last_copy(self):
         (self.raw / "a.zip").write_text("last month")
-        download.get("https://x/a.zip", "a.zip", refresh=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            download.get("https://x/a.zip", "a.zip", refresh=True)
         self.assertEqual((self.raw / "a.zip").read_text(), "last month")
     def test_no_copy_is_still_an_error(self):
         with self.assertRaises(subprocess.CalledProcessError):

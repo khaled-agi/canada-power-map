@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-26: data reliability (branch only: not merged, CI not run)
+## 2026-12-26: data reliability (pull request 9: CI passed, not merged)
 - One source catalogue (`pipeline/catalogue.json`) with coverage, licence, expected interval and limits, used by the collectors, the site, the status page, the alerts and DATA_SOURCES.md.
 - Time read and time observed are kept apart for every source. Seven labels, one rule, on every page and layer. "Unavailable" now means no data at all; old data stays visible, faint and still, as last known.
 - Public status page (`status.html`), English and French.

@@ -3,8 +3,10 @@
 **Data reliability change set** (branch `fix/data-reliability`, from main 1d06c65). Not merged, not deployed.
 
 - Done: source catalogue, health records, retries and time limits, schema and volume checks, last known data kept on failure; stable outage identities, active / unconfirmed / restored / planned states, history of customers, honest totals; new pace for collection with a watchdog; alerts as GitHub issues; the same freshness labels on every page and layer; public status page.
+- Pull request 9.
 - Tested locally: Python unit tests, shared freshness cases in Python and TypeScript, both browser suites, replay of the 50 archived snapshots, and the workflow steps against a local copy of the data branches.
-- **Not tested:** anything against the live providers (this session's network didn't allow their hosts), the workflows on GitHub, and the wait timer. The pull request's own checks read every real source.
+- CI passed on commit b79c2e1, [run 51977441129](https://github.com/khaled-agi/canada-power-map/actions/runs/51977441129): build with real data, both browser suites, and all 31 real sources read twice and rendered. The run before it (51977302001) failed because Statistics Canada answered 522; downloads now fall back to the last good copy.
+- **Not tested:** the live, archive, alert and resilience workflows on GitHub, which only run from main, and the wait timer.
 - Needs the owner: the `pipeline-cadence` environment (docs/data-pipelines.md). Without it, collection stays on GitHub's slow schedule and the site will say so.
 - Replaces pull request 7 (archive failures). Pull requests 3 and 8 touch the same files and will need a rebase.
 

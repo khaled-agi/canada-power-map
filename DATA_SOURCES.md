@@ -23,7 +23,9 @@ Findings from the 50 archived snapshots, the published files and the workflow lo
 | Archive | Outages were followed by exact position, so a moved marker counted as an ending: Quebec's median length read 14.4 h | Rebuilt with stable identities: 8.7 h |
 | BC, Alberta, Manitoba | No longer change their clocks (2026); devices with old rules show winter times an hour early | Fixed offsets in the site, current rules in the pipeline |
 
-The Yukon, FortisAlberta, Maritime Electric and Manitoba changes, the storm-centre cross-check, the IODA check and Kitchener's newest-entry check are tested against replies in each format, **not yet against the live services**.
+Checked against the live services on December 26 at 16:49 UTC ([run 51977441129](https://github.com/khaled-agi/canada-power-map/actions/runs/51977441129)): all 31 sources were read. The storm-centre totals, the IODA measurement time (16:40), Kitchener's newest entry (December 8) and the date on NB Power's own records (November 20) all came through, and Yukon Energy is readable again, though some of its notices can't be read automatically.
+
+Still to compare by eye with each utility's map: times for FortisAlberta, Maritime Electric and Manitoba Hydro.
 
 ## Inventory
 
