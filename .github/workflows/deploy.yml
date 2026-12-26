@@ -107,7 +107,7 @@ jobs:
           python3 pipeline/alerts.py "$RUNNER_TEMP/now" "$RUNNER_TEMP/now" || true
           { echo '### Real sources'; echo '```'; cat "$RUNNER_TEMP/live-second.log" "$RUNNER_TEMP/resilience.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cd web && DATA_DIR="$RUNNER_TEMP/now" node tests/reliability.mjs || echo "::warning::The page checks didn't all pass with the data returned right now"
-          mkdir -p "$RUNNER_TEMP/history" && git fetch -q --depth=1 origin outage-history && git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/history"
+          mkdir -p "$RUNNER_TEMP/history" && git fetch -q --depth=1 origin outage-history && git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/history"
           DATA_DIR="$RUNNER_TEMP/now" HISTORY_DIR="$RUNNER_TEMP/history" node tests/modes.mjs || echo "::warning::The mode and report checks didn't all pass with the data returned right now"
           DATA_DIR="$RUNNER_TEMP/now" node tests/geomet-real.mjs || echo "::warning::Some Environment Canada images didn't load"
       - uses: actions/upload-pages-artifact@v4

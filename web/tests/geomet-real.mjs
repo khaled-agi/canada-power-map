@@ -28,7 +28,7 @@ try {
   }
   await page.locator('#model-hour').evaluate((e) => { e.value = '24'; e.dispatchEvent(new Event('input', { bubbles: true })); });
   await check('24 hours ahead', async () => { await page.waitForFunction(() => /2[345] h/.test(document.querySelector('#model-time').textContent) && Number(document.querySelector('#map').dataset.forecast.split('|')[1]) > Date.now() + 22 * 3600000, null, { timeout: 45000 }); });
-  for (let i = 0; i < 4; i++) await page.locator('#map-zoom-in').click();
+  for (let i = 0; i < 5; i++) await page.locator('#map-zoom-in').click();
   await check('closer view', () => page.waitForFunction(() => { const v = document.querySelector('#map').dataset.forecast; return v && !v.endsWith('-142,40,-52,84'); }, null, { timeout: 45000 }));
   await page.locator('[data-weather-mode=radar]').click();
   await check('radar', () => page.waitForFunction(() => Number(document.querySelector('#map').dataset.radarFrames) >= 2 && document.querySelector('#map').dataset.radarTimestamp, null, { timeout: 90000 }));
