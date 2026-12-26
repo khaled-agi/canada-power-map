@@ -20,6 +20,7 @@ on:
       - 'pipeline/provinces_geo.py'
       - 'pipeline/catalogue.json'
       - 'pipeline/utilities.json'
+      - 'pipeline/tariffs.json'
   schedule:
     - cron: '17 9 * * 1' # weekly, for new StatCan months and IESO days
   workflow_dispatch:
@@ -92,6 +93,7 @@ jobs:
           node tests/map.mjs
           node tests/weather.mjs
           node tests/place.mjs
+          node tests/modes.mjs
       - name: Read the real sources and render them
         # From retrieval to the page, with what the providers return right now. A provider being
         # down must not block a release, so problems here are warnings; the summary has the detail.
@@ -101,9 +103,12 @@ jobs:
             python3 pipeline/live.py "$RUNNER_TEMP/now/live.json" "$RUNNER_TEMP/now" 2>&1 | tee "$RUNNER_TEMP/live-$attempt.log" || echo "::warning::Outage collection failed"
           done
           python3 pipeline/resilience.py "$RUNNER_TEMP/now/resilience.json" 2>&1 | tee "$RUNNER_TEMP/resilience.log" || echo "::warning::Resilience collection failed"
+          python3 pipeline/feeds.py "$RUNNER_TEMP/now" "$RUNNER_TEMP/now"
           python3 pipeline/alerts.py "$RUNNER_TEMP/now" "$RUNNER_TEMP/now" || true
           { echo '### Real sources'; echo '```'; cat "$RUNNER_TEMP/live-second.log" "$RUNNER_TEMP/resilience.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cd web && DATA_DIR="$RUNNER_TEMP/now" node tests/reliability.mjs || echo "::warning::The page checks didn't all pass with the data returned right now"
+          mkdir -p "$RUNNER_TEMP/history" && git fetch -q --depth=1 origin outage-history && git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/history"
+          DATA_DIR="$RUNNER_TEMP/now" HISTORY_DIR="$RUNNER_TEMP/history" node tests/modes.mjs || echo "::warning::The mode and report checks didn't all pass with the data returned right now"
           DATA_DIR="$RUNNER_TEMP/now" node tests/geomet-real.mjs || echo "::warning::Some Environment Canada images didn't load"
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request'

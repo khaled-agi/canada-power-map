@@ -29,6 +29,8 @@ This project follows its architecture and ideas with its own code and Canadian d
   the top plants with their distances, the day's output
   chart and the yearly cost of 1,000 kWh a month. A click is named by the postal area most
   addresses around it share (in 0.05° squares), and the route ends at the exact point clicked.
+- **Modes:** Live, Historical (recorded outages with replay), Simulation (a typical day) and Forecast (weather to come). Each is named on the map and in the address.
+- **Reports:** `report.html?region=ON` rebuilds itself from the latest data, or from a recorded moment with `&t=`. One Atom feed per province in `feeds/` on the `live` branch.
 - **Outages:** current outages, the areas out, and planned interruptions for the next
   week across Canada, from 17 utilities: Hydro-Québec (open data), BC Hydro, FortisBC, ENMAX,
   FortisAlberta, EPCOR, SaskPower, Manitoba Hydro, Hydro One, Toronto Hydro, Hydro Ottawa,

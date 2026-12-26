@@ -1,0 +1,19 @@
+{
+ "schema": 1,
+ "checked": "2026-12-26",
+ "note": "Residential charges in dollars, before sales tax, for a 30-day month. fixed is per month, variable per kWh on everything used, energy the price of the electricity itself in blocks of [kWh up to, price]. rebate is taken off the whole. Replaces the April 2025 city comparison where the current published charges were found.",
+ "tariffs": [
+  {
+   "city": "Toronto", "province": "ON", "utility": "Toronto Hydro", "from": "2026-11-01",
+   "fixed": 49.11, "variable": 0.02931, "energy": [[null, 0.11854]], "rebate": 0.157,
+   "how": {"en": "time-of-use prices with 64% of use off-peak, 18% mid-peak and 18% on-peak, delivery and regulatory charges, less the 15.7% Ontario Electricity Rebate. Line losses are left out, so a bill runs slightly higher", "fr": "prix selon l’heure avec 64 % de consommation hors pointe, 18 % en période médiane et 18 % en pointe, frais de livraison et de réglementation, moins la remise ontarienne de 15,7 %. Les pertes en ligne sont exclues : une facture est donc un peu plus élevée"},
+   "source": "https://www.torontohydro.com/for-home/rates"
+  },
+  {
+   "city": "Montréal", "province": "QC", "utility": "Hydro-Québec", "from": "2026-04-01",
+   "fixed": 13.85, "variable": 0, "energy": [[1200, 0.07065], [null, 0.11142]], "rebate": 0,
+   "how": {"en": "Rate D: a daily access charge, then two price blocks", "fr": "tarif D : des frais d’accès quotidiens, puis deux tranches de prix"},
+   "source": "https://www.hydroquebec.com/residential/customer-space/rates/price-electricity.html"
+  }
+ ]
+}

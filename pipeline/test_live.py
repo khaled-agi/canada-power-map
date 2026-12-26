@@ -23,6 +23,18 @@ class Base(unittest.TestCase):
         with mock.patch.object(live, "get", get):
             return live.run(uid, live.COLLECTORS[uid])
 
+class OmsLists(Base):
+    CASE = "<OMSCASES><OUTTIME>2026-12-26 09:10 AM</OUTTIME><AVGLONG>-80.31</AVGLONG><AVGLAT>43.36</AVGLAT><CURCUST>42</CURCUST><PLANNED>0</PLANNED></OMSCASES>"
+    def test_ontario_utilities_on_the_same_software(self):
+        for uid in ("grandbridge", "enova", "oakville-hydro"):
+            feed, error = self.collect(uid, [("UpdatePushpin", f"<NewDataSet>{self.CASE}</NewDataSet>")])
+            self.assertEqual((error, feed.outages[0]["customers"], feed.outages[0]["start"]), (None, 42, "2026-12-26T14:10Z"), uid)
+    def test_only_an_empty_list_means_none(self):
+        for text in ("<NewDataSet />", "<?xml version='1.0'?><NewDataSet></NewDataSet>"):
+            self.assertIsNone(self.collect("enova", [("", text)])[1])
+        for text in ("ok", "[]", "<Error>busy</Error>", "null"):
+            self.assertEqual(self.collect("enova", [("", text)])[1]["kind"], "schema", text)
+
 class MissingIsNotZero(Base):
     """A reply that isn't an outage list must fail, not read as "no outages"."""
     def test_errors_sent_with_http_200(self):

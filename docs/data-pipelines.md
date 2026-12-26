@@ -70,6 +70,16 @@ Only active outages count in totals. `customers` are connections, not people. A 
 
 Two limits to know: storms can start several outages in the same minute within 5 km, and those can swap identities as they shrink; and most utilities don't publish a stable number to check against.
 
+An OMS map (FortisBC, GrandBridge, Enova, Oakville, Milton, Saskatoon) answers with one XML list. No outages is one empty element; any other reply without outages is a failure.
+
+NB Power publishes totals for 14 regions. Each region is one row with `n`, the number of outages it stands for, placed inside the region; the page and the reports say it is a regional total.
+
+## Archive, replay and reports
+
+`archive.yml` keeps about one snapshot an hour on the `outage-history` branch. `index.json` has one entry for each: its time, totals, the utilities it speaks for (`coverage`), and `provinces` with outages and customers. The site reads it for the charts and Historical mode, and never fills in between two snapshots. Totals from before December 26, 2026, 17:00 UTC were counted another way and are marked.
+
+`feeds.py` writes one Atom feed per province or territory to `feeds/` on the `live` branch: outages of 100 customers or more, for seven days. An entry is made once and updated when the utility stops listing the outage. `report.html` needs no job: it is built in the browser from the same files.
+
 ## Alerts
 
 One issue per source, labelled `data-source`, opened when it has failed four reads in a row over two hours, stopped changing, gone out of date at the source, or returned an unusual volume twice; also when collection itself is three hours late. The issue's title changes if the problem does, and it closes on recovery. GitHub's notification settings decide who is emailed.

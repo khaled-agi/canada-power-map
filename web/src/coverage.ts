@@ -1,7 +1,7 @@
 // How much of Canada the outage totals can speak for: every distribution utility we know of, how
 // many customers it has, and whether its outages reach this site (pipeline/utilities.json).
 import file from '../../pipeline/utilities.json';
-import { covers, sourceStatus, type Live } from './live';
+import { covers, readable as usable, sourceStatus, type Live } from './live';
 
 export interface Utility {
   name: string; province: string;
@@ -37,7 +37,7 @@ export interface Coverage {
 
 export function coverageOf(live: Live | null, code?: string): Coverage {
   const list = UTILITIES.filter((u) => !code || u.province === code);
-  const good = new Set((live?.sources ?? []).filter((s) => covers(s) && ['live', 'delayed'].includes(sourceStatus(s))).map((s) => s.id));
+  const good = new Set((live?.sources ?? []).filter((s) => covers(s) && usable(sourceStatus(s))).map((s) => s.id));
   let known = 0, connected = 0, readable = 0;
   for (const u of list) {
     known += u.customers ?? 0;

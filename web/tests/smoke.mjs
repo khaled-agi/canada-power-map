@@ -43,13 +43,13 @@ try{
  console.log('Northern community records:',await page.locator('#map').getAttribute('data-northern-communities'));
  await page.locator('#views [data-view=outages]').click();
  if(!real){
-  await visible(page,'button[data-event^="planned:"]');
+  await page.locator('[data-sort=planned]').click();await visible(page,'button[data-event^="planned:"]');
   const before=Number(await page.locator('#map').getAttribute('data-camera-scale'));
   await page.locator('button[data-event^="planned:"]').first().click();
   await visible(page,'#back-event');assert.match(await page.locator('#panel').innerText(),/QA scheduled work/);
   await page.waitForFunction(b=>Number(document.querySelector('#map').dataset.cameraScale)>b,before);
   await page.locator('#back-event').click();
-  await page.locator('button[data-event^="outage:"]').first().click();await visible(page,'#back-event');await page.locator('#back-event').click();
+  await page.locator('[data-sort=largest]').click();await page.locator('button[data-event^="outage:"]').first().click();await visible(page,'#back-event');await page.locator('#back-event').click();
  }
  await page.locator('#views [data-view=power]').click();
  // Wait for the rendered camera to catch up with the synchronous view change.

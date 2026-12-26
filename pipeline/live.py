@@ -20,7 +20,7 @@ Writes web/public/data/live.json (or the first argument):
   trend      one total an hour for two days, then every six hours for two weeks, with a mark for which utilities it covers
   totals     customers and outages by state and province, computed once here
 Times are UTC, "YYYY-MM-DDTHH:MMZ", empty when unknown. customers is 0 when not given, and
-`more` says so: {id, state, why, first, last, late, unknown, atMost, history, sharedWith}.
+`more` says so: {id, state, why, first, last, late, unknown, atMost, n, history, sharedWith}; n is how many outages a region total stands for.
 status is new, assigned, enRoute or working (or empty); cause is equipment, weather, accident,
 vegetation, animal, maintenance, other or unknown. place is the utility's own name for where it
 is, when it gives one. source indexes sources.
@@ -105,7 +105,7 @@ class Feed:
             return None
         return lon, lat
 
-    def outage(self, lon, lat, customers, start="", eta="", status="", cause="unknown", place="", native="", restored=False):
+    def outage(self, lon, lat, customers, start="", eta="", status="", cause="unknown", place="", native="", restored=False, count=None):
         at = self.place_at(lon, lat)
         if not at:
             return
@@ -119,7 +119,7 @@ class Feed:
             eta = ""
         self.outages.append({"lon": at[0], "lat": at[1], "customers": n, "masked": masked, "start": start, "eta": eta,
                              "status": status, "cause": cause, "province": self.province, "place": tidy(place),
-                             "native": str(native or ""), "restored": bool(restored)})
+                             "native": str(native or ""), "restored": bool(restored), "count": count})
 
     def plan(self, lon, lat, customers, start="", end="", cause="maintenance", place="", native=""):
         at = self.place_at(lon, lat)
@@ -395,13 +395,21 @@ def bc_hydro(f: Feed) -> None:
 
 
 def oms(host: str):
-    """OMS outage maps (FortisBC, Saskatoon): one XML list of cases."""
+    """OMS outage maps (FortisBC and some Ontario utilities): one XML list of cases."""
     def collect(f: Feed) -> None:
         xml = get(f"{host}/Outages/Home/UpdatePushpin", "-X", "POST", "-d", "",
                   "-H", "X-Requested-With: XMLHttpRequest").decode()
         if not xml.strip() or re.search(r"<html|<!doctype", xml[:500], re.I):
             raise SchemaError("the outage list came back as a web page or empty")
-        for case in re.findall(r"<OMSCASES>(.*?)</OMSCASES>", xml, re.S):
+        cases = re.findall(r"<OMSCASES>(.*?)</OMSCASES>", xml, re.S)
+        if not cases:
+            # An empty list is one empty element. Anything else is not "no outages".
+            print(f"  {f.name}: empty list, reply was {' '.join(xml.split())[:160]!r}", file=sys.stderr)
+            if not re.fullmatch(r"\s*(<\?xml[^>]*\?>)?\s*(<(\w+)[^>]*/>|<(\w+)[^>]*>\s*</\4>)\s*", xml):
+                raise SchemaError("the outage list has neither outages nor the shape of an empty list")
+        else:
+            print(f"  {f.name}: {len(cases)} cases in {re.sub(r'<OMSCASES>.*', '', ' '.join(xml.split()))[:160]!r}, fields {', '.join(re.findall(r'<(\w+)>', cases[0]))}", file=sys.stderr)
+        for case in cases:
             v = dict(re.findall(r"<(\w+)>(.*?)</\1>", case, re.S))
             start = from_local(v.get("OUTTIME", ""), "%Y-%m-%d %I:%M %p", f.province)
             end = from_local(v.get("RESTORETIM", ""), "%Y-%m-%d %I:%M %p", f.province)
@@ -409,7 +417,8 @@ def oms(host: str):
             if v.get("PLANNED") == "1":
                 f.plan(lon, lat, count(v.get("CURCUST")), start, end, native=native_id(v))
             else:
-                f.outage(lon, lat, count(v.get("CURCUST")), start, end, "", cause_of(v.get("DESC_CAUSE")), native=native_id(v))
+                f.outage(lon, lat, count(v.get("CURCUST")), start, end, "", cause_of(v.get("DESC_CAUSE")), native=native_id(v),
+                         restored=any(is_restored(v.get(k)) for k in ("CASESTAT", "TYPE")))
     return collect
 
 
@@ -786,23 +795,8 @@ def alectra(f: Feed) -> None:
 
 
 def nb_power(f: Feed) -> None:
-    layer = "https://services1.arcgis.com/nXhKU3TMjpIZsCx0/arcgis/rest/services/PublicOutageFC_Prod/FeatureServer"
-    # One point per transformer without power: group them by incident.
-    incidents: dict[str, list] = {}
-    for feature in arcgis(f"{layer}/7"):
-        p = feature["properties"]
-        lon, lat = feature["geometry"]["coordinates"][:2]
-        incidents.setdefault(p.get("Incident_ID"), []).append((lon, lat, p.get("CustEff") or 0, p.get("DateTimeStamp")))
-        f.times.append(from_ms(p.get("DateTimeStamp")))
-    for number_, rows in incidents.items():
-        weight = sum(r[2] for r in rows) or len(rows)
-        lon = sum(r[0] * (r[2] or 1) for r in rows) / sum(r[2] or 1 for r in rows)
-        lat = sum(r[1] * (r[2] or 1) for r in rows) / sum(r[2] or 1 for r in rows)
-        # Its time stamp is the record's, not when the power went out, so it's left out.
-        f.outage(lon, lat, weight if any(r[2] for r in rows) else None, native=number_)
-    for feature in arcgis(f"{layer}/8"):
-        for ring in rings(feature.get("geometry")):
-            f.area(ring)
+    from nb_regions import collect
+    collect(f, get)
 
 
 def maritime_electric(f: Feed) -> None:
@@ -875,6 +869,10 @@ COLLECTORS = {
     "hydro-one": kubra("b8d8094c-3809-49e5-bf8b-1ddd27f6e12d", "5c2283d7-eff9-4f7e-966b-3afd90d8a6b9"),
     "toronto-hydro": kubra("c3ecf8d4-47fb-4846-9070-70cb83d5368d", "b7626c3d-feea-40d6-ae65-944aa67ffeea"),
     "hydro-ottawa": kubra("75aa35eb-53c1-42e0-b705-d8abcf71334a", "671ab4e4-6e66-453f-9179-040b44c3f155"),
+    "grandbridge": oms("https://outages.grandbridgeenergy.com"), "enova": oms("https://oms.enovapower.com"),
+    "oakville-hydro": oms("https://www.oakvilleoutages.ca"),
+    "milton-hydro": oms("https://outages.miltonhydro.com"),
+    "saskatoon": oms("https://outages.saskatoon.ca"),
     "alectra": alectra, "nb-power": nb_power, "ns-power": ns_power, "maritime-electric": maritime_electric,
     "newfoundland-power": newfoundland_power, "nl-hydro": nl_hydro, "yukon-energy": yukon_plans,
 }
@@ -913,6 +911,8 @@ def outage_row(r: dict, index: int) -> list:
         more["unknown"] = 1
     if r.get("masked"):
         more["atMost"] = 1
+    if r.get("count"):
+        more["n"] = r["count"]  # a region total: this many outages, not one
     if r.get("sharedWith"):
         more["sharedWith"] = r["sharedWith"]
     if len(r["history"]) > 1:
@@ -935,7 +935,7 @@ def planned_row(r: dict, index: int) -> list:
 def build(results: list[tuple[Feed, dict | None]], state: dict, now: datetime) -> tuple[dict, dict]:
     """(live.json, the next state) from what each utility returned and what was known before."""
     before = state.get("health", {})
-    following = reconcile.reconcile(state, [{"id": f.id, "ok": error is None, "complete": f.complete, "outages": f.outages}
+    following = reconcile.reconcile(state, [{"id": f.id, "ok": error is None, "complete": f.complete, "outages": f.outages, "asOf": max(f.times, default="")}
                                             for f, error in results if f.scope != "planned"], now)
     out: dict = {"schema": 2, "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sources": [], "outages": [], "areas": [], "planned": []}
     health, planned_state = {}, {}

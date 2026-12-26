@@ -1,10 +1,10 @@
 // The weather panel. Three kinds of information, always named apart: what stations and radar
 // measured, the city forecasts issued for those stations, and maps from computer models.
 import { chip, layerHealth, SOURCES, statusOf, timesText, type Health, type Status } from './freshness';
-import { choose, drawForecast, forecastState, forecastStatus, forecastView, initForecast, offered, play, setOffers, step, type Field } from './forecast';
+import { choose, drawForecast, forecastState, forecastStatus, forecastView, initForecast, modelOf, offered, play, setOffers, setOpacity, step, want, type Field } from './forecast';
 import { isLayerOn, setLayer } from './layers';
 import { project } from './projection';
-import { drawRadar, enableRadar, initRadar, RADAR, radarState, radarView } from './radar';
+import { drawRadar, enableRadar, initRadar, RADAR, radarState, radarView, setRadarOpacity } from './radar';
 import { loadResilience } from './resilience-feed';
 import { legendUrl, type Transform } from './wms';
 
@@ -17,7 +17,7 @@ const MODES: Mode[] = ['conditions', 'temp', 'wind', 'gust', 'radar', ...FIELDS.
 
 let places: Place[] = [], health: Health | null = null, tried = false;
 let enabled = false, hour = 0, mode: Mode = 'conditions', withOutages = true;
-let callback = () => {};
+let callback = () => {}, changed = () => {};
 const el = (id: string) => document.getElementById(id)!;
 const isFr = () => document.documentElement.lang === 'fr';
 const t = (en: string, fr: string) => (isFr() ? fr : en);
@@ -29,6 +29,12 @@ const fieldOf = (m: Mode) => (m.startsWith('map-') ? (m.slice(4) as Field) : nul
 export const weatherMoving = () => enabled && mode === 'conditions' && current();
 /** Whether outages are drawn over the weather. They always are when the panel is closed. */
 export const outagesShown = () => !enabled || withOutages;
+/** What the panel is showing: nothing, measurements for now, or something still to come. */
+export const weatherMode = (): 'off' | 'now' | 'forecast' => (!enabled ? 'off' : fieldOf(mode) || (mode !== 'radar' && hour > 0) ? 'forecast' : 'now');
+export const forecastTime = () => (!enabled ? 0 : fieldOf(mode) ? forecastState().time : mode !== 'radar' && hour ? Math.round((Date.now() + hour * 3600000) / 3600000) * 3600000 : 0);
+export const wantForecast = want;
+export function closeWeather() { if (enabled) open(false); }
+export function openForecast() { if (!fieldOf(mode)) mode = FIELDS.map((f) => `map-${f}` as Mode).find((m) => offered(fieldOf(m)!)) ?? 'map-temp'; open(true); }
 export function weatherView(tr: Transform) { forecastView(tr); radarView(tr); }
 
 const clock = (at: number) => new Date(at).toLocaleString(isFr() ? 'fr-CA' : 'en-CA', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -64,7 +70,13 @@ function showLegend(kind: Station | null, layer: string | null) {
   box.replaceChildren(img);
 }
 
+const MODEL: Record<string, [string, string]> = { RDPS: ['Regional model (RDPS)', 'Modèle régional (SRPD)'], HRDPS: ['High-resolution model (HRDPS)', 'Modèle à haute résolution (SHRPD)'], GDPS: ['Global model (GDPS)', 'Modèle mondial (SGPD)'], '': ['Computer model', 'Modèle informatique'] };
 function update() {
+  document.body.classList.toggle('weather-open', enabled);
+  el('weather-key').hidden = !enabled;
+  el('opacity-row').hidden = mode !== 'radar' && !fieldOf(mode);
+  const name = document.querySelector<HTMLElement>(`[data-weather-mode="${mode}"] .weather-${lang()}`)?.textContent ?? '';
+  el('weather-name').textContent = name;
   const status = el('weather-status'), field = fieldOf(mode), station = !field && mode !== 'radar';
   document.querySelectorAll<HTMLElement>('[data-weather-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.weatherMode === mode)));
   el('forecast-options').hidden = !station;
@@ -75,6 +87,7 @@ function update() {
   (el('with-outages') as HTMLInputElement).checked = withOutages;
   for (const f of FIELDS) { const b = document.querySelector<HTMLButtonElement>(`[data-weather-mode="map-${f}"]`)!; b.disabled = tried && !offered(f); b.title = b.disabled ? t('Not offered by Environment Canada right now', 'Non offerte par Environnement Canada en ce moment') : ''; }
 
+  if (!field) el('weather-model').textContent = mode === 'radar' ? t('Measured by radar, 1 km', 'Mesuré par radar, 1 km') : hour ? t('City forecasts', 'Prévisions locales') : t('Measured at stations', 'Mesuré aux stations');
   if (mode === 'radar') {
     const r = radarState(), slider = el('radar-frame') as HTMLInputElement, button = el('radar-play') as HTMLButtonElement;
     slider.max = String(Math.max(0, r.count - 1)); slider.value = String(r.selected); slider.disabled = r.count < 2;
@@ -88,7 +101,9 @@ function update() {
     slider.max = String(Math.max(0, s.count - 1)); slider.value = String(s.at); slider.disabled = s.count < 2;
     slider.setAttribute('aria-valuetext', s.time ? `${clock(s.time)}, ${ahead(s.time)}` : '');
     button.disabled = s.count < 2; button.textContent = s.playing ? 'Pause' : t('Play', 'Lecture'); button.setAttribute('aria-pressed', String(s.playing));
-    el('model-time').textContent = s.time ? `${clock(s.time)} · ${ahead(s.time)}` : '—';
+    el('model-time').textContent = s.time ? `${t('Valid', 'Valide')} ${clock(s.time)} · ${ahead(s.time)}` : '—';
+    const m = modelOf(s.offer?.layer ?? '');
+    el('weather-model').textContent = s.offer ? `${t(...MODEL[m.model])}${m.grid ? t(`, ${m.grid} km grid`, `, grille de ${m.grid.replace('.', ',')} km`) : ''}` : '';
     status.innerHTML = !tried ? t('Loading…', 'Chargement…') : !s.offer || !s.count ? `${chip('unavailable', lang())} ${t('This map isn’t offered right now.', 'Cette carte n’est pas offerte en ce moment.')}`
       : s.failed ? `${chip('unavailable', lang())} ${t('Environment Canada didn’t send this image. Try another hour.', 'Environnement Canada n’a pas envoyé cette image. Essayez une autre heure.')}`
       : `${chip(now, lang())} ${t('Forecast, not measured.', 'Prévision, non mesurée.')} ${s.offer.run ? t(`Model run: ${clock(Date.parse(s.offer.run))}`, `Calcul : ${clock(Date.parse(s.offer.run))}`) : ''}${s.busy ? ` ${t('Loading…', 'Chargement…')}` : ''}`;
@@ -123,13 +138,17 @@ function open(value: boolean) {
   update();
 }
 
-export function initWeather(redraw: () => void) {
-  callback = redraw;
+export function initWeather(redraw: () => void, onChange: () => void) {
+  callback = () => { redraw(); changed(); };
+  try { const v = Number(localStorage.getItem('cpm-opacity')); if (v >= 0.2 && v <= 1) (el('weather-opacity') as HTMLInputElement).value = String(v * 100); } catch { /* storage blocked */ }
+  const fade = () => { const v = Number((el('weather-opacity') as HTMLInputElement).value) / 100; setOpacity(v); setRadarOpacity(v); el('opacity-value').textContent = `${Math.round(v * 100)}${t('%', ' %')}`; try { localStorage.setItem('cpm-opacity', String(v)); } catch { /* storage blocked */ } };
   initRadar(redraw, () => { if (mode === 'radar') update(); });
   initForecast(redraw, () => { if (fieldOf(mode)) update(); });
   el('weather-toggle').onclick = () => open(!enabled || Boolean(el('weather-controls').hidden));
   el('weather-close').onclick = () => { open(false); el('weather-toggle').focus(); };
   el('layers-weather').onclick = () => open(true);
+  (el('weather-opacity') as HTMLInputElement).oninput = fade; fade();
+  el('weather-legend').onclick = () => el('weather-key').classList.toggle('large');
   document.querySelectorAll<HTMLButtonElement>('[data-weather-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.weatherMode as Mode); });
   (el('weather-hour') as HTMLInputElement).oninput = (e) => { hour = Number((e.target as HTMLInputElement).value); update(); };
   (el('model-hour') as HTMLInputElement).oninput = (e) => { const chosen = Number((e.target as HTMLInputElement).value); play(false); step(chosen); };
@@ -151,6 +170,7 @@ export function initWeather(redraw: () => void) {
   const params = new URLSearchParams(location.search), asked = params.get('weatherMode') as Mode | null;
   if (asked && MODES.includes(asked)) mode = asked;
   if (params.get('weather') === '1') open(true); else update();
+  changed = onChange;
 }
 
 function selected(p: Place): Frame | undefined {

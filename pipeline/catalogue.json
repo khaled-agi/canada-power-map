@@ -210,6 +210,35 @@
    }
   },
   {
+   "id": "saskatoon",
+   "label": {
+    "en": "Saskatoon Light & Power",
+    "fr": "Saskatoon Light & Power"
+   },
+   "publisher": "Saskatoon Light & Power",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "SK"
+   ],
+   "coverage": {
+    "en": "The part of Saskatoon served by the city",
+    "fr": "La partie de Saskatoon desservie par la ville"
+   },
+   "page": "https://outages.saskatoon.ca/outages/Home/OutageMap",
+   "endpoint": "https://outages.saskatoon.ca/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
    "id": "manitoba-hydro",
    "label": {
     "en": "Manitoba Hydro",
@@ -372,6 +401,126 @@
    }
   },
   {
+   "id": "grandbridge",
+   "label": {
+    "en": "GrandBridge Energy",
+    "fr": "GrandBridge Energy"
+   },
+   "publisher": "GrandBridge Energy",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Cambridge, Brantford, North Dumfries and the County of Brant",
+    "fr": "Cambridge, Brantford, North Dumfries et le comté de Brant"
+   },
+   "page": "https://outages.grandbridgeenergy.com/Outages/",
+   "endpoint": "https://outages.grandbridgeenergy.com/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "note": {
+    "en": "Outages of three customers or fewer aren’t published, for privacy.",
+    "fr": "Les pannes touchant trois clients ou moins ne sont pas publiées, par confidentialité."
+   }
+  },
+  {
+   "id": "enova",
+   "label": {
+    "en": "Enova Power",
+    "fr": "Enova Power"
+   },
+   "publisher": "Enova Power",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Kitchener, Waterloo, Wilmot, Wellesley and Woolwich",
+    "fr": "Kitchener, Waterloo, Wilmot, Wellesley et Woolwich"
+   },
+   "page": "https://enovapower.com/outages",
+   "endpoint": "https://oms.enovapower.com/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "oakville-hydro",
+   "label": {
+    "en": "Oakville Hydro",
+    "fr": "Oakville Hydro"
+   },
+   "publisher": "Oakville Hydro",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Oakville",
+    "fr": "Oakville"
+   },
+   "page": "https://www.oakvilleoutages.ca/outages",
+   "endpoint": "https://www.oakvilleoutages.ca/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "milton-hydro",
+   "label": {
+    "en": "Milton Hydro",
+    "fr": "Milton Hydro"
+   },
+   "publisher": "Milton Hydro",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Milton",
+    "fr": "Milton"
+   },
+   "page": "https://outages.miltonhydro.com/outages",
+   "endpoint": "https://outages.miltonhydro.com/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
    "id": "nb-power",
    "label": {
     "en": "NB Power",
@@ -384,11 +533,11 @@
     "NB"
    ],
    "coverage": {
-    "en": "NB Power customers",
-    "fr": "Clients d’Énergie NB"
+    "en": "NB Power customers, as totals for 14 regions",
+    "fr": "Clients d’Énergie NB, en totaux pour 14 régions"
    },
    "page": "https://www.nbpower.com/Open/Outages.aspx",
-   "endpoint": "ArcGIS feature service: PublicOutageFC_Prod",
+   "endpoint": "https://www.nbpower.com/Open/Outages.aspx",
    "every": 15,
    "everyBasis": "assumed",
    "read": [
@@ -398,6 +547,10 @@
    "licence": {
     "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
     "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "note": {
+    "en": "The utility’s map layer stopped updating on November 20, 2026, so we read the regional totals on its outages page instead. Each mark is a region total, not the place of an outage.",
+    "fr": "La couche cartographique du distributeur ne se met plus à jour depuis le 20 novembre 2026 : nous lisons plutôt les totaux régionaux de sa page. Chaque marque est un total régional, pas le lieu d’une panne."
    }
   },
   {

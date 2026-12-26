@@ -13,7 +13,7 @@ const now = Date.parse(live.updated) + 5 * 60000;
 const PLACES = { // code: [lon, lat, province, town, provider or null, can outages be read there]
   M5V: [-79.39, 43.64, 'ON', 'Toronto', /Toronto Hydro/, true], N6A: [-81.25, 42.98, 'ON', 'London', /London Hydro/, false], P0T: [-86.6, 49.7, 'ON', 'Longlac', /Not known/, true],
   V6B: [-123.11, 49.28, 'BC', 'Vancouver', /BC Hydro/, true], V0T: [-126.75, 52.37, 'BC', 'Bella Coola', /BC Hydro/, true], T2P: [-114.07, 51.05, 'AB', 'Calgary', /ENMAX/, true], T8V: [-118.8, 55.17, 'AB', 'Grande Prairie', /ATCO Electric/, false],
-  S4P: [-104.61, 50.45, 'SK', 'Regina', /SaskPower/, true], S7K: [-106.66, 52.13, 'SK', 'Saskatoon', /Saskatoon Light/, false], R3C: [-97.14, 49.89, 'MB', 'Winnipeg', /Manitoba Hydro/, true], H2X: [-73.57, 45.51, 'QC', 'Montréal', /Hydro-Québec/, true],
+  S4P: [-104.61, 50.45, 'SK', 'Regina', /SaskPower/, true], S7K: [-106.66, 52.13, 'SK', 'Saskatoon', /Saskatoon Light/, true], R3C: [-97.14, 49.89, 'MB', 'Winnipeg', /Manitoba Hydro/, true], H2X: [-73.57, 45.51, 'QC', 'Montréal', /Hydro-Québec/, true],
   J0M: [-68.42, 58.1, 'QC', 'Kuujjuaq', /Hydro-Québec/, true], E1C: [-64.78, 46.09, 'NB', 'Moncton', /NB Power/, null], B3H: [-63.58, 44.64, 'NS', 'Halifax', /Nova Scotia Power/, true], C1A: [-63.13, 46.24, 'PE', 'Charlottetown', /Maritime Electric/, true],
   A1C: [-52.71, 47.56, 'NL', "St. John's", /Newfoundland Power/, true], A0P: [-61.69, 56.54, 'NL', 'Nain', /NL Hydro/, true], Y1A: [-135.06, 60.72, 'YT', 'Whitehorse', /ATCO Electric Yukon/, false], X1A: [-114.37, 62.45, 'NT', 'Yellowknife', /Naka Power/, false], X0A: [-68.52, 63.75, 'NU', 'Iqaluit', /Qulliq/, false],
 };
@@ -46,7 +46,9 @@ try {
     await page.locator('#near-roads').waitFor();
     const headline = await text(page, '#panel h1'), panel = await text(page, '#panel');
     assert.match(await text(page, '#provider'), who, `${code} provider`);
-    if (readable === false) { assert.match(headline, /can’t see outages here/, `${code}: ${headline}`); assert.doesNotMatch(panel, /None listed by the utilities/); }
+    // A town whose own utility is connected but missing from this file can't be vouched for either.
+    if (code === 'S7K' && !live.sources.some((x) => x.id === 'saskatoon' && x.ok)) { assert.match(headline, /out of date/, headline); assert.match(panel, /can’t read Saskatoon Light/); }
+    else if (readable === false) { assert.match(headline, /can’t see outages here/, `${code}: ${headline}`); assert.doesNotMatch(panel, /None listed by the utilities/); }
     else if (readable) {
       // Counted here the long way: listed, not in doubt, within 25 km on the globe (the map's own distances differ by under 3 %).
       const count = (r) => live.outages.filter((o) => !o[10]?.why && !(Date.parse(o[4]) < now - 86400000) && km([lon, lat], o) <= r).length, n = Number((headline.match(/^[\d,]+/) ?? ['0'])[0].replace(',', ''));

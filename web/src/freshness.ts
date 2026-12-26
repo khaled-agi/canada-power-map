@@ -1,6 +1,7 @@
 // How current each source is, worked out the same way on every page and map layer.
 // The rules repeat status_of in pipeline/feedkit.py; pipeline/freshness_cases.json tests both.
 import catalogue from '../../pipeline/catalogue.json';
+import { clock } from './clock';
 
 export type Status = 'live' | 'delayed' | 'stale' | 'historical' | 'estimated' | 'unavailable' | 'none';
 export type Lang = 'en' | 'fr';
@@ -31,7 +32,7 @@ export const UNSUPPORTED = catalogue.unsupported as unknown as { name: string; g
 const ORDER: Status[] = ['live', 'delayed', 'stale', 'unavailable'];
 const time = (text?: string) => { const t = Date.parse(text ?? ''); return Number.isFinite(t) ? t : null; };
 
-export function statusOf(source: Pick<Source, 'kind' | 'read' | 'observed'>, health: Health | null | undefined, now = Date.now()): Status {
+export function statusOf(source: Pick<Source, 'kind' | 'read' | 'observed'>, health: Health | null | undefined, now = clock()): Status {
   const read = time(health?.retrieved);
   if (!health || read === null) return 'unavailable';
   if (source.kind === 'historical' || source.kind === 'estimated') return source.kind;
@@ -77,6 +78,12 @@ export const statusLabel = (s: Status, lang: Lang) => LABEL[s][lang];
 export const statusMeaning = (s: Status, lang: Lang) => MEANING[s][lang];
 export const ALL_STATUSES: Status[] = ['live', 'delayed', 'stale', 'historical', 'estimated', 'unavailable', 'none'];
 
+/** Read recently, but the source never says when its data is from: that isn't the same as current. */
+export const undated = (s: Status, h: Health | null | undefined) => s === 'live' && Boolean(h?.retrieved) && !h?.observed;
+const UNDATED: Text = { en: 'Retrieved recently: observation age unknown', fr: 'Lu récemment : âge des données inconnu' };
+/** The mark for one source, which says when its data can't be dated. */
+export const sourceChip = (s: Status, h: Health | null | undefined, lang: Lang) => undated(s, h)
+  ? `<span class="fresh fresh-undated" title="${(lang === 'fr' ? 'La source ne date pas ses données.' : 'The source doesn’t date its data.')}"><i aria-hidden="true"></i>${UNDATED[lang]}</span>` : chip(s, lang);
 /** A small labelled mark. Shape and words carry the meaning, not colour alone. */
 export const chip = (s: Status, lang: Lang, text = statusLabel(s, lang)) =>
   `<span class="fresh fresh-${s}" title="${MEANING[s][lang].replace(/"/g, '&quot;')}"><i aria-hidden="true"></i>${text}</span>`;
@@ -87,7 +94,7 @@ export function chipNode(s: Status, lang: Lang, text?: string): HTMLElement {
 }
 
 /** "12 min", "4 h 32 min", "13 days". */
-export function ageText(from: string | Date | undefined, lang: Lang, now = Date.now()): string {
+export function ageText(from: string | Date | undefined, lang: Lang, now = clock()): string {
   const at = from instanceof Date ? from.getTime() : time(from);
   if (at === null) return '—';
   const minutes = Math.max(0, Math.round((now - at) / 60000));
@@ -99,7 +106,7 @@ export function ageText(from: string | Date | undefined, lang: Lang, now = Date.
 }
 export function dateText(at: string | undefined, lang: Lang): string {
   const t = time(at);
-  return t === null ? '—' : new Date(t).toLocaleString(lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short', day: 'numeric', ...(Math.abs(Date.now() - t) > 300 * 86400000 ? { year: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' });
+  return t === null ? '—' : new Date(t).toLocaleString(lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short', day: 'numeric', ...(Math.abs(clock() - t) > 300 * 86400000 ? { year: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' });
 }
 /** "Observed 25 min ago · read 5 min ago": the two times are never merged. */
 export function timesText(health: Health | null | undefined, lang: Lang): string {

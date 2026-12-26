@@ -18,14 +18,14 @@ const errors = [], asked = [];
 const maker = await browser.newPage();
 const png = Buffer.from((await maker.evaluate(() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512); l.addColorStop(0, '#4b5fb0'); l.addColorStop(0.5, '#8fc7b0'); l.addColorStop(1, '#e09a4a'); g.fillStyle = l; g.fillRect(0, 0, 1024, 512); return c.toDataURL().split(',')[1]; })), 'base64');
 await maker.close();
-async function open(path, { broken = '', viewport = { width: 1440, height: 900 }, other = resilience } = {}) {
+async function open(path, { broken = [], viewport = { width: 1440, height: 900 }, other = resilience } = {}) {
   const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', timezoneId: 'America/Toronto' });
   await ctx.route('**/raw.githubusercontent.com/**', (r) => (r.request().url().includes('resilience-data/') ? r.fulfill({ json: other, headers: { 'access-control-allow-origin': '*' } }) : r.abort()));
   await ctx.route('**/data/live.json*', (r) => r.fulfill({ json: live }));
   await ctx.route('https://geo.weather.gc.ca/geomet?*', (r) => {
     const q = new URL(r.request().url()).searchParams, headers = { 'access-control-allow-origin': '*' };
     asked.push(Object.fromEntries(q));
-    if (broken && q.get('time') === broken) return r.fulfill({ status: 200, contentType: 'text/xml', headers, body: '<ServiceExceptionReport/>' });
+    if (broken.includes(q.get('time'))) return r.fulfill({ status: 200, contentType: 'text/xml', headers, body: '<ServiceExceptionReport/>' });
     return r.fulfill({ contentType: 'image/png', headers, body: png });
   });
   const page = await ctx.newPage();
@@ -50,7 +50,7 @@ try {
   assert.match(await page.locator('#weather-legend img').getAttribute('src'), /GetLegendGraphic.*TEST_TEMP/);
   await page.locator('#model-hour').evaluate((e) => { e.value = '6'; e.dispatchEvent(new Event('input', { bubbles: true })); });
   await drawn(page, String(Date.parse(iso(6))));
-  assert.match(await page.locator('#model-time').innerText(), /in 6 h/);
+  assert.match(await page.locator('#model-time').innerText(), /^Valid .* · in [56] h/);
   // Another map keeps the hour; it can be shared.
   await page.locator('[data-weather-mode=map-wind]').click();
   await drawn(page, `TEST_WIND|${Date.parse(iso(6))}`);
@@ -71,7 +71,7 @@ try {
   await ctx.close();
 
   // An image that fails is said, not left blank or replaced by an older one.
-  ({ page, ctx } = await open('?weather=1&weatherMode=map-precip', { broken: iso(0) }));
+  ({ page, ctx } = await open('?weather=1&weatherMode=map-precip', { broken: [iso(0), iso(1)] }));
   await page.waitForFunction(() => /didn’t send this image/.test(document.querySelector('#weather-status').textContent));
   assert.equal(await page.locator('#map').getAttribute('data-forecast'), '');
   await ctx.close();

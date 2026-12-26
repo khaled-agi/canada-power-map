@@ -7,3 +7,4 @@
 .fresh-historical, .fresh-estimated { color: #4a5d70; } .fresh-historical i { border-radius: 2px; } .fresh-estimated i { border-radius: 2px; border-style: dashed; }
 .fresh-unavailable { color: #6b655b; } .fresh-unavailable i { border-radius: 0; background: linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%); }
 .fresh-none { color: #6b655b; } .fresh-none i, .ev-hatch { border-radius: 2px; background: repeating-linear-gradient(135deg, transparent 0 2px, rgba(36, 34, 31, 0.35) 2px 3px); }
+.fresh-undated { color: #5b6470; white-space: normal; } .fresh-undated i { border-style: dotted; }

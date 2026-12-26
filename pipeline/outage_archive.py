@@ -31,6 +31,18 @@ def closed_record(e: dict) -> dict | None:
             "upperHours": round(high, 2), "inferredEnd": e["endedAt"], "basis": e["basis"], "peak": e.get("peak")}
 
 
+def by_province(rows: list) -> dict:
+    """{province: [outages, customers]} of one snapshot, for the provincial history charts."""
+    out: dict = {}
+    for r in rows:
+        if r.get("source") == "NB Power" and not r.get("n"):
+            continue  # its old feed had stopped changing: those were never current
+        p = out.setdefault(r["province"], [0, 0])
+        p[0] += r.get("n") or 1
+        p[1] += r["customers"] or 0
+    return dict(sorted(out.items()))
+
+
 def rebuilt(root: Path) -> list:
     """Ended outages worked out again from every archived snapshot. The first version followed
     outages by exact position, so a marker that moved looked like one ending and another starting."""
@@ -69,7 +81,8 @@ def main():
         if more["state"] != "active":
             continue
         current.append({"id": more["id"], "lon": r[0], "lat": r[1], "customers": r[2], "province": r[7], "source": source["name"],
-                        "start": r[3], "eta": r[4], "status": r[5], "cause": r[6], **({"atMost": 1} if more.get("atMost") else {})})
+                        "start": r[3], "eta": r[4], "status": r[5], "cause": r[6], **({"place": r[8]} if r[8] else {}), **({"atMost": 1} if more.get("atMost") else {}),
+                        **({"unknown": 1} if more.get("unknown") else {}), **({"n": more["n"]} if more.get("n") else {})})
     total = d["totals"]["active"]
     signals = {"electricity": {"value": total["customers"], "scope": "|".join(good)}}
     if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
@@ -81,7 +94,10 @@ def main():
                 signals[label] = {"value": len(layer["rows"]), "scope": scope}
     file = when.strftime("%Y/%m/%d/%H%M") + ".json"
     series = (series + [{"signals": signals, "time": d["updated"], "count": total["outages"], "customers": total["customers"],
-                         "atMost": total["atMost"], "unknown": total["unknown"], "coverage": good, "file": file}])[-24 * 90:]
+                         "atMost": total["atMost"], "unknown": total["unknown"], "coverage": good, "file": file, "provinces": by_province(current)}])[-24 * 90:]
+    for s in series:  # snapshots from before provinces were kept in the index
+        if "provinces" not in s and (root / "snapshots" / s["file"]).exists():
+            s["provinces"] = by_province(json.loads((root / "snapshots" / s["file"]).read_text(encoding="utf-8"))["rows"])
     target = root / "snapshots" / file
     target.parent.mkdir(parents=True, exist_ok=True)
     slim = [{k: s[k] for k in ("id", "name", "province", "ok", "scope", "outages", "planned")} for s in d["sources"]]

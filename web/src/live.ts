@@ -1,6 +1,7 @@
 // Live grid events (outages and planned interruptions), published about every 15 minutes by the
 // "Live grid events" workflow to the repository's `live` branch.
 
+import { clock } from './clock';
 import { SOURCES, statusOf, worst, type Health, type Status } from './freshness';
 import { project } from './projection';
 
@@ -15,11 +16,13 @@ export interface LiveSource {
   planned: number;
   scope?: 'planned' | 'outages_and_planned';
   health: Health;
+  /** From a recorded moment, not the latest reading. */
+  recorded?: boolean;
 }
 
 /** What the pipeline knows about a row beyond the utility's own fields (pipeline/live.py). */
 interface More {
-  id?: string; state?: string; why?: string; first?: string; last?: string; late?: 1; unknown?: 1; atMost?: 1;
+  id?: string; state?: string; why?: string; first?: string; last?: string; late?: 1; unknown?: 1; atMost?: 1; n?: number;
   sharedWith?: string; history?: [string, number | null][];
 }
 export interface LiveFile {
@@ -62,6 +65,7 @@ export interface GridEvent {
   why: Why;
   first: string; // when this site first saw it
   last: string; // when its utility last listed it
+  count: number; // how many outages this stands for: more than 1 for a utility's regional total
   shared: boolean; // another utility reports the same outage: counted there
   history: [string, number | null][];
 }
@@ -78,21 +82,26 @@ export interface Live {
   total: { outages: number; customers: number } | null;
   trend: { at: string; outages: number; customers: number; of: string }[];
   covers: string;
+  /** Set when this is a recorded moment from the archive. */
+  recorded?: Date;
 }
 
 export const covers = (s: LiveSource) => s.scope !== 'planned' && !s.name.includes('planned notices only');
-export const sourceStatus = (s: LiveSource, now = Date.now()): Status => statusOf(SOURCES[s.id] ?? { kind: 'observation', read: [30, 90] }, s.health, now);
+export const sourceStatus = (s: LiveSource, now = clock()): Status => s.recorded ? (s.ok ? 'historical' : 'unavailable') : statusOf(SOURCES[s.id] ?? { kind: 'observation', read: [30, 90] }, s.health, now);
 
 /** How current outage information is for a province, or for Canada. "none" when no utility
  *  there is connected at all, which is different from one that can't be read. */
 export function provinceStatus(live: Live, code?: string): Status {
   const list = live.sources.filter((s) => covers(s) && (!code || s.province === code)).map((s) => sourceStatus(s));
   if (!list.length) return 'none';
+  if (list.includes('historical')) return 'historical';
   const usable = list.filter((s) => s === 'live' || s === 'delayed');
   // One utility out of many failing makes the picture partial, not stale: the lists say which.
   return usable.length ? worst(usable) : worst(list);
 }
-export const covered = (live: Live, code: string) => ['live', 'delayed'].includes(provinceStatus(live, code));
+/** Whether a utility's outages can be relied on for the moment shown. */
+export const readable = (s: Status) => s === 'live' || s === 'delayed' || s === 'historical';
+export const covered = (live: Live, code: string) => readable(provinceStatus(live, code));
 
 /** Outages and customers, keeping apart exact numbers, ceilings and numbers not given. */
 export interface Tally { outages: number; customers: number; atMost: number; unknown: number }
@@ -100,7 +109,7 @@ export function tally(events: GridEvent[]): Tally {
   const t = { outages: 0, customers: 0, atMost: 0, unknown: 0 };
   for (const e of events) {
     if (e.shared) continue;
-    t.outages++;
+    t.outages += e.count;
     if (e.unknown) t.unknown++;
     else { t.customers += e.customers; if (e.atMost) t.atMost++; }
   }
@@ -150,7 +159,7 @@ export function liveSources(file: LiveFile): LiveSource[] {
 /** An estimate this long past with no update can't be relied on (as in pipeline/reconcile.py). */
 const EXPIRED_MS = 24 * 3600000;
 
-export function parse(file: LiveFile): Live {
+export function parse(file: LiveFile, now = Date.now()): Live {
   const areas = new Path2D();
   for (const ring of file.areas) {
     let x = 0, y = 0;
@@ -167,13 +176,13 @@ export function parse(file: LiveFile): Live {
   const common = (source: number, m: More | undefined, customers: number) => ({
     source, utility: sources[source]?.name ?? '', customers, id: m?.id ?? '',
     unknown: m ? Boolean(m.unknown) : !customers, atMost: Boolean(m?.atMost), first: m?.first ?? '', last: m?.last ?? file.updated,
-    shared: Boolean(m?.sharedWith), history: m?.history ?? [],
+    count: m?.n ?? 1, shared: Boolean(m?.sharedWith), history: m?.history ?? [],
   });
   const all: GridEvent[] = file.outages.map(([lon, lat, customers, start, end, status, cause, province, place, source, more]) => {
     let why = (more?.why ?? '') as Why;
     const due = instant(end)?.getTime();
     // The page can be open, or the file late, long after the pipeline judged this.
-    if (!why && due && Date.now() - due > EXPIRED_MS) why = 'expired';
+    if (!why && due && now - due > EXPIRED_MS) why = 'expired';
     return { kind: 'outage' as const, lon, lat, p: project(lon, lat), start, end, status, cause, province, place, why, ...common(source, more, customers) };
   });
   const planned: GridEvent[] = file.planned.map(([lon, lat, customers, start, end, cause, province, place, source, more]) => ({
@@ -211,5 +220,5 @@ export function instant(stamp: string): Date | null {
 
 /** A stamp this many days from now, comparable with the file's stamps. */
 export function stampIn(days: number): string {
-  return new Date(Date.now() + days * 86400000).toISOString().slice(0, 16) + 'Z';
+  return new Date(clock() + days * 86400000).toISOString().slice(0, 16) + 'Z';
 }
