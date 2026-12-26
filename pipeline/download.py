@@ -24,6 +24,12 @@ def get(url: str, name: str, refresh: bool = False) -> None:
     try:
         subprocess.run(["curl", "-fsSL", "--retry", "3", "--connect-timeout", "15", "--max-time", "90", "-o", str(tmp), url], check=True)
         tmp.replace(path)
+    except subprocess.CalledProcessError as error:
+        # A source being down for an hour shouldn't stop a release: the copy from the last build
+        # still holds, and the site shows which months its figures cover.
+        if not path.exists():
+            raise
+        print(f"::warning::{name} couldn't be refreshed (curl exit {error.returncode}); using the copy from {date.fromtimestamp(path.stat().st_mtime)}")
     finally:
         tmp.unlink(missing_ok=True)
 

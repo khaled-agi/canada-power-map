@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const base=process.env.SMOKE_URL||'http://127.0.0.1:4173/';
 const real=process.env.SMOKE_REAL==='1';
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 const now=new Date(), iso=(h=0)=>new Date(+now+h*3600000).toISOString(), minute=(h=0)=>iso(h).slice(0,16)+'Z';
 const source={name:'QA utility',province:'ON',map:'https://www.hydroone.com/',licence:'test fixture',ok:true,outages:1,planned:1};
 const live={updated:iso(),sources:[source],outages:[[-79.4,43.7,100,minute(-1),minute(2),'working','weather','ON','QA active outage',0]],planned:[[-104.6,50.45,50,minute(3),minute(5),'maintenance','ON','QA scheduled work',0]],areas:[]};
@@ -68,7 +68,7 @@ try{
  await page.locator('#weather-toggle').click();await visible(page,'#weather-controls');
  await page.locator('[data-weather-mode=temp]').click();await page.locator('#weather-hour').evaluate(el=>{el.value='6';el.dispatchEvent(new Event('input',{bubbles:true}))});
  if(!real)await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0);
- else {const status=page.locator('#weather-status');await page.waitForFunction(()=>!document.querySelector('#weather-status').textContent.includes('Loading'));const s=await status.innerText();if(/unavailable/i.test(s))console.warn('Production weather source unavailable: '+s);else await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0)}
+ else {const status=page.locator('#weather-status');await page.waitForFunction(()=>!document.querySelector('#weather-status').textContent.includes('Loading'));const s=await status.innerText();if(/unavailable|No weather data/i.test(s))console.warn('Production weather source unavailable: '+s);else await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.weatherLocations)>0)}
  await page.locator('[data-weather-mode=radar]').click();await visible(page,'#radar-options');
  if(!real){await page.waitForFunction(()=>Number(document.querySelector('#map').dataset.radarFrames)>=2&&!!document.querySelector('#map').dataset.radarTimestamp).catch(async e=>{throw Error('Radar fixture did not render: '+await page.locator('#weather-status').innerText()+'; frames='+await page.locator('#map').getAttribute('data-radar-frames'),{cause:e})});await page.locator('#radar-frame').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#radar-play').click();assert.equal(await page.locator('#radar-play').getAttribute('aria-pressed'),'true')}
  await page.locator('#weather-close').click();assert.equal(await page.locator('#weather-controls').isVisible(),false);
@@ -82,8 +82,11 @@ try{
  await page.locator('#map-reset').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'fr');
  await go(page,'about.html?lang=fr');await visible(page,'#fr-content h1');
  await go(page,'resilience.html');await visible(page,'#map');
- if(!real){await page.locator('#my-province').selectOption('NU');await page.locator('#my-summary').filter({hasText:'No current outage coverage confirmed'}).waitFor();await page.locator('#my-province').selectOption('ON');await page.locator('#my-summary').filter({hasText:'reported power incidents'}).waitFor()}
+ if(!real){await page.locator('#my-province').selectOption('NU');await page.locator('#my-summary').filter({hasText:'No outage source covers this region'}).waitFor();await page.locator('#my-province').selectOption('ON');await page.locator('#my-summary').filter({hasText:'active outages listed'}).waitFor()}
  if(!real){await page.locator('#history-status').filter({hasText:'archived observations'}).waitFor();await page.locator('#replay-go').click();await page.locator('#history-status').filter({hasText:'Historical snapshot'}).waitFor();await page.locator('#replay-live').click();await page.locator('#disaster-list').filter({hasText:'QA historical storm'}).waitFor()}
+ await go(page,'status.html');await page.locator('#counts').waitFor({state:'visible',timeout:45000});assert.ok(await page.locator('details[data-source]').count()>=31,'Status page must list every source');
+ assert.ok(await page.locator('#uncovered li').count()>5,'Status page must list what is not covered');
+ if(real){console.log('Source status:',(await page.locator('#counts').innerText()).replace(/\s+/g,' '))}
  await ctx.close();
  const mob=await context(390,844,true);await go(mob.page);await visible(mob.page,'#panel .headline');
  await mob.page.locator('#layers-toggle').click();await visible(mob.page,'#layer-controls');await mob.page.locator('#layers-close').click();

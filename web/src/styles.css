@@ -407,7 +407,7 @@ body[data-sheet='max'] { --sheet-h: calc(100dvh - var(--toolbar-bottom, 64px) - 
 .map-tools button + button { border-top: 1px solid var(--line); }
 .map-tools button:hover { background: #e8e3d8; }
 .map-info { position: fixed; bottom: 12px; right: var(--gap); max-width: min(55vw, 600px); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 2; font: 11px system-ui, sans-serif; color: var(--muted); pointer-events: none; }
-.map-info span { background: rgba(244,241,233,.94); padding: 4px 7px; border-radius: 5px; }
+.map-info > span { background: rgba(244,241,233,.94); padding: 4px 7px; border-radius: 5px; }
 
 #weather-controls, #layer-controls { top: calc(var(--toolbar-bottom, 72px) + 46px); right: var(--gap); width: min(340px, calc(100vw - 24px)); max-width: none;
   max-height: calc(100dvh - var(--toolbar-bottom, 72px) - 62px); overflow: auto; padding: 16px; border-radius: 18px; box-shadow: 0 10px 32px #221f1a1c; }
@@ -514,3 +514,19 @@ body[data-sheet='max'] { --sheet-h: calc(100dvh - var(--toolbar-bottom, 64px) - 
   .top > .find { grid-row: 2; }
   body[data-sheet='max'] .map-chips, body[data-sheet='max'] .map-tools, body[data-sheet='max'] .map-info { display: none; }
 }
+
+.fresh-note { margin: 10px 0 0; padding: 9px 12px; border-left: 3px solid #a03a26; background: rgba(160, 58, 38, 0.07); font-size: 15px; line-height: 1.4; }
+.ev-hatch { display: inline-block; width: 12px; height: 10px; border: 1px solid var(--line); margin-right: 5px; }
+.ev-dot.ev-unconfirmed { background: none; border: 1.5px dashed #6b655b; box-sizing: border-box; }
+.eyebrow .fresh { font-size: 14px; }
+.facts small { color: var(--muted); }
+.utilities { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+.utilities summary { cursor: pointer; }
+.utilities ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.utilities li { padding: 7px 0; border-bottom: 1px solid rgba(36, 34, 31, 0.1); }
+.utilities li > span { display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: baseline; }
+.utilities li strong { font-weight: 500; min-width: 26px; }
+.utilities li .fresh { margin-left: auto; }
+.utilities small { display: block; margin-top: 2px; color: var(--muted); line-height: 1.35; }
+.layer-times { color: var(--muted); }
+#feed-status a { color: inherit; pointer-events: auto; }

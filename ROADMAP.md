@@ -3,7 +3,9 @@
 | Priority | Work | Acceptance criteria |
 |---|---|---|
 | P0 | Release validation | Browser fixture and actual deployed map checks, data quality results, documented failures |
-| P0 | Telecom | Reliable IODA endpoint; validate schema and time; preserve unavailable status, not zero |
+| P0 | Confirm repaired feeds | Compare Yukon, FortisAlberta, Maritime Electric and Manitoba Hydro times with their own maps; check storm-centre totals and the IODA and Kitchener checks against live replies |
+| P0 | NB Power | Its feed has not changed since December 13, 2026: find the current one or ask the utility |
+| P1 | People affected | Estimates from customers and household size: pull request 8, to be rebased on the new totals |
 | P1 | Roads | Validate Québec MTMD feed in CI; add ON/AB/MB with authorized developer keys, extend other provinces independently |
 | P1 | Radar | ECCC GeoMet actual timestamped radar frames, aligned to custom Lambert canvas; accessible playback and coverage legend |
 | P1 | Northern coverage | Parse verified NTPC, Naka, QEC, Yukon notices without guessing dates/location or claiming full service coverage |

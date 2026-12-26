@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-26: data reliability (pull request 9: CI passed, not merged)
+- One source catalogue (`pipeline/catalogue.json`) with coverage, licence, expected interval and limits, used by the collectors, the site, the status page, the alerts and DATA_SOURCES.md.
+- Time read and time observed are kept apart for every source. Seven labels, one rule, on every page and layer. "Unavailable" now means no data at all; old data stays visible, faint and still, as last known.
+- Public status page (`status.html`), English and French.
+- Outages keep one identifier while they move and shrink. New states: active, not confirmed (with the reason), restored (only when the utility says so, or after two good reads without it) and planned. A passed estimate or a failed feed never means restored.
+- Totals count active outages only, say when counts are ceilings or missing, and name utilities that aren't connected. "Customers" is explained as connections, not people.
+- Fixed times: FortisAlberta and Manitoba Hydro (UTC), Maritime Electric (local), and provinces that stopped changing their clocks.
+- An error reply or missing map tiles are failures, no longer "no outages". Kubra maps are checked against the utility's own total.
+- Yukon notices that have ended no longer fail the feed. Ended weather alerts are dropped. Feeds that stop changing are detected (NB Power).
+- Collection paces itself with a wait timer instead of GitHub's delayed schedule, with a watchdog. The archive runs right after each collection and no longer fails on old snapshots; its durations are rebuilt with stable identities.
+- Repeated failures, frozen feeds and unusual volumes open one GitHub issue per source, closed on recovery.
+
 ## 2026-12-14 — sharper map on Retina screens and phones (local only; not committed)
 - The detailed 1:10m outlines are now chosen by device pixels, not by zoom alone: whenever the national outlines (simplified by ~0.025°, ~2.8 km) would be off by more than half a device pixel. Retina laptops and phones get the detailed coast at the national view instead of jagged outlines; standard screens are unchanged until 1.8× zoom as before.
 - While the camera moves, the lighter national outlines are used below 1.8× zoom and the map sharpens ~160 ms after it stops, so animation and zooming stay as fast as before.

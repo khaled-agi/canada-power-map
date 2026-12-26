@@ -1,3 +1,4 @@
+import { chipNode, layerHealth, noteTexts, reasonText, SOURCES, statusOf, timesText, type Health, type Status } from './freshness';
 import { loadResilience } from './resilience-feed';
 import { project } from './projection';
 
@@ -10,7 +11,7 @@ type Row = {
   region?:string; system?:string; issued?:string; details?:string;
   properties?:Record<string,unknown>; geometry?:{type:string;coordinates:unknown};
 };
-type Layer = { ok:boolean; updated:string; rows:Row[]; source?:string };
+type Layer = { ok:boolean; retained?:boolean; updated:string; rows:Row[]; source?:string; health?:Health };
 type Key = 'warnings'|'water'|'air'|'roads'|'roadsQc'|'fires'|'municipal'|'municipalCalgary'|'drinking'|'warming'|'telecom';
 const defs:Record<Key,{en:string;fr:string;color:string;scope:string;scopeFr:string;url:string;map:boolean}>={
  warnings:{en:'Weather alerts',fr:'Alertes météo',color:'#b14b32',scope:'ECCC warning areas',scopeFr:'Zones d’alerte ECCC',url:'https://weather.gc.ca/warnings/index_e.html',map:true},
@@ -27,7 +28,7 @@ const defs:Record<Key,{en:string;fr:string;color:string;scope:string;scopeFr:str
 };
 const keys=Object.keys(defs) as Key[];
 const enabled=new Set<Key>();let layers:Partial<Record<Key,Layer>>={};
-let changed=()=>{};let focus:((lon:number,lat:number)=>void)|null=null;let hitRoads:{path:Path2D;row:Row;key:Key}[]=[];let hitPoints:{x:number;y:number;key:Key;row:Row}[]=[];
+let loaded=false;let changed=()=>{};let focus:((lon:number,lat:number)=>void)|null=null;let hitRoads:{path:Path2D;row:Row;key:Key}[]=[];let hitPoints:{x:number;y:number;key:Key;row:Row}[]=[];
 let hitAreas:{path:Path2D;row:Row}[]=[];
 const hitCtx=document.createElement('canvas').getContext('2d')!;
 let opened:{key:Key;row:Row}|null=null;
@@ -37,7 +38,14 @@ const $=(id:string)=>document.getElementById(id)!;
 const label=(k:Key)=>fr()?defs[k].fr:defs[k].en;
 function node<K extends keyof HTMLElementTagNameMap>(tag:K,value?:string){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n}
 function date(v:unknown){const n=new Date(String(v??''));return Number.isFinite(+n)?n.toLocaleString(fr()?'fr-CA':'en-CA'):'—'}
-function fresh(k:Key){const l=layers[k];const age=Date.now()-Date.parse(l?.updated??'');return !!l?.ok&&age>=-600000&&age<3*3600000}
+const lang=()=>fr()?'fr':'en';
+const healthOf=(k:Key)=>layerHealth(layers[k]);
+const status=(k:Key):Status=>statusOf(SOURCES[k],healthOf(k));
+/** Recent enough to draw as current. */
+const fresh=(k:Key)=>['live','delayed'].includes(status(k));
+/** Old data still shows, faint and still, as the last known picture. */
+const shown=(k:Key)=>status(k)!=='unavailable';
+const FAINT=.42;
 function name(k:Key,r:Row){const p=r.properties;return k==='warnings'?String(p?.[fr()?'feature_name_fr':'feature_name_en']??label(k)):(fr()&&r.nameFr)||r.name||label(k)}
 function value(v:unknown){return v==null||v===''?'—':String(v)}
 function description(k:Key,r:Row):string[]{
@@ -54,8 +62,9 @@ function description(k:Key,r:Row):string[]{
 }
 function detail(k:Key,r:Row){
  opened={key:k,row:r};const box=$('layer-detail');box.replaceChildren(node('strong',name(k,r)),node('p',label(k)+(r.province?' · '+r.province:'')));
- if(r.time)box.append(node('p',date(r.time)));
- if(!fresh(k))box.append(node('p',t('Source stale or unavailable.','Source ancienne ou indisponible.')));
+ const mark=node('p');mark.className='layer-times';mark.append(chipNode(status(k),lang()),document.createTextNode(' '+timesText(healthOf(k),lang())));box.append(mark);
+ if(r.time)box.append(node('p',(k==='roads'?t('Last updated: ','Mise à jour : '):t('Observed: ','Observé : '))+date(r.time)));
+ if(!fresh(k))box.append(node('p',t('This is the last known record, not current conditions.','Dernier relevé connu, pas la situation actuelle.')));
  for(const d of description(k,r))if(d)box.append(node('p',d));
  if(Number.isFinite(r.lon)&&Number.isFinite(r.lat)){const b=node('button',t('Zoom to observation','Zoom sur le relevé'));b.type='button';b.className='layer-focus';b.onclick=()=>focus?.(r.lon!,r.lat!);box.append(b)}
  const a=node('a',t('Official source','Source officielle'));a.href=defs[k].url;a.target='_blank';a.rel='noopener';box.append(a);box.hidden=false;
@@ -63,9 +72,9 @@ function detail(k:Key,r:Row){
 function updateSearch(){
  const q=($('layer-search') as HTMLInputElement).value.trim().toLocaleLowerCase();
  const result=$('layer-search-results');result.replaceChildren();
- if(!q){result.append(node('p',t('Search names, regions or descriptions in enabled, current layers.','Recherchez des noms, régions ou descriptions dans les couches actives et à jour.')));return}
+ if(!q){result.append(node('p',t('Search names, regions or descriptions in the layers you turned on.','Recherchez des noms, régions ou descriptions dans les couches actives.')));return}
  const matches:[Key,Row][]=[];
- for(const k of enabled)if(fresh(k))for(const r of layers[k]?.rows??[]){
+ for(const k of enabled)if(shown(k))for(const r of layers[k]?.rows??[]){
   if([name(k,r),r.province,r.region,r.description,r.address,r.kind].join(' ').toLocaleLowerCase().includes(q))matches.push([k,r]);
  }
  result.append(node('p',matches.length+' '+t('matching observations','relevés correspondants')+(matches.length>60?t(' · first 60 shown',' · 60 premiers affichés'):'')));
@@ -79,12 +88,15 @@ function updateList(){
   const line=node('label'),check=node('input');check.type='checkbox';check.checked=enabled.has(k);check.onchange=()=>{check.checked?enabled.add(k):enabled.delete(k);if(opened?.key===k&&!check.checked){opened=null;$('layer-detail').hidden=true}updateList();changed()};
   const sw=node('span');sw.className='layer-swatch';sw.style.background=d.color;
   const labelText=node('span',label(k));line.append(check,sw,labelText);row.append(line);
-  const status=node('small',!l?t('Loading / unavailable','Chargement / indisponible'):!l.ok?(l.rows.length?t('Unavailable · retained','Indisponible · conservé'):t('Unavailable','Indisponible')):!fresh(k)?t('Stale','Ancien'):l.rows.length+' '+t('records','relevés'));status.className=l?.ok&&fresh(k)?'layer-ok':'layer-muted';row.append(status);
+  const s=status(k),right=node('small');right.className=fresh(k)?'layer-ok':'layer-muted';
+  right.append(loaded?chipNode(s,lang()):document.createTextNode(t('Loading…','Chargement…')));
+  if(loaded&&s!=='unavailable')right.append(document.createTextNode(' '+l!.rows.length));
+  row.append(right);
   if(enabled.has(k)){
-   const info=node('small',(fr()?d.scopeFr:d.scope)+(l?.updated?' · '+date(l.updated):''));info.className='layer-scope';row.append(info);
-   if(!d.map&&l?.ok){
+   const h=healthOf(k),info=node('small',[fr()?d.scopeFr:d.scope,loaded?timesText(h,lang()):'',h?.error?reasonText(h.error,lang()):'',...noteTexts(h,lang())].filter(Boolean).join(' · '));info.className='layer-scope';row.append(info);
+   if(!d.map&&l&&shown(k)){
     const result=node('div');result.className='layer-directory';
-    if(!l.rows.length)result.append(node('p',t('No matching records in this source.','Aucun relevé correspondant dans cette source.')));
+    if(!l.rows.length)result.append(node('p',fresh(k)?t('The source lists nothing right now. That doesn’t prove conditions are normal.','La source ne signale rien en ce moment. Cela ne prouve pas que tout est normal.'):t('Nothing in the last known data.','Rien dans les dernières données connues.')));
     for(const r of l.rows.slice(0,50)){const b=node('button',name(k,r));b.type='button';b.onclick=()=>detail(k,r);result.append(b)}
     row.append(result);
    }
@@ -118,10 +130,10 @@ export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
   try{
    const d=await loadResilience();
    layers=d.layers;
-  }catch{for(const k of keys){const l=layers[k];if(l)layers[k]={...l,ok:false}}}
-  updateList();changed();
+  }catch{/* keep what was loaded before: its age shows */}
+  loaded=true;updateList();changed();
  }
- void load();setInterval(load,15*60000);
+ void load();setInterval(load,10*60000);setInterval(()=>{if(!$('layer-controls').hidden)updateList()},60000);
 }
 function xy(lon:number,lat:number,tr:Transform):Point {const [a,b]=project(lon,lat);return [a*tr.scale+tr.x,b*tr.scale+tr.y]}
 function polygon(r:Row,tr:Transform):Path2D|null{
@@ -149,7 +161,8 @@ export function layersMoving(){return (enabled.has('water')&&fresh('water'))||(e
 export function drawLayerFields(ctx:CanvasRenderingContext2D,tr:Transform){
  hitAreas=[];if(!enabled.size)return;
  ctx.save();
- if(enabled.has('air')&&fresh('air')){
+ if(enabled.has('air')&&shown('air')){
+  ctx.globalAlpha=fresh('air')?1:FAINT;
   // Soft local footprints around reporting stations, not an interpolated national AQHI field.
   const seen=new Set<string>();
   for(const r of layers.air?.rows??[]){if(!Number.isFinite(r.lon)||!Number.isFinite(r.lat)||r.aqhi==null)continue;
@@ -159,7 +172,9 @@ export function drawLayerFields(ctx:CanvasRenderingContext2D,tr:Transform){
    halo(ctx,x,y,Math.max(14,Math.min(38,tr.scale*30/6371)),color,'58');
   }
  }
- if(enabled.has('warnings')&&fresh('warnings'))for(const r of layers.warnings?.rows??[]){
+ ctx.globalAlpha=fresh('warnings')?1:FAINT;
+ if(enabled.has('warnings')&&shown('warnings'))for(const r of layers.warnings?.rows??[]){
+  if(/^(ended|cancell?ed)$/i.test(String(r.properties?.status_en??'')))continue;
   if(Date.parse(String(r.properties?.expiration_datetime??''))<=Date.now())continue;
   const p=polygon(r,tr);if(!p)continue;
   const color=String(r.properties?.risk_colour_en??'').toLowerCase();const stroke=color==='red'?'#b52b30':color==='orange'?'#d06b22':color==='yellow'?'#b89012':'#b15c35';
@@ -171,31 +186,32 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number
  hitPoints=[];hitRoads=[];if(!enabled.size){ctx.canvas.dataset.layerMarkers='0';ctx.canvas.dataset.roadSegments='0';ctx.canvas.dataset.alertAreas='0';return;}
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  const seen=new Set<string>();
- for(const k of keys){if(k==='warnings'||!enabled.has(k)||!defs[k].map||!fresh(k))continue;
+ for(const k of keys){if(k==='warnings'||!enabled.has(k)||!defs[k].map||!shown(k))continue;
+  const now=fresh(k),still=reduced||!now,full=now?1:FAINT;ctx.globalAlpha=full;
   for(const r of layers[k]?.rows??[]){
    if(!Number.isFinite(r.lon)||!Number.isFinite(r.lat))continue;
    const [x,y]=xy(r.lon!,r.lat!,tr);
    if(k==='roads'||k==='roadsQc'){
     const p=linePath(r,tr);
-    if(p){const major=/major|severe/i.test(r.severity??'');ctx.strokeStyle='#f4f1e9';ctx.lineWidth=5;ctx.stroke(p);ctx.strokeStyle=major?'#b25444':'#895793';ctx.lineWidth=2.4;ctx.setLineDash([5,4]);ctx.lineDashOffset=reduced?0:-(time/120)%9;ctx.stroke(p);ctx.setLineDash([]);ctx.lineDashOffset=0;hitRoads.push({path:p,row:r,key:k});continue}
+    if(p){const major=/major|severe/i.test(r.severity??'');ctx.strokeStyle='#f4f1e9';ctx.lineWidth=5;ctx.stroke(p);ctx.strokeStyle=major?'#b25444':'#895793';ctx.lineWidth=2.4;ctx.setLineDash([5,4]);ctx.lineDashOffset=still?0:-(time/120)%9;ctx.stroke(p);ctx.setLineDash([]);ctx.lineDashOffset=0;hitRoads.push({path:p,row:r,key:k});continue}
    }
    if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
    const spacing=k==='water'?20:k==='fires'?22:15;
    const cell=k+':'+Math.floor(x/spacing)+','+Math.floor(y/spacing);if(seen.has(cell))continue;seen.add(cell);
-   const phase=reduced?.4:((time/2600+(r.lon!+180)*.137)%1);
+   const phase=still?.4:((time/2600+(r.lon!+180)*.137)%1);
    let color=defs[k].color;
    if(k==='water'){
     const radius=r.flow==null?3:Math.min(9,2.8+Math.log10(1+Math.max(0,r.flow))*1.4);
     const trend=r.levelChange??0;const meaningful=Math.abs(trend)>=.02;
     // Circle size represents logarithmic discharge, ring motion only recent change.
     ctx.strokeStyle=trend>0?'#397f98':'#6a94ac';ctx.lineWidth=1.1;
-    if(meaningful){ctx.beginPath();ctx.arc(x,y,radius+2+phase*6,0,Math.PI*2);ctx.globalAlpha=.55*(1-phase);ctx.stroke();ctx.globalAlpha=1}
+    if(meaningful){ctx.beginPath();ctx.arc(x,y,radius+2+phase*6,0,Math.PI*2);ctx.globalAlpha=.55*(1-phase)*full;ctx.stroke();ctx.globalAlpha=full}
     ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle='#167a9f24';ctx.fill();ctx.strokeStyle='#167a9f';ctx.stroke();
     if(meaningful){ctx.beginPath();ctx.moveTo(x-2,y+(trend>0?1:-1));ctx.lineTo(x,y+(trend>0?-2:2));ctx.lineTo(x+2,y+(trend>0?1:-1));ctx.stroke()}
    }else if(k==='fires'){
     const age=(Date.now()-Date.parse(r.time??''))/3600000;const recent=age>=0&&age<=24;
     halo(ctx,x,y,recent?14:10,'#d36b24',recent?'88':'44');ctx.fillStyle=recent?'#c95d28':'#ab8261';ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fill();
-    if(recent){ctx.beginPath();ctx.arc(x,y,4+phase*8,0,Math.PI*2);ctx.strokeStyle='#d36b24';ctx.globalAlpha=.6*(1-phase);ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1}
+    if(recent){ctx.beginPath();ctx.arc(x,y,4+phase*8,0,Math.PI*2);ctx.strokeStyle='#d36b24';ctx.globalAlpha=.6*(1-phase)*full;ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=full}
    }else if(k==='air'){
     color=(r.aqhi??0)>=7?'#b13d37':(r.aqhi??0)>=4?'#bd8a2d':'#558745';ctx.fillStyle=color;ctx.strokeStyle='#f4f1e9';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillText(String(Math.round(r.aqhi??0)),x,y+3);
    }else{

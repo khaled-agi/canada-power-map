@@ -2,7 +2,8 @@
 import csv, io, datetime as dt, math, os, re
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from resilience import read, get, items, point, stamp
+from feedkit import newest
+from resilience import Rows, read, get, items, point
 
 def val(x,lang="en"):
     if isinstance(x,dict):
@@ -55,6 +56,25 @@ def fires():
         if not when.endswith("Z") and "+" not in when:when+="Z"
         out.append(dict(id=str(i),name="Satellite thermal hotspot",lon=x,lat=y,time=when,sensor=p.get("sensor",""),fwi=num(p.get("fwi"))))
     return out
+def last_measurement(data):
+    """The time of the newest value in an IODA signal reply, or empty when there is none."""
+    ends=[]
+    def walk(v):
+        if isinstance(v,dict):
+            values,start,step=v.get("values"),v.get("from"),v.get("step")
+            if isinstance(values,list) and isinstance(start,(int,float)) and isinstance(step,(int,float)) and step>0:
+                last=max((i for i,x in enumerate(values) if x is not None),default=None)
+                if last is not None:ends.append(start+last*step)
+            for x in v.values():walk(x)
+        elif isinstance(v,list):
+            for x in v:walk(x)
+    walk(data)
+    return dt.datetime.fromtimestamp(max(ends),dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if ends else ""
+def heartbeat(host,now):
+    try:return last_measurement(get(host+"/v2/signals/raw/country/CA?"+urlencode({"from":now-6*3600,"until":now})))
+    except Exception as e:
+        print("IODA signal check failed:",type(e).__name__)
+        return ""
 def telecom():
     now=int(dt.datetime.now(dt.timezone.utc).timestamp())
     args=urlencode({"entityType":"country","entityCode":"CA","from":now-86400,"until":now})
@@ -76,16 +96,28 @@ def telecom():
                 try: when=dt.datetime.fromtimestamp(float(ts),dt.timezone.utc).isoformat()
                 except (ValueError,TypeError,OverflowError):when=str(ts or "")
                 rows.append(dict(id=str(i),name="Canada internet signal",time=when,level=str(p.get("level","")),signal=str(p.get("datasource","")),value=p.get("value")))
-            return rows
+            # An empty list means either a quiet day or a monitor that has stopped: its own
+            # measurements tell the two apart.
+            beat=heartbeat(hosts[0],now)
+            return Rows(rows,beat or newest([r["time"] for r in rows],dt.datetime.now(dt.timezone.utc)),[] if beat else ["no-heartbeat"])
         except (HTTPError,URLError,TimeoutError,ValueError) as e:last=e
     raise RuntimeError("IODA endpoints unavailable: "+str(last))
+def in_effect(p,now):
+    """The feed keeps alerts for a while after they end; those are not alerts any more."""
+    if str(p.get("status_en") or "").strip().lower() in ("ended","cancelled","canceled"):return False
+    try:return dt.datetime.fromisoformat(str(p.get("expiration_datetime")).replace("Z","+00:00"))>now
+    except ValueError:return True  # no readable end: keep it rather than hide a possible alert
 def warnings():
     out=[]
+    now=dt.datetime.now(dt.timezone.utc)
+    read_any=False
     for f in items("weather-alerts",{}):
         p=f["properties"]; g=f.get("geometry") or {}
+        read_any=True
+        if not in_effect(p,now):continue
         # Preserve agency alert wording; no invented polygon centres or severity.
         out.append(dict(id=str(f.get("id","")),properties=p,geometry=g))
-    return out
+    return Rows(out,notes=[] if read_any else ["empty-list"])
 def municipal_water():
     # Official City of Kitchener hourly water-main break inventory.
     url="https://services1.arcgis.com/qAo1OsXi67t7XgmS/ArcGIS/rest/services/Water_Main_Breaks/FeatureServer/0/query"
@@ -101,7 +133,14 @@ def municipal_water():
         raw=p.get("STATUS_DATE")
         when=dt.datetime.fromtimestamp(raw/1000,dt.timezone.utc).isoformat() if isinstance(raw,(int,float)) else str(raw or "")
         rows.append(dict(id=str(p["OBJECTID"]),name="Kitchener — "+str(p.get("STREET") or "Water-main incident"),province="ON",lon=xy[0],lat=xy[1],time=when,status=p.get("STATUS"),eta=p.get("HOUR_IMPACTED"),impact=p.get("UNITS_IMPACTED")))
-    return rows
+    # No open break is only news if the city is still updating the list: find its newest entry.
+    latest_entry=""
+    try:
+        r=get(url+"?"+urlencode({"where":"STATUS_DATE IS NOT NULL","outFields":"STATUS_DATE","orderByFields":"STATUS_DATE DESC","resultRecordCount":"1","returnGeometry":"false","f":"json"}))
+        raw=r["features"][0]["attributes"]["STATUS_DATE"]
+        latest_entry=newest([dt.datetime.fromtimestamp(raw/1000,dt.timezone.utc).isoformat()],now)
+    except Exception as e:print("Kitchener newest entry unavailable:",type(e).__name__)
+    return Rows(rows,latest_entry,[] if latest_entry else ["no-heartbeat"])
 
 def calgary_water():
     # City-published current water-main break map, not a verified service-outage count.

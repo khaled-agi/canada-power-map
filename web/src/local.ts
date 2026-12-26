@@ -1,5 +1,6 @@
 // Local conditions for one place: the nearest city forecast and any ECCC warning covering it.
 // Reads the same resilience feed as the weather and layer overlays; never invents a value.
+import { layerHealth, SOURCES, statusOf, type Health, type Status } from './freshness';
 import { loadResilience } from './resilience-feed';
 
 type Frame = { time?: string; temp?: number | null; condition?: string; conditionFr?: string; wind?: number | null; gust?: number | null; pop?: number | null };
@@ -9,8 +10,8 @@ type Warning = { properties?: Record<string, unknown>; geometry?: { type: string
 const FRESH_MS = 3 * 3600000;
 let cities: City[] = [];
 let warnings: Warning[] = [];
-let weatherUpdated = '';
-let warningsUpdated = '';
+let weatherHealth: Health | null = null;
+let warningsHealth: Health | null = null;
 let ready = false;
 const listeners: (() => void)[] = [];
 
@@ -21,12 +22,13 @@ async function refresh() {
   try {
     const feed = await loadResilience();
     const w = feed.layers.weather, a = feed.layers.warnings;
-    cities = w?.ok && Array.isArray(w.rows) ? w.rows : [];
-    weatherUpdated = w?.updated ?? '';
-    warnings = a?.ok && Array.isArray(a.rows) ? a.rows : [];
-    warningsUpdated = a?.updated ?? '';
+    // The last good rows are kept when a read fails, with their age.
+    cities = Array.isArray(w?.rows) ? w.rows : [];
+    weatherHealth = layerHealth(w);
+    warnings = Array.isArray(a?.rows) ? a.rows : [];
+    warningsHealth = layerHealth(a);
   } catch {
-    cities = []; warnings = [];
+    // Keep what was loaded before: it ages, and says so.
   }
   ready = true;
   listeners.forEach((fn) => fn());
@@ -37,7 +39,9 @@ export function initLocalConditions() {
   setInterval(refresh, 15 * 60000);
 }
 
-const fresh = (iso: string) => Boolean(iso) && Date.now() - Date.parse(iso) < FRESH_MS;
+export const weatherStatus = (): Status => statusOf(SOURCES.weather, weatherHealth);
+export const warningsStatus = (): Status => statusOf(SOURCES.warnings, warningsHealth);
+const fresh = (s: Status) => s === 'live' || s === 'delayed';
 
 /** Great-circle distance in km. */
 function km(lon1: number, lat1: number, lon2: number, lat2: number) {
@@ -57,12 +61,13 @@ export interface LocalWeather {
   gust12: number | null;
   /** The most notable condition coming in the next 12 hours, if any. */
   ahead: string;
-  updated: string;
+  status: Status;
+  health: Health | null;
 }
 
 /** The nearest city with a current or forecast reading, within maxKm. */
 export function weatherAt(lon: number, lat: number, fr: boolean, maxKm = 80): LocalWeather | null {
-  if (!fresh(weatherUpdated)) return null;
+  if (weatherStatus() === 'unavailable') return null;
   let best: City | null = null, d = Infinity;
   for (const c of cities) {
     const k = km(lon, lat, c.lon, c.lat);
@@ -87,7 +92,8 @@ export function weatherAt(lon: number, lat: number, fr: boolean, maxKm = 80): Lo
     low12: temps.length ? Math.min(...temps) : null,
     gust12: gusts.length ? Math.max(...gusts) : null,
     ahead: notable && notable !== cur ? text(notable) : '',
-    updated: weatherUpdated,
+    status: weatherStatus(),
+    health: weatherHealth,
   };
 }
 
@@ -106,13 +112,14 @@ function covers(g: Warning['geometry'], lon: number, lat: number) {
   return polys.some((rings) => rings.length > 0 && inRing(lon, lat, rings[0]) && !rings.slice(1).some((h) => inRing(lon, lat, h)));
 }
 
-const expired = (w: Warning) => { const e = Date.parse(String(w.properties?.expiration_datetime ?? '')); return Number.isFinite(e) && e < Date.now(); };
+const ENDED = new Set(['ended', 'cancelled', 'canceled']);
+const expired = (w: Warning) => { if (ENDED.has(String(w.properties?.status_en ?? '').toLowerCase())) return true; const e = Date.parse(String(w.properties?.expiration_datetime ?? '')); return Number.isFinite(e) && e < Date.now(); };
 
 export interface LocalWarning { name: string; area: string; expires: string }
 
-/** Environment and Climate Change Canada alerts whose area contains the point. */
+/** Environment and Climate Change Canada alerts whose area contains the point. Null when none is
+ *  known but the feed isn't current: that isn't the same as no alert. */
 export function warningsAt(lon: number, lat: number, fr: boolean): LocalWarning[] | null {
-  if (!fresh(warningsUpdated)) return null;
   const seen = new Set<string>();
   const out: LocalWarning[] = [];
   for (const w of warnings) {
@@ -123,11 +130,11 @@ export function warningsAt(lon: number, lat: number, fr: boolean): LocalWarning[
     seen.add(name);
     out.push({ name, area: String(p[fr ? 'feature_name_fr' : 'feature_name_en'] ?? ''), expires: String(p.expiration_datetime ?? '') });
   }
-  return out;
+  return out.length || fresh(warningsStatus()) ? out : null;
 }
 
 /** Number of distinct active alert areas across Canada, or null when the feed is stale. */
 export function warningsCount(): number | null {
-  if (!fresh(warningsUpdated)) return null;
+  if (!fresh(warningsStatus())) return null;
   return warnings.filter((w) => !expired(w)).length;
 }

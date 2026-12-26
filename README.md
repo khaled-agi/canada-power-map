@@ -29,13 +29,18 @@ This project follows its architecture and ideas with its own code and Canadian d
   the top plants with their distances, the day's output
   chart and the yearly cost of 1,000 kWh a month. A click is named by the postal area most
   addresses around it share (in 0.05° squares), and the route ends at the exact point clicked.
-- **Outages (live):** current outages, the areas out, and planned interruptions for the next
+- **Outages:** current outages, the areas out, and planned interruptions for the next
   week across Canada, from 17 utilities: Hydro-Québec (open data), BC Hydro, FortisBC, ENMAX,
   FortisAlberta, EPCOR, SaskPower, Manitoba Hydro, Hydro One, Toronto Hydro, Hydro Ottawa,
   Alectra, NB Power, Nova Scotia Power, Maritime Electric, Newfoundland Power and NL Hydro. They
   show on the landing map too; click one to trace the lines feeding it, and a traced place lists
-  outages and planned work within 25 km. The **Live grid events** workflow reads every feed each
-  15 minutes and publishes `live.json` to the `live` branch; the site re-reads it every 5 minutes.
+  outages and planned work within 25 km. The **Live grid events** workflow follows each outage from
+  one read to the next and publishes `live.json` to the `live` branch; the site re-reads it every
+  5 minutes. An outage whose estimate has long passed, or whose utility can't be read, is shown as
+  *not confirmed* and left out of the totals.
+- **Data status:** a public page with every source, when its data was observed and when we last read
+  it. The same labels (current, delayed, out of date, historical, estimated, unavailable, no
+  coverage) are used on every page and map layer.
   Not covered yet: ATCO (its map needs a sign-in), the territories, and smaller local utilities.
 - **Base map:** Canada alone, drawn on the page itself: OpenStreetMap's provincial borders and
   coastline (via Overture), simplified together so neighbouring provinces share one border, with
@@ -50,6 +55,7 @@ plants feeding it are weighted by their output and their distance along the line
 ## Docs
 
 - [How Headwatts is built](docs/headwatts-analysis.md): views, URLs, rendering, and every data file format
+- [Data pipelines](docs/data-pipelines.md): collection, freshness, outage tracking, scheduling and alerts
 - [Canada data plan](docs/canada-data-plan.md): Canadian source for each layer, gaps, and build order
 
 ## Layout
@@ -83,8 +89,10 @@ cd web && npm install && npm run dev
 ## Deploy
 
 In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. Every push to
-`main` then rebuilds the data and publishes the site. The live outage file is refreshed separately
-by `.github/workflows/live.yml` on its own branch, so it doesn't redeploy the site.
+`main` then rebuilds the data and publishes the site. Outages and observations are refreshed
+separately on their own branches, so they don't redeploy the site. **They need one setting to keep
+pace:** the `pipeline-cadence` environment with a wait timer, set up once as described in
+[docs/data-pipelines.md](docs/data-pipelines.md#set-up-the-pace-once).
 
 ## Data credits
 

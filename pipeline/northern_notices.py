@@ -24,7 +24,8 @@ class Page(HTMLParser):
             self.links.append((self.current[0]," ".join(self.current[1]).strip()));self.current=None
 def parsed(html):
     p=Page();p.feed(html);return p
-def schedule(text,now):
+def window(text,now):
+    """The dated window in a notice, past or future. None when it can't be read."""
     text=" ".join(text.split())
     pattern=r"(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+([A-Za-z]+)\s+(\d{1,2})\s+from\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?))\s+to\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+([A-Za-z]+)\s+(\d{1,2})\s+at\s+(\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?))"
     m=re.search(pattern,text,re.I)
@@ -35,12 +36,18 @@ def schedule(text,now):
         x=datetime.strptime(f"{year} {month} {n} {time}","%Y %B %d %I:%M%p").replace(tzinfo=ZoneInfo("America/Whitehorse"))
         if x.strftime("%A").lower()!=day.lower():raise ValueError("Weekday mismatch")
         return x
-    for year in (now.year,now.year+1):
-        try:
-            a=build(*m.groups()[:4],year);b=build(*m.groups()[4:],year)
-            if a<=now+timedelta(days=14) and now<=b and a<b:return a,b
-        except ValueError:pass
-    return None
+    # Notices give no year: take the one whose weekdays match and that is nearest today.
+    found=[]
+    for year in (now.year-1,now.year,now.year+1):
+        for end in (year,year+1):
+            try:a=build(*m.groups()[:4],year);b=build(*m.groups()[4:],end)
+            except ValueError:continue
+            if timedelta(0)<b-a<timedelta(days=14):found.append((a,b))
+    return min(found,key=lambda w:abs(w[0]-now)) if found else None
+def schedule(text,now):
+    """The window of a notice that is under way or starts within two weeks, else None."""
+    w=window(text,now)
+    return w if w and w[0]<=now+timedelta(days=14) and now<=w[1] else None
 def collect(f,get,stamp,now):
     page=parsed(get(URL,"-L").decode("utf-8"))
     if not re.search(r"Planned Power Outages", " ".join(page.text),re.I):raise ValueError("Yukon notice section not recognized")
@@ -53,11 +60,14 @@ def collect(f,get,stamp,now):
         place=next((p for p in PLACES if re.search(r"\b"+re.escape(p)+r"\b",title,re.I)),None)
         if not place:continue
         body=" ".join(parsed(get(url,"-L").decode("utf-8")).text)
-        window=schedule(body,now)
-        if not window:continue
-        a,b=window;lon,lat=PLACES[place]
-        f.plan(lon,lat,0,stamp(a),stamp(b),"maintenance",title+" (community location)")
+        w=window(body,now)
+        if not w:continue
         matched+=1
-    # An unrecognized notice is not evidence of a healthy feed or no scheduled events.
+        if not (w[0]<=now+timedelta(days=14) and now<=w[1]):continue  # read, but over or far off
+        lon,lat=PLACES[place]
+        f.plan(lon,lat,None,stamp(w[0]),stamp(w[1]),"maintenance",title+" (community location)")
+    # A notice we can't read is not evidence of a healthy feed or of no scheduled work. One that
+    # is over is: the page was read, and nothing on it is coming up.
     if found and not matched:raise ValueError("Yukon notice dates/locations not recognized")
+    if matched<found:f.note("notices-unread")
     if not found:raise ValueError("No parseable listed Yukon notices; check official page")

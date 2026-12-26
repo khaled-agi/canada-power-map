@@ -1,68 +1,109 @@
-"""Archive hourly public outage snapshots, with health-aware comparison.
-No inferred restoration if a source fails or an outage has no stable identity."""
-import datetime as dt, json, sys, statistics
-from outage_analytics import restoration, disruption
+"""Keep an hourly history of outages on the outage-history branch.
+
+Usage: outage_archive.py <archive folder> <folder with live.json and state.json> [resilience.json]
+Outages are followed by reconcile.py while they are collected; this only stores the result.
+No outage is counted as over because its feed failed or its estimate passed, and "over" means it
+left the utility's list, which is likely restoration but not confirmed by the utility."""
+import datetime as dt, json, statistics, sys
 from pathlib import Path
-from urllib.request import urlopen, Request
-UTC=dt.timezone.utc
-def parse(s):return dt.datetime.fromisoformat(s.replace("Z","+00:00"))
-def key(r,source):
-    # Composite identity is provisional: utilities can move or split outage markers.
-    if not r[3]:return None
-    return json.dumps([source,round(r[0],4),round(r[1],4),r[3]],separators=(",",":"))
+
+import reconcile
+from feedkit import CATALOGUE, SOURCES, parse_time, status_of
+from outage_analytics import disruption, restoration
+
+UTC = dt.timezone.utc
+MAX_AGE = 5400          # seconds; an older snapshot is never archived as a new observation
+MIN_GAP = 50 * 60       # seconds between archived snapshots: the site keeps an hourly history
+NAMES = {s["label"]["en"]: s["id"] for s in CATALOGUE["sources"] if s["group"] == "power"}
+
+
+def closed_record(e: dict) -> dict | None:
+    """How long an ended outage lasted, as bounds: between when it was last listed and when it
+    was first found gone. None when the utility gave no start time, or it wasn't seen to end."""
+    if e.get("basis") not in ("delisted", "utility") or not e.get("start"):
+        return None
+    start, last, gone = parse_time(e["start"]), parse_time(e["last"]), parse_time(e.get("missingSince") or e["endedAt"])
+    low, high = (last - start).total_seconds() / 3600, (gone - start).total_seconds() / 3600
+    if not 0 <= low <= high <= 24 * 365:
+        return None
+    return {"id": e["id"], "source": SOURCES[e["utility"]]["label"]["en"], "province": e["province"], "cause": e.get("cause", ""),
+            "start": e["start"], "firstSeen": e["first"], "lastSeen": e["last"], "lowerHours": round(low, 2),
+            "upperHours": round(high, 2), "inferredEnd": e["endedAt"], "basis": e["basis"], "peak": e.get("peak")}
+
+
+def rebuilt(root: Path) -> list:
+    """Ended outages worked out again from every archived snapshot. The first version followed
+    outages by exact position, so a marker that moved looked like one ending and another starting."""
+    ended = reconcile.replay(root / "snapshots", NAMES).get("everEnded", [])
+    return [c for c in map(closed_record, ended) if c]
+
+
 def main():
-    root=Path(sys.argv[1]); root.mkdir(parents=True,exist_ok=True)
-    d=json.load(urlopen(Request("https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/live.json?ts="+str(int(dt.datetime.now(UTC).timestamp())),headers={"User-Agent":"CanadaPowerMap"}),timeout=30))
-    when=parse(d["updated"]); now=dt.datetime.now(UTC)
-    if not 0<=(now-when).total_seconds()<5400:raise ValueError("Power snapshot too old")
-    prevpath=root/"tracking.json"
-    prev=json.loads(prevpath.read_text()) if prevpath.exists() else {"active":{},"closed":[],"series":[]}
-    if prev.get("updated")==d["updated"]:return
-    good={s["name"] for s in d["sources"] if s["ok"] and s.get("scope")!="planned" and "planned notices only" not in s["name"]}
-    active=prev["active"]; seen=set(); closed=prev["closed"]; current=[]
+    root, live = Path(sys.argv[1]), Path(sys.argv[2])
+    root.mkdir(parents=True, exist_ok=True)
+    d = json.loads((live / "live.json").read_text(encoding="utf-8"))
+    state = json.loads((live / "state.json").read_text(encoding="utf-8"))
+    when, now = parse_time(d["updated"]), dt.datetime.now(UTC)
+    age = (now - when).total_seconds()
+    path = root / "tracking.json"
+    prev = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if prev.get("updated") == d["updated"]:
+        print("this snapshot is already archived")
+        return
+    if not -600 <= age < MAX_AGE:
+        raise ValueError(f"power snapshot is {age / 3600:.1f} h old")
+    series = prev.get("series", [])
+    closed = prev["closed"] if prev.get("method") == 2 else rebuilt(root)
+    known = {(c["id"], c["inferredEnd"]) for c in closed[-5000:]}
+    closed += [c for c in map(closed_record, state["ended"]) if c and (c["id"], c["inferredEnd"]) not in known]
+    closed = closed[-20000:]
+    last = parse_time(series[-1]["time"]) if series else None
+    if prev.get("method") == 2 and last and (when - last).total_seconds() < MIN_GAP:
+        print("archived less than an hour ago")
+        return
+    good = sorted(s["name"] for s in d["sources"] if s["scope"] != "planned"
+                  and status_of(SOURCES[s["id"]], s["health"], now) in ("live", "delayed") and s["ok"])
+    current = []
     for r in d["outages"]:
-        s=d["sources"][r[9]]
-        if not s["ok"]:continue
-        k=key(r,s["name"])
-        current.append({"lon":r[0],"lat":r[1],"customers":r[2],"province":r[7],"source":s["name"],"start":r[3],"eta":r[4],"cause":r[6]})
-        if k is None:continue
-        seen.add(k)
-        record=active.get(k,{"start":r[3],"source":s["name"],"province":r[7],"cause":r[6],"firstSeen":d["updated"]})
-        record.update(lastSeen=d["updated"],misses=0)
-        active[k]=record
-    for k,a in list(active.items()):
-        if k in seen or a["source"] not in good:continue
-        a["misses"]=a.get("misses",0)+1
-        if a["misses"]>=2:
-            # Last seen to second absent gives a conservative interval; not proof of repair.
-            try:
-                lo=(parse(a["lastSeen"])-parse(a["start"])).total_seconds()/3600
-                hi=(when-parse(a["start"])).total_seconds()/3600
-                if 0<=lo<=hi<=24*365:closed.append({**a,"lowerHours":round(lo,2),"upperHours":round(hi,2),"inferredEnd":d["updated"]})
-            except (ValueError,TypeError):pass
-            del active[k]
-    closed=closed[-20000:]
-    signals={"electricity":{"value":sum(x["customers"] for x in current),"scope":"|".join(sorted(good))}}
-    try:
-        r=json.load(urlopen(Request("https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json",headers={"User-Agent":"CanadaPowerMap"}),timeout=30))
-        for layer_key,label,scope in [("warnings","weather","ECCC alert feature count"),("roads","roads","DriveBC only"),("telecom","internet","IODA CA alert records"),("municipal","municipalWater","Kitchener only")]:
-            layer=r.get("layers",{}).get(layer_key,{})
-            if layer.get("ok") and 0<=(now-parse(layer["updated"])).total_seconds()<3*3600:
-                signals[label]={"value":len(layer["rows"]),"scope":scope}
-    except Exception as error:
-        print("Auxiliary archive signals unavailable:",type(error).__name__)
-    series=prev["series"]+[{"signals":signals,"time":d["updated"],"count":len(current),"customers":sum(x["customers"] for x in current),"coverage":sorted(good),"file":when.strftime("%Y/%m/%d/%H%M")+".json"}]
-    file=root/"snapshots"/series[-1]["file"];file.parent.mkdir(parents=True,exist_ok=True);file.write_text(json.dumps({"time":d["updated"],"rows":current,"sources":d["sources"]},separators=(",",":")))
-    series=series[-24*90:]
-    stats={}
+        more, source = r[10], d["sources"][r[9]]
+        if more["state"] != "active":
+            continue
+        current.append({"id": more["id"], "lon": r[0], "lat": r[1], "customers": r[2], "province": r[7], "source": source["name"],
+                        "start": r[3], "eta": r[4], "status": r[5], "cause": r[6], **({"atMost": 1} if more.get("atMost") else {})})
+    total = d["totals"]["active"]
+    signals = {"electricity": {"value": total["customers"], "scope": "|".join(good)}}
+    if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
+        layers = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8")).get("layers", {})
+        for key, label, scope in [("warnings", "weather", "ECCC alerts in effect"), ("roads", "roads", "DriveBC only"),
+                                  ("telecom", "internet", "IODA CA alert records"), ("municipal", "municipalWater", "Kitchener only")]:
+            layer = layers.get(key) or {}
+            if status_of(SOURCES[key], layer.get("health"), now) in ("live", "delayed"):
+                signals[label] = {"value": len(layer["rows"]), "scope": scope}
+    file = when.strftime("%Y/%m/%d/%H%M") + ".json"
+    series = (series + [{"signals": signals, "time": d["updated"], "count": total["outages"], "customers": total["customers"],
+                         "atMost": total["atMost"], "unknown": total["unknown"], "coverage": good, "file": file}])[-24 * 90:]
+    target = root / "snapshots" / file
+    target.parent.mkdir(parents=True, exist_ok=True)
+    slim = [{k: s[k] for k in ("id", "name", "province", "ok", "scope", "outages", "planned")} for s in d["sources"]]
+    target.write_text(json.dumps({"time": d["updated"], "rows": current, "sources": slim}, separators=(",", ":")), encoding="utf-8")
+    stats = {}
     for p in sorted({x["province"] for x in closed}):
-        a=[x["upperHours"] for x in closed if x["province"]==p]
-        stats[p]={"n":len(a),"medianUpperHours":round(statistics.median(a),2),"p90UpperHours":round(sorted(a)[max(0,int(.9*len(a)+.999)-1)],2),"meanUpperHours":round(statistics.mean(a),2)}
-    current_total=series[-1]["customers"]
-    prior=[x["customers"] for x in series[:-1] if x["coverage"]==series[-1]["coverage"]][-168:]
-    baseline=statistics.median(prior) if len(prior)>=24 else None
-    anomaly={"baseline":baseline,"n":len(prior),"ratio":round(current_total/baseline,2) if baseline and baseline>0 else None}
-    public={"updated":d["updated"],"series":series,"stats":stats,"restoration":restoration(closed,active,when),"disruption":disruption(series),"anomaly":anomaly,"method":"Disappearance from two healthy snapshots, not confirmed restoration; composite identities may change. Comparable source coverage required for anomaly baseline."}
-    (root/"index.json").write_text(json.dumps(public,separators=(",",":")))
-    prevpath.write_text(json.dumps({"active":active,"closed":closed,"series":series,"updated":d["updated"]},separators=(",",":")))
-if __name__=="__main__":main()
+        a = sorted(x["upperHours"] for x in closed if x["province"] == p)
+        stats[p] = {"n": len(a), "medianUpperHours": round(statistics.median(a), 2),
+                    "p90UpperHours": round(a[max(0, int(.9 * len(a) + .999) - 1)], 2), "meanUpperHours": round(statistics.mean(a), 2)}
+    active = {r["id"]: {"start": r["start"], "lastSeen": r["last"], "province": r["province"]}
+              for r in state["incidents"].values() if r.get("start") and r["state"] == "active"}
+    prior = [x["customers"] for x in series[:-1] if x["coverage"] == good][-168:]
+    baseline = statistics.median(prior) if len(prior) >= 24 else None
+    public = {"updated": d["updated"], "series": series, "stats": stats, "restoration": restoration(closed, active, when),
+              "disruption": disruption(series),
+              "anomaly": {"baseline": baseline, "n": len(prior), "ratio": round(total["customers"] / baseline, 2) if baseline else None},
+              "method": "An outage is over when it is absent from two good reads of its utility's list in a row; that is likely "
+                        "restoration, not confirmed. Durations are upper bounds. Comparisons need the same utilities to be covered."}
+    (root / "index.json").write_text(json.dumps(public, separators=(",", ":")), encoding="utf-8")
+    path.write_text(json.dumps({"method": 2, "closed": closed, "series": series, "updated": d["updated"]}, separators=(",", ":")), encoding="utf-8")
+    print(f"archived {file}: {len(current)} outages, {len(closed)} ended outages on record")
+
+
+if __name__ == "__main__":
+    main()

@@ -10,6 +10,8 @@ from pathlib import Path
 from urllib.parse import urlencode, urljoin, urlparse
 from urllib.request import Request, urlopen
 
+from feedkit import SchemaError, describe, inside, newest, record, with_retries
+
 UTC = dt.timezone.utc
 GEO = "https://api.weather.gc.ca/collections/"
 ISC = "https://isc.gc.ca/eng/1562856509704/1562856530304?wbdisable=true"
@@ -17,9 +19,16 @@ ROAD = "https://api.open511.gov.bc.ca/events"
 def stamp():
     return dt.datetime.now(UTC).isoformat(timespec="seconds")
 def read(url):
+    """GET, with a time limit, trying again after timeouts, dropped connections and 5xx replies."""
     req = Request(url, headers={"User-Agent": "CanadaPowerMap/1.0 (public-interest data project)", "Accept": "application/json, text/html"})
-    with urlopen(req, timeout=35) as r:
-        return r.read().decode("utf-8")
+    def once():
+        with urlopen(req, timeout=35) as r:
+            return r.read().decode("utf-8")
+    return with_retries(once)
+class Rows(list):
+    """A collector's rows, with the time of the newest data when it isn't in the rows."""
+    def __init__(self, rows=(), observed="", notes=()):
+        super().__init__(rows); self.observed=observed; self.notes=list(notes)
 def get(url):
     return json.loads(read(url))
 def items(collection, params):
@@ -125,8 +134,13 @@ def parse_advisories(html):
             rows.append(dict(region=region,nation=r[0],name=r[1],system=r[2],kind=r[3].upper(),issued=r[4],population=r[6]))
     if not recognized: raise ValueError("Advisory table not recognized")
     return rows
+def page_date(html):
+    """The "Date modified" a Government of Canada page ends with."""
+    m=re.search(r'dateModified"[^>]*>\s*(\d{4}-\d{2}-\d{2})',html)
+    return m.group(1)+"T00:00:00Z" if m else ""
 def drinking():
-    return parse_advisories(read(ISC))
+    html=read(ISC)
+    return Rows(parse_advisories(html),page_date(html))
 def roads():
     url=ROAD+"?"+urlencode({"format":"json","status":"ACTIVE","limit":500})
     rows=[]; seen=set()
@@ -158,31 +172,54 @@ SOURCES={
     "drinking":(drinking,ISC),
     "roads":(roads,"https://www.drivebc.ca/"),
 }
-def collect(key):
+PROVINCES={"roads":"BC","roadsQc":"QC","municipal":"ON","municipalCalgary":"AB"}
+def times(key,rows):
+    """Every time the source gives for its data; the newest one says how current it is."""
+    if key=="weather":return [r["current"]["time"] for r in rows if r["current"].get("temp") is not None]
+    if key=="warnings":return [r["properties"].get("publication_datetime") for r in rows]
+    if key=="disasters":return [(r.get("start") or "") for r in rows]
+    return [r.get("time") for r in rows]
+def placed(key,rows):
+    """Drop rows whose coordinates can't be right. Many at once means the format changed."""
+    good=[r for r in rows if "lon" not in r or inside(r["lon"],r["lat"],PROVINCES.get(key))]
+    lost=len(rows)-len(good)
+    if lost and lost>=max(3,.3*len(rows)):raise SchemaError(f"{lost} of {len(rows)} records are outside the source's area")
+    return good,lost
+def collect(key,previous,now):
+    """One layer: what was read now, or the last good rows with the reason nothing newer was."""
     fn,source=SOURCES[key]
+    old=previous.get(key) or {}
+    health=old.get("health") or ({"retrieved":old["updated"],"rows":len(old.get("rows",[]))} if (old.get("ok") or old.get("retained")) and old.get("updated") else {})
     try:
         rows=fn()
-        return {"ok":True,"updated":stamp(),"source":source,"rows":rows}
+        observed=getattr(rows,"observed","") or newest(times(key,rows),now)
+        notes=list(getattr(rows,"notes",[]))
+        rows,lost=placed(key,rows)
+        if lost:notes.append("records-dropped")
+        h=record(key,health,now,rows=len(rows),observed=observed,notes=notes)
+        return {"ok":True,"updated":h["retrieved"],"source":source,"health":h,"rows":rows}
     except Exception as e:
-        print(key, type(e).__name__, str(e)[:250],file=sys.stderr)
-        return {"ok":False,"updated":stamp(),"source":source,"rows":[]}
+        reason=describe(e)
+        print(key,reason,file=sys.stderr)
+        h=record(key,health,now,error=reason)
+        # The last good rows stay, with the times they were read and observed.
+        kept=old.get("rows",[]) if h["retrieved"] else []
+        return {"ok":False,"retained":bool(h["retrieved"]),"updated":h["retrieved"],"source":source,"health":h,"rows":kept}
 def main():
+    """resilience.py <output file> [previous resilience.json]"""
     from resilience_extra import EXTRA
     SOURCES.update(EXTRA)
+    now=dt.datetime.now(UTC)
+    previous={}
+    if len(sys.argv)>2 and Path(sys.argv[2]).exists():
+        previous=json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")).get("layers",{})
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        layers=dict(zip(SOURCES,pool.map(collect,SOURCES)))
-    try:
-        previous=get("https://raw.githubusercontent.com/khaled-agi/canada-power-map/resilience-data/resilience.json?ts="+str(int(dt.datetime.now(UTC).timestamp())))
-        for k,layer in layers.items():
-            old=previous.get("layers",{}).get(k,{})
-            if not layer["ok"] and (old.get("ok") or old.get("retained")):
-                layer["rows"]=old["rows"]
-                layer["updated"]=old["updated"]
-                layer["retained"]=True
-    except Exception as error:
-        print("Previous snapshot unavailable:",type(error).__name__,file=sys.stderr)
+        layers=dict(zip(SOURCES,pool.map(lambda k:collect(k,previous,now),SOURCES)))
     output={"schema":1,"updated":stamp(),"layers":layers}
     path=Path(sys.argv[1]); path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(output,ensure_ascii=False,separators=(",",":"),allow_nan=False),encoding="utf-8")
-    print({k:(v["ok"],len(v["rows"])) for k,v in layers.items()})
+    for k,v in layers.items():
+        h=v["health"]
+        print(f"{k:18} {'ok    ' if v['ok'] else 'FAILED'} {len(v['rows']):5} rows  data {h.get('observed') or 'undated':20} read {h.get('retrieved') or 'never'}  {' '.join(h.get('notes',[]))} {json.dumps(h['volume']) if h.get('volume') else ''}")
+    if not any(v["ok"] for v in layers.values()):print("::error::Every resilience source failed")
 if __name__=="__main__": main()

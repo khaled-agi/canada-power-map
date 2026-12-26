@@ -1,0 +1,17 @@
+{"now": "2026-12-26T12:00:00Z",
+ "cases": [
+  {"name": "never read", "source": {"kind": "observation", "read": [30, 90]}, "health": null, "status": "unavailable"},
+  {"name": "failed from the start", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "", "error": {"kind": "timeout"}}, "status": "unavailable"},
+  {"name": "just read", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T11:50:00Z"}, "status": "live"},
+  {"name": "read an hour ago", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T11:00:00Z"}, "status": "delayed"},
+  {"name": "read 272 minutes ago", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T07:28:00Z"}, "status": "stale"},
+  {"name": "read now, observations old", "source": {"kind": "observation", "read": [90, 240], "observed": [150, 300]}, "health": {"retrieved": "2026-12-26T11:55:00Z", "observed": "2026-12-26T04:00:00Z"}, "status": "stale"},
+  {"name": "read now, observations a little late", "source": {"kind": "observation", "read": [90, 240], "observed": [150, 300]}, "health": {"retrieved": "2026-12-26T11:55:00Z", "observed": "2026-12-26T09:00:00Z"}, "status": "delayed"},
+  {"name": "read now, no observation time given", "source": {"kind": "observation", "read": [90, 240], "observed": [150, 300]}, "health": {"retrieved": "2026-12-26T11:55:00Z", "observed": ""}, "status": "live"},
+  {"name": "newest read failed, last good one recent", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T11:45:00Z", "error": {"kind": "http_503"}}, "status": "delayed"},
+  {"name": "newest read failed, last good one old", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T06:00:00Z", "error": {"kind": "http_503"}}, "status": "stale"},
+  {"name": "frozen feed", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T11:55:00Z", "frozen": true}, "status": "stale"},
+  {"name": "answers, but may have stopped updating", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T11:55:00Z", "notes": ["no-heartbeat"]}, "status": "delayed"},
+  {"name": "historical", "source": {"kind": "historical", "read": [1440, 10080]}, "health": {"retrieved": "2026-12-20T11:55:00Z", "observed": "2022-12-22T00:00:00Z"}, "status": "historical"},
+  {"name": "exactly on the limit", "source": {"kind": "observation", "read": [30, 90]}, "health": {"retrieved": "2026-12-26T11:30:00Z"}, "status": "live"}
+ ]}

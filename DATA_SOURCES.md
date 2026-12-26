@@ -1,27 +1,99 @@
-# Data sources and coverage
+# Data sources
 
-See docs/canada-data-plan.md for electricity modelling assumptions. Data is collected independently of Pages deployment.
+`pipeline/catalogue.json` is the one list of sources. The collectors, the site, the status page, the alerts and the table below all read it: change it there. How the pipelines work is in [docs/data-pipelines.md](docs/data-pipelines.md); the live version of this table is the site's **Data status** page.
 
-| Layer | Source | Coverage / caveat |
+## Audit, December 26, 2026
+
+The headline problem was scheduling, not the sources. GitHub started the 15-minute outage job every 4 to 8 hours in the last week (median 5.6 h and longest 21.4 h between archived snapshots since December 13), and the hourly resilience job just as rarely. In the runs checked, every source except Yukon Energy was read successfully. "Weather unavailable" was a labelling fault: the data was there, but older than 3 hours.
+
+Findings from the 50 archived snapshots, the published files and the workflow logs:
+
+| Source | Finding | Change |
 |---|---|---|
-| Power outages | Utility public maps; live branch | 10 provinces, Yukon planned notices only; incomplete local utility coverage; every 15 min scheduled |
-| Northern candidates | https://www.ntpc.com/safety-environment-outages/outages ; https://www.qec.nu.ca/safety-outages/report-power-outage | Public notices, not automated territory-wide real-time counts |
-| Water | ECCC hydrometric-realtime | National reporting stations, measured readings, not flood warnings |
-| Air | ECCC aqhi-observations-realtime | Reporting locations only |
-| Weather | ECCC citypageweather-realtime | City observations/forecasts; not radar |
-| Warnings | ECCC weather-alerts | Official alert polygons |
-| Roads | BC Open511 | BC active events only |
-| Québec roads | MTMD WFS https://donneesquebec.ca/recherche/dataset/travaux-routiers | Ongoing MTMD roadwork, independent adapter pending live confirmation; not all incidents |
-| Ontario / Alberta / Manitoba roads | https://511on.ca/developers/doc ; https://511.alberta.ca/developers/doc ; https://www.manitoba511.ca/developers/doc | Developer credentials required; not enabled |
-| Hotspots | NRCan CWFIS dated CSV | Thermal detections, not fire perimeter or smoke |
-| Municipal water | Kitchener ArcGIS | Pilot only |
-| Calgary water-main records | City of Calgary Events MapServer layer 3 | Independent adapter; provider confirmation pending; not a service-wide outage count |
-| Drinking water | ISC short-term advisories | Records lack precise coordinates |
-| Warming | Toronto city directory | Open status unconfirmed |
-| Internet | IODA country alerts | Failed at baseline; not tower/service-level data |
-| Historical disasters | Canadian Disaster Database | Historical catalogue, not live |
-| Radar candidate | https://eccc-msc.github.io/open-data/msc-data/obs_radar/readme_radar_geomet_en/ | 6-minute observations, latest 3 hours; adapter implemented; provider and deployment verification pending |
+| All | One age for the whole file; a late file was labelled unavailable or still called live | Separate read and observation times and limits for every source |
+| NB Power | The same 2 records in all 50 snapshots since December 13, through a storm that put 440 outages on Nova Scotia's map | Feeds unchanged for 48 h are marked out of date and left out of totals |
+| FortisAlberta | 95 of 102 start times were in the future, by about 6 h: UTC read as local time | Read as UTC |
+| Maritime Electric | All 135 estimates had passed 1.3 to 4.4 h before collection: local time read as UTC | Read as Island time |
+| Manitoba Hydro | Every planned job seemed to start between 3 and 9 pm, which fits UTC read as local time. It also never listed an outage in 50 reads | Read as UTC (**inferred, confirm against its map**). Its zero is labelled unconfirmed |
+| Hydro One, Nova Scotia Power | "Fewer than 20" and "fewer than 5" were added up as 19 and 4: 69 % of each one's records | Counted at that ceiling, and the total says so |
+| Yukon Energy | Failed since December 17: a notice that had ended was treated as unreadable | Ended notices are read and ignored |
+| Weather alerts | 18 of 91 "active" alerts had already ended | Ended and expired alerts are dropped |
+| ArcGIS and other lists | An error reply sent with HTTP 200 was read as "no outages"; so was a storm-centre map whose tiles failed | Both now fail, and the last known outages are kept |
+| IODA internet signals | Zero alerts could mean a quiet day or a dead monitor | Checks the time of its newest measurement; without one it can't be "current" |
+| Archive | Outages were followed by exact position, so a moved marker counted as an ending: Quebec's median length read 14.4 h | Rebuilt with stable identities: 8.7 h |
+| BC, Alberta, Manitoba | No longer change their clocks (2026); devices with old rules show winter times an hour early | Fixed offsets in the site, current rules in the pipeline |
 
-Hourly resilience workflow. Source update time is collection time, not necessarily event timestamp. Check individual source licensing before reuse.
+Checked against the live services on December 26 at 16:49 UTC ([run 51977441129](https://github.com/khaled-agi/canada-power-map/actions/runs/51977441129)): all 31 sources were read. The storm-centre totals, the IODA measurement time (16:40), Kitchener's newest entry (December 8) and the date on NB Power's own records (November 20) all came through, and Yukon Energy is readable again, though some of its notices can't be read automatically.
 
-Remote energy: [NRCan RCED 2025](https://open.canada.ca/data/en/dataset/1d912ea1-919b-449d-8e8b-eb6a2313a401), with explicitly dated 2018 service fallback. Community-level capacity/location is not an individual plant, real-time output, or evidence of a grid connection. All known positive-capacity WRI plants in YT/NT/NU are retained; default 100 MW display filter does not apply to those territories.
+Still to compare by eye with each utility's map: times for FortisAlberta, Maritime Electric and Manitoba Hydro.
+
+## Inventory
+
+<!-- generated by pipeline/inventory.py -->
+
+Outages as collected 2026-12-26 11:24 UTC; everything else 2026-12-26 10:25 UTC.
+
+| Source | State | Coverage | Read from | Updates | Last good read (UTC) | Newest data (UTC) | Problem | Licence |
+|---|---|---|---|---|---|---|---|---|
+| [Hydro-Québec](https://www.hydroquebec.com/pannes/) | operational | QC: All of Quebec served by Hydro-Québec; not the ten municipal and cooperative distributors | `https://pannes.hydroquebec.com/pannes/donnees/v3_0/` | 15 min | 2026-12-26 11:24 | not dated | — | [Creative Commons BY-NC 4.0 (non-commercial use only)](https://creativecommons.org/licenses/by-nc/4.0/) |
+| [BC Hydro](https://www.bchydro.com/power-outages/app/outage-map.html) | operational | BC: BC Hydro customers | `https://www.bchydro.com/power-outages/app/outages-map-data.json` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [FortisBC](https://outages.fortisbc.com/Outages/Home/OutageMap) | operational | BC: FortisBC electricity customers in the southern Interior | `https://outages.fortisbc.com/Outages/Home/UpdatePushpin` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [ENMAX](https://powerservices.enmax.com/) | operational | AB: Calgary area | `https://powerservices.enmax.com/api/outage?type=Current` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [FortisAlberta](https://service.fortisalberta.com/) | operational | AB: FortisAlberta customers in central and southern Alberta | `https://fortisalberta.azure-api.net/outages/markers` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [EPCOR](https://outages.epcor.com/) | operational | AB: Edmonton | `ArcGIS feature service: ocps_prod_av` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [SaskPower](https://www.saskpower.com/outages/power-outages/outage-updates) | operational | SK: SaskPower customers, placed at the middle of each service region | `https://www.saskpower.com/api/sitecore/Content/GetOutageJsonFile` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Manitoba Hydro](https://www.hydro.mb.ca/outages/outage-map/) | operational | MB: All of Manitoba | `https://account.hydro.mb.ca/Portal/OuterOutage.aspx` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Hydro One](https://stormcentre.hydroone.com/) | operational | ON: Hydro One customers, mostly rural Ontario | `https://kubra.io/stormcenter/ (Hydro One)` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Toronto Hydro](https://outagemap.torontohydro.com/) | operational | ON: Toronto | `https://kubra.io/stormcenter/ (Toronto Hydro)` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Hydro Ottawa](https://outages.hydroottawa.com/) | operational | ON: Ottawa and Casselman | `https://kubra.io/stormcenter/ (Hydro Ottawa)` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Alectra](https://alectrautilities.com/outages) | operational | ON: Alectra customers, including Mississauga, Brampton, Hamilton and Vaughan | `ArcGIS feature service: DEV_Outage_Layers` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [NB Power](https://www.nbpower.com/Open/Outages.aspx) | degraded | NB: NB Power customers | `ArcGIS feature service: PublicOutageFC_Prod` | 15 min (assumed) | 2026-12-26 11:24 | not dated | unchanged since 2026-12-13 23:35 | No open licence |
+| [Nova Scotia Power](https://outagemap.nspower.ca/) | operational | NS: Nova Scotia Power customers | `https://outagemap.nspower.ca/resources/data/external/interval_generation_data` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Maritime Electric](https://www.maritimeelectric.com/outages/outage-map/outage-map/) | operational | PE: Prince Edward Island except Summerside | `ArcGIS feature service: PublicOutageRT_PROD` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Newfoundland Power](https://www.newfoundlandpower.com/en/Outages/Outage-Map) | operational | NL: Newfoundland Power customers on the island | `ArcGIS feature service: Public_Outage_Map_Prod` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [NL Hydro](https://my.nlhydro.com/outage/) | operational | NL: NL Hydro customers in Labrador and rural Newfoundland | `https://my.nlhydro.com/outage/json/` | 15 min (assumed) | 2026-12-26 11:24 | not dated | — | No open licence |
+| [Yukon Energy (planned notices only)](https://yukonenergy.ca/customer-service/power-outages/) | unavailable | YT: Planned work notices by community. No feed of current outages. | `https://yukonenergy.ca/customer-service/power-outages/` | irregular | — | not dated | timeout | No open licence |
+| [City weather](https://weather.gc.ca/) | operational | Canada: Current conditions and hourly forecasts for about 820 communities | `https://api.weather.gc.ca/collections/citypageweather-realtime` | hourly (assumed) | 2026-12-26 10:25 | 2026-12-26 10:24 | — | [Environment and Climate Change Canada Data Servers End-use Licence (attribution)](https://eccc-msc.github.io/open-data/licence/readme_en/) |
+| [Weather alerts](https://weather.gc.ca/warnings/index_e.html) | operational | Canada: Official alert areas across Canada | `https://api.weather.gc.ca/collections/weather-alerts` | irregular | 2026-12-26 10:25 | 2026-12-26 09:47 | — | [Environment and Climate Change Canada Data Servers End-use Licence (attribution)](https://eccc-msc.github.io/open-data/licence/readme_en/) |
+| [Satellite heat detections](https://cwfis.cfs.nrcan.gc.ca/) | operational | Canada: Heat detected by satellite anywhere in Canada; not fire perimeters | `https://cwfis.cfs.nrcan.gc.ca/downloads/hotspots/` | daily | 2026-12-26 10:25 | 2026-12-25 23:56 | — | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) |
+| [River and lake gauges](https://wateroffice.ec.gc.ca/) | operational | Canada: About 1,700 reporting stations; few in Quebec, where the province runs most gauges | `https://api.weather.gc.ca/collections/hydrometric-realtime` | hourly (assumed) | 2026-12-26 10:25 | 2026-12-26 09:55 | — | [Environment and Climate Change Canada Data Servers End-use Licence (attribution)](https://eccc-msc.github.io/open-data/licence/readme_en/) |
+| [Air quality (AQHI)](https://weather.gc.ca/airquality/pages/index_e.html) | operational | Canada: About 120 reporting locations. No Nunavut station reports. | `https://api.weather.gc.ca/collections/aqhi-observations-realtime` | hourly (assumed) | 2026-12-26 10:25 | 2026-12-26 10:00 | — | [Environment and Climate Change Canada Data Servers End-use Licence (attribution)](https://eccc-msc.github.io/open-data/licence/readme_en/) |
+| [Drinking-water advisories](https://isc.gc.ca/eng/1562856509704/1562856530304) | operational | Canada: Short-term advisories in First Nations south of 60°, except British Columbia. Not a national list. | `https://isc.gc.ca/eng/1562856509704/1562856530304` | irregular | 2026-12-26 10:25 | not dated | — | [Government of Canada website terms (non-commercial reproduction with attribution)](https://www.canada.ca/en/transparency/terms.html) |
+| [Road events, British Columbia](https://www.drivebc.ca/) | operational | BC: Active events on provincial highways in British Columbia | `https://api.open511.gov.bc.ca/events` | 15 min (assumed) | 2026-12-26 10:25 | 2026-12-26 09:37 | — | [Open Government Licence – British Columbia](https://api.open511.gov.bc.ca/help) |
+| [Roadwork, Quebec](https://www.quebec511.gouv.qc.ca/) | operational | QC: Work under way on ministry roads. Accidents and winter closures are not included. | `https://ws.mapserver.transports.gouv.qc.ca/swtq` | 15 min | 2026-12-26 10:25 | not dated | — | [Creative Commons BY 4.0](https://www.donneesquebec.ca/recherche/dataset/travaux-routiers) |
+| [Water-main breaks, Kitchener](https://www.kitchenerutilities.ca/safety/outages-and-news/outages/) | operational | ON: Kitchener only | `ArcGIS feature service: Water_Main_Breaks` | hourly (assumed) | 2026-12-26 10:25 | not dated | — | [Open Government Licence – The Corporation of the City of Kitchener](https://www.kitchener.ca/en/council-and-city-administration/open-data-licence.aspx) |
+| [Water-main records, Calgary](https://www.calgary.ca/water/water-utility/water-outages.html) | operational | AB: Calgary only; service interruptions are not confirmed for each address | `https://gis.calgary.ca/arcgis/rest/services/pub_CalgaryDotCa/Events/MapServer/3` | hourly (assumed) | 2026-12-26 10:25 | 2026-12-23 10:48 | — | Read from the city's public map; licence for this layer not confirmed |
+| [Internet disruption signals](https://ioda.inetintel.cc.gatech.edu/country/CA) | degraded | Canada: One country-level signal for Canada; not towers, providers or neighbourhoods | `https://api.ioda.inetintel.cc.gatech.edu/v2/` | 10 min (assumed) | 2026-12-26 10:25 | not dated | no-heartbeat | No open licence found; academic service, credited to IODA |
+| [Warming centres, Toronto](https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/) | operational | ON: City-designated sites in Toronto; whether each is open is not confirmed | `https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/` | irregular | 2026-12-26 10:25 | not dated | — | City of Toronto website; no data licence stated |
+| [Canadian Disaster Database](https://open.canada.ca/data/en/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9) | operational | Canada: Significant disasters since 1900. The newest record is from December 2022. | `https://open.canada.ca/data/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9` | irregular | 2026-12-26 10:25 | 2022-12-22 00:00 | — | [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) |
+
+**Unsupported: no source connected**
+
+| Service | Where | Why |
+|---|---|---|
+| ATCO Electric | AB | Its map needs a sign-in; no public feed found |
+| Alberta municipal utilities and rural co-ops | AB | Lethbridge, Medicine Hat, Red Deer and others are not connected |
+| BC municipal utilities | BC | New Westminster, Nelson, Penticton, Summerland and Grand Forks are not connected |
+| Saskatoon Light & Power, Swift Current | SK | Not connected |
+| Other Ontario local utilities | ON | More than 50 local distributors, such as London Hydro, Enova Power and Utilities Kingston, are not connected |
+| Quebec municipal and co-op networks | QC | Sherbrooke, Saguenay, Magog, Westmount and others are not connected |
+| Saint John Energy, Edmundston, Perth-Andover | NB | Not connected |
+| Nova Scotia municipal utilities | NS | Not connected |
+| City of Summerside | PE | Not connected |
+| Yukon Energy and ATCO Electric Yukon, current outages | YT | Only planned notices can be read; there is no feed of current outages |
+| NTPC and Naka Power | NT | Notices are posted as text, with no data feed |
+| Qulliq Energy | NU | Outages are listed on a web page, with no data feed |
+| Provincial 511 services outside BC and Quebec | AB, SK, MB, ON, NB, NS, PE, NL, YT, NT, NU | Not connected |
+| Municipal water outside Kitchener and Calgary | Canada | No shared national feed; cities publish separately |
+
+<!-- end generated -->
+
+States are as collected before this change was released. "Assumed" update intervals are ours: the source doesn't state one.
+
+## Not used, and why
+
+- Ontario, Alberta and Manitoba 511: earlier notes say developer credentials are needed. Not rechecked.
+- Radar comes straight from [ECCC GeoMet](https://eccc-msc.github.io/open-data/msc-data/obs_radar/readme_radar_geomet_en/) in the visitor's browser: 6-minute frames, the last 3 hours.
+- Remote energy: [NRCan remote communities 2025](https://open.canada.ca/data/en/dataset/1d912ea1-919b-449d-8e8b-eb6a2313a401), with a dated 2018 fallback. Community capacity, not live output.
+
+Electricity modelling sources are in [docs/canada-data-plan.md](docs/canada-data-plan.md).
