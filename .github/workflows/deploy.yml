@@ -19,6 +19,7 @@ on:
       - 'pipeline/fetch_*.py'
       - 'pipeline/provinces_geo.py'
       - 'pipeline/catalogue.json'
+      - 'pipeline/utilities.json'
   schedule:
     - cron: '17 9 * * 1' # weekly, for new StatCan months and IESO days
   workflow_dispatch:

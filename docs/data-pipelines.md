@@ -88,3 +88,10 @@ python3 pipeline/alerts.py /tmp/now /tmp/now                # prints, changes no
 python3 pipeline/inventory.py /tmp/now                      # refreshes DATA_SOURCES.md
 cd web && npm run build && DATA_DIR=/tmp/now node tests/reliability.mjs
 ```
+
+## Coverage and change over time
+
+- `pipeline/utilities.json` lists every electricity distributor we know of. A utility's customers count as covered only when `level` is `outages`, meaning its outages are collected. The site works out the percentages from this file, and the readable share from the feeds that are current at that moment.
+- `live.json` carries `trend` (one total an hour for two days, then every six hours for two weeks) and `covers`, a mark for the set of utilities behind the total. The site compares two totals only when their marks match, so a failed feed never looks like an improvement.
+- `demand.py` reads Ontario (IESO, hourly, published once a day, Eastern Standard Time all year) and Quebec (Hydro-Québec, about every 15 minutes).
+- When three or more sources time out in the same resilience run for the first time, the watchdog starts one more run on another machine.

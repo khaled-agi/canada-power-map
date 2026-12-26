@@ -29,6 +29,14 @@ def decide(now, runs: dict, me: int | None) -> tuple[list, str]:
     return [LIVE] + ([RESILIENCE] if resilience_due else []), "on time"
 
 
+def bad_machine(layers: dict) -> bool:
+    """Several sources timed out at once, for the first time: more likely this runner's network
+    than all of them, so one more try from another machine is worth it. Never twice in a row."""
+    first = [k for k, v in layers.items() if (v.get("health", {}).get("error") or {}).get("kind") in ("timeout", "connection")
+             and v["health"].get("failures") == 1]
+    return len(first) >= 3
+
+
 def gh(*args: str) -> str:
     return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True).stdout
 
@@ -39,6 +47,11 @@ def main() -> None:
             for name in (LIVE, RESILIENCE)}
     start, why = decide(dt.datetime.now(dt.timezone.utc), runs, None if watchdog else int(os.environ["GITHUB_RUN_ID"]))
     print(why)
+    if watchdog and "--resilience" in sys.argv:
+        layers = json.loads(open(sys.argv[sys.argv.index("--resilience") + 1], encoding="utf-8").read()).get("layers", {})
+        if bad_machine(layers):
+            print("several sources timed out together: trying once more on another machine")
+            start.append(RESILIENCE)
     for name in start:
         gh(f"repos/{{owner}}/{{repo}}/actions/workflows/{name}/dispatches", "-f", "ref=main")
         print("started", name)

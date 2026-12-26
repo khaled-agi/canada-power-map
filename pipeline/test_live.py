@@ -142,6 +142,14 @@ class Publishing(Base):
         third, _ = self.shot(state, 30, self.feed(row, planned=[plan]))
         self.assertEqual(third["outages"][0][10]["id"], first["outages"][0][10]["id"])
         self.assertEqual((third["planned"][0][9], third["totals"]["active"]["customers"]), (first["planned"][0][9], 40))
+    def test_trend_marks_which_utilities_it_covers(self):
+        row = (-79.5, 43.7, 40, "2026-12-26T12:00Z")
+        a, state = self.shot({}, 0, self.feed(row))
+        b, state = self.shot(state, 15, self.feed(row))
+        c, state = self.shot(state, 60, (live.Feed("alectra"), {"kind": "timeout", "message": ""}))
+        self.assertEqual((len(a["trend"]), len(b["trend"]), len(c["trend"])), (1, 1, 2))
+        self.assertEqual(b["covers"], a["trend"][0]["of"])
+        self.assertNotEqual(c["covers"], a["covers"])  # so 0 customers here is never shown as an improvement
     def test_rows_say_what_a_count_means(self):
         out, _ = self.shot({}, 0, self.feed((-63.5, 44.7, 4, "", "2026-12-26T10:00Z"), (-63.6, 44.7, None), uid="ns-power"))
         more = [r[10] for r in out["outages"]]

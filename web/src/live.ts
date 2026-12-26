@@ -32,6 +32,11 @@ export interface LiveFile {
   /** [lon, lat, customers, start, end, cause, province, place, source, more] */
   planned: [number, number, number, string, string, string, string, string, number, More?][];
   restored?: { id: string; basis: string; endedAt: string; province: string }[];
+  totals?: { active: { outages: number; customers: number } };
+  /** One total an hour for two days, then one every six hours for two weeks. */
+  trend?: { at: string; outages: number; customers: number; of: string }[];
+  /** Which utilities this file's total covers, as a mark: totals compare only when it matches. */
+  covers?: string;
 }
 
 /** Why an outage can't be vouched for now. Empty for an active one. */
@@ -70,6 +75,9 @@ export interface Live {
   planned: GridEvent[];
   restored: { id: string; basis: string; endedAt: string; province: string }[];
   areas: Path2D;
+  total: { outages: number; customers: number } | null;
+  trend: { at: string; outages: number; customers: number; of: string }[];
+  covers: string;
 }
 
 export const covers = (s: LiveSource) => s.scope !== 'planned' && !s.name.includes('planned notices only');
@@ -171,7 +179,8 @@ export function parse(file: LiveFile): Live {
   const planned: GridEvent[] = file.planned.map(([lon, lat, customers, start, end, cause, province, place, source, more]) => ({
     kind: 'planned' as const, lon, lat, p: project(lon, lat), start, end, status: '', cause, province, place, why: (more?.why ?? '') as Why, ...common(source, more, customers),
   }));
-  return { updated: new Date(file.updated), sources, outages: all.filter((e) => !e.why), unconfirmed: all.filter((e) => e.why), planned, restored: file.restored ?? [], areas };
+  return { updated: new Date(file.updated), sources, outages: all.filter((e) => !e.why), unconfirmed: all.filter((e) => e.why), planned, restored: file.restored ?? [], areas,
+    total: file.totals?.active ?? null, trend: file.trend ?? [], covers: file.covers ?? '' };
 }
 
 /** Each province's clock, for showing a utility's times the way its customers read them. */

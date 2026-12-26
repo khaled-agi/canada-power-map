@@ -1,5 +1,23 @@
 # Project status: 2026-12-26 (Toronto)
 
+**Utility coverage and national overview** (branch `feature/coverage-and-dashboard`, from main 31ca515). Not merged, not deployed.
+
+- `pipeline/utilities.json`: 49 entries for electricity distributors in all 13 provinces and territories, with customers, year, source, access, towns and what we receive. Outage feeds reach about 86% of the customers counted (14.9 of 17.2 million).
+- **No new utility feed was added.** Several missing utilities have public maps (London Hydro, Elexicon, Enova, Oakville, Burlington, Kingston), but no documented data feed was found for any of them, and their sites can't be opened from the development session. Someone needs to look at each map's requests and terms before an adapter is written.
+- Coverage map and table (comprehensive, partial, notices only, not connected), and a warning on a traced place whose town is served by a utility that isn't connected.
+- The home panel is now a national overview: customers without power, outages, planned work, warnings, coverage, provincial chart, two-day line, largest outages, incident feed, and Ontario and Quebec demand.
+- **Unverified until CI reads them:** the IESO and Hydro-Québec demand sources (`pipeline/demand.py`). Changes over time appear only after the new version has collected for an hour, a day and a week.
+- One automatic retry of the resilience run when several sources time out together.
+
+**Data reliability: merged and deployed** (pull request 9, merge commit 31ca515, 2026-12-26 17:03 UTC).
+
+- Build, deploy and public check: [run 51979645716](https://github.com/khaled-agi/canada-power-map/actions/runs/51979645716). First live run [51979645625](https://github.com/khaled-agi/canada-power-map/actions/runs/51979645625): collected, archived, alerted (issue 10, NB Power), waited 13 minutes and started run 51981299258 by itself at 17:17 UTC.
+- The first resilience run (51979645603) timed out on five federal sources; run 51980570759, minutes later on another machine, read all 13.
+
+---
+
+# Earlier status: data reliability, before the merge
+
 **Data reliability change set** (branch `fix/data-reliability`, from main 1d06c65). Not merged, not deployed.
 
 - Done: source catalogue, health records, retries and time limits, schema and volume checks, last known data kept on failure; stable outage identities, active / unconfirmed / restored / planned states, history of customers, honest totals; new pace for collection with a watchdog; alerts as GitHub issues; the same freshness labels on every page and layer; public status page.

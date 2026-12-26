@@ -1,0 +1,1288 @@
+{
+ "schema": 1,
+ "utilities": [
+  {
+   "name": "BC Hydro",
+   "province": "BC",
+   "customers": 2049322,
+   "year": 2020,
+   "source": "https://benoit.marcoux.ca/blog/here-are-the-151-canadian-electric-utilities/",
+   "official": false,
+   "feed": "bc-hydro",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "FortisBC",
+   "province": "BC",
+   "customers": 213000,
+   "year": 2026,
+   "source": "https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2026/market-snapshot-how-much-do-your-neighbours-across-canada-pay-for-electricity.html",
+   "official": true,
+   "feed": "fortisbc",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "New Westminster",
+   "province": "BC",
+   "customers": 33000,
+   "year": 2026,
+   "source": "https://callmepower.ca/en/provinces/british-columbia/distributors/electricity/new-westminster-electric",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "notices",
+   "note": {
+    "en": "Municipal utility; no data feed found",
+    "fr": "Service municipal; aucune source de données trouvée"
+   },
+   "towns": [
+    [
+     "New Westminster",
+     -122.91,
+     49.21
+    ]
+   ]
+  },
+  {
+   "name": "Penticton",
+   "province": "BC",
+   "customers": 16000,
+   "year": 2026,
+   "source": "https://callmepower.ca/en/provinces/british-columbia/distributors/electricity/penticton",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "notices",
+   "note": {
+    "en": "Municipal utility; no data feed found",
+    "fr": "Service municipal; aucune source de données trouvée"
+   },
+   "towns": [
+    [
+     "Penticton",
+     -119.59,
+     49.49
+    ]
+   ]
+  },
+  {
+   "name": "Summerland",
+   "province": "BC",
+   "customers": 6500,
+   "year": 2026,
+   "source": "https://callmepower.ca/en/provinces/british-columbia/distributors/electricity/summerland",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "notices",
+   "note": {
+    "en": "Municipal utility; no data feed found",
+    "fr": "Service municipal; aucune source de données trouvée"
+   },
+   "towns": [
+    [
+     "Summerland",
+     -119.68,
+     49.6
+    ]
+   ]
+  },
+  {
+   "name": "Grand Forks",
+   "province": "BC",
+   "customers": 2200,
+   "year": 2026,
+   "source": "https://callmepower.ca/en/provinces/british-columbia/distributors/electricity/grand-forks",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "none",
+   "note": {
+    "en": "No outage map",
+    "fr": "Aucune carte de pannes"
+   },
+   "towns": [
+    [
+     "Grand Forks",
+     -118.44,
+     49.03
+    ]
+   ]
+  },
+  {
+   "name": "Nelson Hydro",
+   "province": "BC",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Nelson",
+     -117.29,
+     49.49
+    ]
+   ]
+  },
+  {
+   "name": "ENMAX",
+   "province": "AB",
+   "customers": 660000,
+   "year": 2024,
+   "source": "https://electric.atco.com/content/dam/web/for-home/electricity/key-industry-players-electricity.pdf",
+   "official": true,
+   "feed": "enmax",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "FortisAlberta",
+   "province": "AB",
+   "customers": 600000,
+   "year": 2026,
+   "source": "https://callmepower.ca/en/provinces/alberta/distributors",
+   "official": false,
+   "feed": "fortisalberta",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "EPCOR",
+   "province": "AB",
+   "customers": 400000,
+   "year": 2026,
+   "source": "https://callmepower.ca/en/provinces/alberta/distributors",
+   "official": false,
+   "feed": "epcor",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "ATCO Electric",
+   "province": "AB",
+   "customers": 220000,
+   "year": 2024,
+   "source": "https://electric.atco.com/content/dam/web/for-home/electricity/key-industry-players-electricity.pdf",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "https://electric.atco.com/en-ca/outages-safety.html",
+   "access": "sign-in",
+   "note": {
+    "en": "Its map needs a sign-in, which we don't work around",
+    "fr": "Sa carte exige une connexion, que nous ne contournons pas"
+   },
+   "towns": [
+    [
+     "Grande Prairie",
+     -118.8,
+     55.17
+    ],
+    [
+     "Fort McMurray",
+     -111.38,
+     56.73
+    ],
+    [
+     "Lloydminster",
+     -110.03,
+     53.28
+    ],
+    [
+     "Peace River",
+     -117.29,
+     56.23
+    ],
+    [
+     "High Level",
+     -117.13,
+     58.52
+    ],
+    [
+     "Drumheller",
+     -112.71,
+     51.46
+    ],
+    [
+     "Stettler",
+     -112.71,
+     52.32
+    ],
+    [
+     "Vegreville",
+     -112.05,
+     53.5
+    ],
+    [
+     "Cold Lake",
+     -110.18,
+     54.46
+    ],
+    [
+     "Jasper",
+     -118.08,
+     52.87
+    ]
+   ]
+  },
+  {
+   "name": "Lethbridge",
+   "province": "AB",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Lethbridge",
+     -112.84,
+     49.69
+    ]
+   ]
+  },
+  {
+   "name": "Red Deer",
+   "province": "AB",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Red Deer",
+     -113.81,
+     52.27
+    ]
+   ]
+  },
+  {
+   "name": "Medicine Hat",
+   "province": "AB",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Medicine Hat",
+     -110.68,
+     50.04
+    ]
+   ]
+  },
+  {
+   "name": "Cardston and Ponoka",
+   "province": "AB",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Cardston",
+     -113.3,
+     49.2
+    ],
+    [
+     "Ponoka",
+     -113.58,
+     52.68
+    ]
+   ]
+  },
+  {
+   "name": "EQUS and Battle River co-ops",
+   "province": "AB",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": []
+  },
+  {
+   "name": "SaskPower",
+   "province": "SK",
+   "customers": 560000,
+   "year": 2026,
+   "source": "https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2026/market-snapshot-how-much-do-your-neighbours-across-canada-pay-for-electricity.html",
+   "official": true,
+   "feed": "saskpower",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Saskatoon Light & Power",
+   "province": "SK",
+   "customers": 117000,
+   "year": 2026,
+   "source": "https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2026/market-snapshot-how-much-do-your-neighbours-across-canada-pay-for-electricity.html",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Older sources give half this number",
+    "fr": "Des sources plus anciennes donnent la moitié"
+   },
+   "towns": [
+    [
+     "Saskatoon",
+     -106.67,
+     52.13
+    ]
+   ]
+  },
+  {
+   "name": "Swift Current",
+   "province": "SK",
+   "customers": 16600,
+   "year": 2026,
+   "source": "https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2026/market-snapshot-how-much-do-your-neighbours-across-canada-pay-for-electricity.html",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Swift Current",
+     -107.79,
+     50.29
+    ]
+   ]
+  },
+  {
+   "name": "Manitoba Hydro",
+   "province": "MB",
+   "customers": 632000,
+   "year": 2026,
+   "source": "https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2026/market-snapshot-how-much-do-your-neighbours-across-canada-pay-for-electricity.html",
+   "official": true,
+   "feed": "manitoba-hydro",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Hydro One",
+   "province": "ON",
+   "customers": 1500000,
+   "year": 2024,
+   "source": "https://www.sec.gov/Archives/edgar/data/1712356/000171235625000012/a2024holaif.htm",
+   "official": true,
+   "feed": "hydro-one",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Alectra",
+   "province": "ON",
+   "customers": 1093511,
+   "year": 2025,
+   "source": "https://www.rds.oeb.ca/CMWebDrawer/Record/954321/File/document",
+   "official": true,
+   "feed": "alectra",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Toronto Hydro",
+   "province": "ON",
+   "customers": 789465,
+   "year": 2025,
+   "source": "https://www.rds.oeb.ca/CMWebDrawer/Record/954321/File/document",
+   "official": true,
+   "feed": "toronto-hydro",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Hydro Ottawa",
+   "province": "ON",
+   "customers": 382291,
+   "year": 2026,
+   "source": "https://outages.hydroottawa.com/",
+   "official": true,
+   "feed": "hydro-ottawa",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "Published on its outage map",
+    "fr": "Publié sur sa carte des pannes"
+   },
+   "towns": []
+  },
+  {
+   "name": "Elexicon Energy",
+   "province": "ON",
+   "customers": 180526,
+   "year": 2025,
+   "source": "https://poweroutagetracker.com/world/canada/ontario",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "https://elexiconenergy.com/",
+   "access": "public map",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Whitby",
+     -78.94,
+     43.9
+    ],
+    [
+     "Ajax",
+     -79.02,
+     43.85
+    ],
+    [
+     "Pickering",
+     -79.09,
+     43.84
+    ],
+    [
+     "Belleville",
+     -77.38,
+     44.16
+    ],
+    [
+     "Bowmanville",
+     -78.69,
+     43.91
+    ],
+    [
+     "Gravenhurst",
+     -79.37,
+     44.92
+    ]
+   ]
+  },
+  {
+   "name": "London Hydro",
+   "province": "ON",
+   "customers": 169142,
+   "year": 2025,
+   "source": "https://poweroutagetracker.com/world/canada/ontario",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "https://www.londonhydro.com/",
+   "access": "public map",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "London",
+     -81.25,
+     42.98
+    ]
+   ]
+  },
+  {
+   "name": "Enova Power",
+   "province": "ON",
+   "customers": 164118,
+   "year": 2025,
+   "source": "https://www.rds.oeb.ca/CMWebDrawer/Record/954321/File/document",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "https://enovapower.com/",
+   "access": "public map",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Kitchener",
+     -80.49,
+     43.45
+    ],
+    [
+     "Waterloo",
+     -80.52,
+     43.47
+    ]
+   ]
+  },
+  {
+   "name": "ENWIN Utilities",
+   "province": "ON",
+   "customers": 89561,
+   "year": 2020,
+   "source": "https://benoit.marcoux.ca/blog/here-are-the-151-canadian-electric-utilities/",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "https://enwin.com/",
+   "access": "public map",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Windsor",
+     -83.04,
+     42.31
+    ]
+   ]
+  },
+  {
+   "name": "Oakville Hydro",
+   "province": "ON",
+   "customers": 79845,
+   "year": 2025,
+   "source": "https://poweroutagetracker.com/world/canada/ontario",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "https://www.oakvillehydro.com/",
+   "access": "public map",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Oakville",
+     -79.69,
+     43.45
+    ]
+   ]
+  },
+  {
+   "name": "Burlington Hydro",
+   "province": "ON",
+   "customers": 69674,
+   "year": 2025,
+   "source": "https://poweroutagetracker.com/world/canada/ontario",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "https://www.burlingtonhydro.com/",
+   "access": "public map",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Burlington",
+     -79.8,
+     43.33
+    ]
+   ]
+  },
+  {
+   "name": "Utilities Kingston",
+   "province": "ON",
+   "customers": 28000,
+   "year": 2026,
+   "source": "https://poweroutage.com/ca/province/ontario",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "https://utilitieskingston.com/",
+   "access": "public map",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Kingston",
+     -76.49,
+     44.23
+    ]
+   ]
+  },
+  {
+   "name": "About 43 smaller Ontario distributors",
+   "province": "ON",
+   "customers": 1003867,
+   "year": 2024,
+   "source": "https://www.sec.gov/Archives/edgar/data/1712356/000171235625000012/a2024holaif.htm",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "varies",
+   "note": {
+    "en": "Estimated: the province has about 5.55 million customers, as Hydro One's 1.5 million are 27% of them",
+    "fr": "Estimation : la province compte environ 5,55 millions de clients, les 1,5 million de Hydro One en représentant 27 %"
+   },
+   "towns": [
+    [
+     "Oshawa",
+     -78.86,
+     43.9
+    ],
+    [
+     "Cambridge",
+     -80.31,
+     43.36
+    ],
+    [
+     "Brantford",
+     -80.26,
+     43.14
+    ],
+    [
+     "Sudbury",
+     -81.0,
+     46.49
+    ],
+    [
+     "Thunder Bay",
+     -89.25,
+     48.38
+    ],
+    [
+     "Kenora",
+     -94.49,
+     49.77
+    ],
+    [
+     "Sault Ste. Marie",
+     -84.35,
+     46.52
+    ],
+    [
+     "North Bay",
+     -79.46,
+     46.31
+    ],
+    [
+     "Niagara Falls",
+     -79.08,
+     43.09
+    ],
+    [
+     "Welland",
+     -79.25,
+     42.99
+    ],
+    [
+     "Milton",
+     -79.88,
+     43.52
+    ],
+    [
+     "Newmarket",
+     -79.46,
+     44.06
+    ],
+    [
+     "Sarnia",
+     -82.4,
+     42.97
+    ],
+    [
+     "Chatham",
+     -82.19,
+     42.41
+    ],
+    [
+     "Cornwall",
+     -74.73,
+     45.02
+    ],
+    [
+     "Stratford",
+     -80.98,
+     43.37
+    ],
+    [
+     "Fort Frances",
+     -93.4,
+     48.61
+    ]
+   ]
+  },
+  {
+   "name": "Hydro-Québec",
+   "province": "QC",
+   "customers": 4590000,
+   "year": 2025,
+   "source": "https://www.hydroquebec.com/data/documents-donnees/pdf/comparaison-prix-2025-en.pdf",
+   "official": true,
+   "feed": "hydro-quebec",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Hydro-Sherbrooke",
+   "province": "QC",
+   "customers": 95543,
+   "year": 2025,
+   "source": "https://contenu.maruche.ca/Fichiers/3337a882-4a53-e611-80ea-00155d09650f/Sites/333dd3d3-915d-e611-80ea-00155d09650f/Documents/Bilans%20et%20rapports/2025/Rapport-annuel-2025-Hydro-Sherbrooke.pdf",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Sherbrooke",
+     -71.89,
+     45.4
+    ]
+   ]
+  },
+  {
+   "name": "Other municipal networks and a co-op",
+   "province": "QC",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Jonquière",
+     -71.25,
+     48.42
+    ],
+    [
+     "Magog",
+     -72.15,
+     45.27
+    ],
+    [
+     "Westmount",
+     -73.6,
+     45.48
+    ],
+    [
+     "Joliette",
+     -73.44,
+     46.02
+    ],
+    [
+     "Alma",
+     -71.65,
+     48.55
+    ],
+    [
+     "Amos",
+     -78.12,
+     48.57
+    ],
+    [
+     "Baie-Comeau",
+     -68.15,
+     49.22
+    ],
+    [
+     "Coaticook",
+     -71.8,
+     45.13
+    ]
+   ]
+  },
+  {
+   "name": "NB Power",
+   "province": "NB",
+   "customers": 430000,
+   "year": 2024,
+   "source": "https://www.hydroquebec.com/data/documents-donnees/pdf/comparison-electricity-prices-2024.pdf",
+   "official": true,
+   "feed": "nb-power",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Saint John Energy",
+   "province": "NB",
+   "customers": 36500,
+   "year": 2020,
+   "source": "https://benoit.marcoux.ca/blog/here-are-the-151-canadian-electric-utilities/",
+   "official": false,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Saint John",
+     -66.06,
+     45.27
+    ]
+   ]
+  },
+  {
+   "name": "Edmundston and Perth-Andover",
+   "province": "NB",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Edmundston",
+     -68.33,
+     47.37
+    ],
+    [
+     "Perth-Andover",
+     -67.71,
+     46.74
+    ]
+   ]
+  },
+  {
+   "name": "Nova Scotia Power",
+   "province": "NS",
+   "customers": 557000,
+   "year": 2025,
+   "source": "https://www.hydroquebec.com/data/documents-donnees/pdf/comparaison-prix-2025-en.pdf",
+   "official": true,
+   "feed": "ns-power",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Municipal utilities",
+   "province": "NS",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Antigonish",
+     -61.99,
+     45.62
+    ],
+    [
+     "Berwick",
+     -64.73,
+     45.05
+    ],
+    [
+     "Lunenburg",
+     -64.31,
+     44.38
+    ],
+    [
+     "Mahone Bay",
+     -64.38,
+     44.45
+    ]
+   ]
+  },
+  {
+   "name": "Maritime Electric",
+   "province": "PE",
+   "customers": 92000,
+   "year": 2025,
+   "source": "https://www.sec.gov/Archives/edgar/data/1666175/000166617526000013/a2025annual-991aif.htm",
+   "official": true,
+   "feed": "maritime-electric",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "City of Summerside",
+   "province": "PE",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "",
+   "access": "not checked",
+   "note": {
+    "en": "Size not found",
+    "fr": "Taille introuvable"
+   },
+   "towns": [
+    [
+     "Summerside",
+     -63.79,
+     46.39
+    ]
+   ]
+  },
+  {
+   "name": "Newfoundland Power",
+   "province": "NL",
+   "customers": 278777,
+   "year": 2025,
+   "source": "http://pub.nl.ca/indexreports/quarterlyregulatory/From%20NP%20-%203rd%20Quarterly%20Report%20for%20Period%20ending%20September%2030,%202025%20-%202025-11-14.PDF",
+   "official": true,
+   "feed": "newfoundland-power",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "NL Hydro",
+   "province": "NL",
+   "customers": 40000,
+   "year": 2025,
+   "source": "https://www.gov.nl.ca/em/files/NLHydroAnnualReport2025.pdf",
+   "official": true,
+   "feed": "nl-hydro",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "ATCO Electric Yukon",
+   "province": "YT",
+   "customers": 19000,
+   "year": 2026,
+   "source": "https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2026/market-snapshot-how-much-do-your-neighbours-across-canada-pay-for-electricity.html",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "https://www.atcoelectricyukon.com/en-ca/outages-safety.html",
+   "access": "public map",
+   "note": {
+    "en": "No data feed found",
+    "fr": "Aucune source de données trouvée"
+   },
+   "towns": [
+    [
+     "Whitehorse",
+     -135.06,
+     60.72
+    ],
+    [
+     "Watson Lake",
+     -128.71,
+     60.06
+    ],
+    [
+     "Haines Junction",
+     -137.51,
+     60.75
+    ]
+   ]
+  },
+  {
+   "name": "Yukon Energy",
+   "province": "YT",
+   "customers": 2700,
+   "year": 2024,
+   "source": "https://yukonenergy.ca/media/site_documents/Yukon_Energy_-_2024_Annual_Report.pdf",
+   "official": true,
+   "feed": "yukon-energy",
+   "level": "notices",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": []
+  },
+  {
+   "name": "Naka Power",
+   "province": "NT",
+   "customers": 9750,
+   "year": 2024,
+   "source": "https://www.nakapower.com/content/dam/web/nakapower/2024-naka-yk-gra/2024-09-24%20Naka-YK%202024-2025%20GRA%20-%20Complete%20with%20Study.pdf",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "https://www.nakapower.com/en-ca/power-outages.html",
+   "access": "notices",
+   "note": {
+    "en": "Yellowknife about 9,050, South Slave about 700",
+    "fr": "Yellowknife environ 9 050, Slave Sud environ 700"
+   },
+   "towns": [
+    [
+     "Yellowknife",
+     -114.37,
+     62.45
+    ]
+   ]
+  },
+  {
+   "name": "NTPC",
+   "province": "NT",
+   "customers": null,
+   "year": null,
+   "source": "",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "https://www.ntpc.com/safety-environment-outages/outages",
+   "access": "notices",
+   "note": {
+    "en": "Size not found; includes Hay River, about 1,700",
+    "fr": "Taille introuvable; comprend Hay River, environ 1 700"
+   },
+   "towns": [
+    [
+     "Inuvik",
+     -133.72,
+     68.36
+    ],
+    [
+     "Fort Smith",
+     -111.89,
+     60.0
+    ],
+    [
+     "Hay River",
+     -115.8,
+     60.82
+    ],
+    [
+     "Fort Simpson",
+     -121.35,
+     61.86
+    ],
+    [
+     "Norman Wells",
+     -126.83,
+     65.28
+    ]
+   ]
+  },
+  {
+   "name": "Qulliq Energy",
+   "province": "NU",
+   "customers": 15000,
+   "year": 2022,
+   "source": "https://www.trade.gov/sites/default/files/2022-11/Qulliq%20Energy%20Corp..pdf",
+   "official": true,
+   "feed": null,
+   "level": "none",
+   "page": "https://www.qec.nu.ca/safety-outages",
+   "access": "notices",
+   "note": {
+    "en": "Outages are listed on a web page, with no data feed",
+    "fr": "Pannes affichées sur une page Web, sans source de données"
+   },
+   "towns": [
+    [
+     "Iqaluit",
+     -68.52,
+     63.75
+    ],
+    [
+     "Rankin Inlet",
+     -92.08,
+     62.81
+    ],
+    [
+     "Arviat",
+     -94.06,
+     61.11
+    ],
+    [
+     "Baker Lake",
+     -96.02,
+     64.32
+    ],
+    [
+     "Cambridge Bay",
+     -105.06,
+     69.12
+    ],
+    [
+     "Pond Inlet",
+     -77.96,
+     72.7
+    ]
+   ]
+  }
+ ]
+}

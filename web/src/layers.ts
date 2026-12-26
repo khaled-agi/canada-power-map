@@ -228,6 +228,12 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number
  canvas.dataset.roadSegments=String(hitRoads.length);
  canvas.dataset.alertAreas=String(hitAreas.length);
 }
+/** Turn one layer on and show the layer panel, from a link elsewhere on the page. */
+export function openLayer(key:string){
+ if(!keys.includes(key as Key))return;
+ enabled.add(key as Key);updateList();changed();
+ $('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');
+}
 export function layerClick(x:number,y:number):boolean{
  let best:typeof hitPoints[number]|undefined,d=9;for(const p of hitPoints){const n=Math.hypot(x-p.x,y-p.y);if(n<d){best=p;d=n}}
  if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}

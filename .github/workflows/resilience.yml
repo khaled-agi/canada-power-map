@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/roadwork_quebec.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/branch.sh', '.github/workflows/resilience.yml']
+    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/roadwork_quebec.py', 'pipeline/demand.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/branch.sh', '.github/workflows/resilience.yml']
 
 permissions:
   contents: read
@@ -51,4 +51,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 pipeline/cadence.py --watchdog
+        run: |
+          pipeline/branch.sh read resilience-data "$RUNNER_TEMP/now"
+          python3 pipeline/cadence.py --watchdog --resilience "$RUNNER_TEMP/now/resilience.json"
