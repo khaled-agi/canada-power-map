@@ -4,6 +4,8 @@
 - Run Python unit tests: python -m unittest discover -s pipeline -p 'test_*.py'.
 - Run cd web && npm ci && npm run build, then node tests/freshness.mjs (the same cases as the Python tests).
 - Run node tests/reliability.mjs: current data, 272 minutes old, expired estimate, failed utility, stale layers, nothing loaded, status page, French, phone. DATA_DIR points it at freshly collected files.
+- Run node tests/map.mjs, tests/weather.mjs and tests/place.mjs: shared views, grouping, dark colours, forecast timeline, failed images, and the local report in every province and territory.
+- In the resilience log, read the GeoMet lines: which forecast layer was chosen for each field, its hours and model run.
 - When a utility is added or a count changes, edit pipeline/utilities.json with its source and year, then check the coverage map, the status page and the percentage.
 - Read the pull request's "Real sources" summary: every source's read time, data time and notes. Compare anything new with the provider's own page.
 - Run Chromium smoke against built site with deterministic fixtures; exercise power, plants, prices, outages, scheduled markers, layer search, weather, road geometry, alerts, language, about, resilience and mobile.

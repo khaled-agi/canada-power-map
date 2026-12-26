@@ -14,6 +14,7 @@ import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, typ
 import { coverageOf, LEVELS, unconnectedAt, UTILITIES, type Level } from './coverage';
 import { alertGroups, change, incidents, layerState, trendChart, type AlertGroup, type Layers } from './dashboard';
 import { ageText, chip, noteTexts, reasonText, timesText, type Status } from './freshness';
+import { dropPlace, keepPlace, keptPlaces, provider, scopeTag, surroundings } from './report';
 import { loadResilience } from './resilience-feed';
 import { PlaceIndex, POSTAL } from './places';
 import { ink, initTheme, muted, page, setTheme, theme } from './theme';
@@ -163,12 +164,7 @@ function viewFromUrl(): View {
 function writeUrl() {
   const p = new URLSearchParams();
   if (state.trace) {
-    const { fsa } = state.trace;
-    if (fsa.away === undefined) p.set('at', fsa.code);
-    else {
-      const [lon, lat] = unproject(fsa.p[0], fsa.p[1]);
-      p.set('at', `${lat.toFixed(4)},${lon.toFixed(4)}`);
-    }
+    p.set('at', placeText(state.trace.fsa));
   }
   else {
     if (state.view === 'plants') p.set('heat', 'plants');
@@ -1554,7 +1550,7 @@ function updateFeedBadge() {
 function refreshFeeds() {
   loadResilience().then((d) => { feeds = d.layers as Layers; }).catch(() => { /* what was read before stays, with its age */ }).finally(() => {
     feedsTried = true;
-    if (state.view === 'power' && !state.trace && !state.event) render();
+    if ((state.view === 'power' || state.trace) && !state.event) keepScroll(render);
   });
 }
 
@@ -1837,7 +1833,7 @@ function startTrace(fsa: Fsa, from?: [number, number]) {
   state.focus = null;
   state.trace = computeTrace(fsa);
   state.message = null;
-  rememberPlace(fsa.code);
+  rememberPlace(placeText(fsa));
   if (sheet() === 'min') setSheet('mid');
   ripples.push({ p: from ?? fsa.p, start: performance.now() });
   flyTo(target());
@@ -1965,11 +1961,6 @@ const fmtGW = (mw: number) => (mw >= 1000 ? `${(mw / 1000).toFixed(mw >= 10000 ?
 const pct = (v: number) => { const sign = state.lang === 'fr' ? '\u00a0%' : '%'; return v > 0 && v < 0.01 ? `<1${sign}` : `${Math.round(v * 100)}${sign}`; };
 const fmtKm = (km: number) => `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString(locale())} km`;
 const money = (v: number) => v.toLocaleString(locale(), { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
-const supplierName = (code: string) => {
-  const name = SUPPLIER[code]?.name;
-  if (!name) return '—';
-  return name === 'supplierON' || name === 'supplierAB' ? t(name) : name;
-};
 
 function dateControl() {
   const iso = `2026-${String(state.month + 1).padStart(2, '0')}-${String(state.day).padStart(2, '0')}`;
@@ -2217,30 +2208,48 @@ const SAVED = 'cpm-place';
 function savedPlace(): string | null { try { return localStorage.getItem(SAVED); } catch { return null; } }
 function rememberPlace(code: string | null) { try { if (code) localStorage.setItem(SAVED, code); else localStorage.removeItem(SAVED); } catch { /* storage blocked */ } }
 
-/** The last place the person traced: a one-glance daily check. */
-function myPlace(): string {
-  const code = savedPlace();
-  const fsa = code && grid ? fsaFromInput(code) : null;
-  if (!fsa) return '';
-  let status = '';
-  const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
-  if (live && (gap || provinceStatus(live, fsa.province) === 'none')) status = t('myPlaceNoCoverage');
-  else if (live && !covered(live, fsa.province)) status = t('myPlaceOld', { age: ageText(live.updated, state.lang) });
-  else if (live) {
-    const near = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM <= 25;
-    const out = live.outages.filter(near).length, planned = upcoming().filter(near).length;
-    status = (out ? (out === 1 ? t('myPlaceOut1') : t('myPlaceOut', { n: fmtNumber(out) })) : t('myPlaceClear')) + (planned ? ' ' + t('myPlacePlanned', { n: fmtNumber(planned) }) : '');
-  }
+/** What `at=` in the address holds: a postal area, or the point that was clicked. */
+function placeText(fsa: Fsa): string {
+  if (fsa.away === undefined) return fsa.code;
   const [lon, lat] = unproject(fsa.p[0], fsa.p[1]);
-  const fr = state.lang === 'fr';
-  const w = weatherAt(lon, lat, fr);
-  const alerts = warningsAt(lon, lat, fr);
-  const weather = w ? ` ${w.temp != null ? Math.round(w.temp) + '°' : ''} ${w.condition}`.trim() : '';
-  return `<div class="my-place"><span class="label">${t('myPlace')}</span>
-    <button type="button" class="pill open" id="open-saved">${t('myPlaceOpen')} →</button>
-    <strong>${fsa.code}${fsa.city ? ` · ${fsa.city}` : ''}${weather ? ` · ${weather}` : ''}</strong>
-    <p>${status}${alerts?.length ? ` <span style="color:#7c2d1d">${t('localAlert', { name: alerts.map((a) => a.name).join(', ') })}</span>` : ''} <button type="button" class="link-button" id="forget-saved">${t('myPlaceForget')}</button></p></div>`;
+  return `${lat.toFixed(4)},${lon.toFixed(4)}`;
 }
+function placeFrom(at: string): Fsa | null {
+  const point = at.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+  return point ? placeAt(project(Number(point[2]), Number(point[1]))) : fsaFromInput(at);
+}
+const placeName = (fsa: Fsa) => `${fsa.city || provinceName(fsa.province)} (${fsa.code})`;
+
+/** The places kept on this device, or the last one traced: a one-glance daily check. */
+function myPlace(): string {
+  const last = savedPlace(), kept = keptPlaces();
+  const list = (kept.length ? kept : last ? [{ at: last, label: '' }] : []).map((k) => ({ ...k, fsa: grid ? placeFrom(k.at) : null }));
+  return list.map(({ at, label, fsa }) => {
+    if (!fsa) return '';
+    const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
+    let status = '';
+    if (live && (gap || provinceStatus(live, fsa.province) === 'none')) status = t('myPlaceNoCoverage');
+    else if (live && !covered(live, fsa.province)) status = t('myPlaceOld', { age: ageText(live.updated, state.lang) });
+    else if (live) {
+      const near = (e: GridEvent) => kmTo(fsa, e) <= radius;
+      const out = live.outages.filter(near).length, planned = upcoming().filter(near).length;
+      status = (out ? (out === 1 ? t('myPlaceOut1', { km: String(radius) }) : t('myPlaceOut', { n: fmtNumber(out), km: String(radius) })) : t('myPlaceClear', { km: String(radius) })) + (planned ? ' ' + t('myPlacePlanned', { n: fmtNumber(planned) }) : '');
+    }
+    const [lon, lat] = unproject(fsa.p[0], fsa.p[1]), fr = state.lang === 'fr';
+    const w = weatherAt(lon, lat, fr), alerts = warningsAt(lon, lat, fr);
+    const weather = w ? ` ${w.temp != null ? Math.round(w.temp) + '°' : ''} ${w.condition}`.trim() : '';
+    return `<div class="my-place"><span class="label">${t(kept.length ? 'myPlace' : 'lastPlace')}</span>
+      <button type="button" class="pill open" data-open-place="${escaped(at)}">${t('myPlaceOpen')} →</button>
+      <strong>${escaped(label || placeName(fsa))}${weather ? ` · ${weather}` : ''}</strong>
+      <p>${status}${alerts?.length ? ` <span class="place-alert">${t('localAlert', { name: alerts.map((a) => a.name).join(', ') })}</span>` : ''} <button type="button" class="link-button" data-forget-place="${escaped(at)}">${t('myPlaceForget')}</button></p></div>`;
+  }).join('');
+}
+
+const kmTo = (fsa: Fsa, e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM;
+/** How far around a place to look, and how much power a home uses, both kept on this device. */
+const RADII = [5, 10, 25, 50, 100], USES = [500, 1000, 2000];
+const kept = (key: string, allowed: number[], fallback: number) => { try { const v = Number(localStorage.getItem(key)); return allowed.includes(v) ? v : fallback; } catch { return fallback; } };
+let radius = kept('cpm-radius', RADII, 25), monthly = kept('cpm-kwh', USES, 1000);
 
 /** Weather and Environment Canada alerts at a traced place. */
 function localConditions(fsa: Fsa): string {
@@ -2257,7 +2266,7 @@ function localConditions(fsa: Fsa): string {
        ${w.low12 != null && w.gust12 != null ? `<div>${t('localNext', { low: String(Math.round(w.low12)), gust: String(Math.round(w.gust12)) })}${w.ahead ? ' ' + t('localAhead', { cond: w.ahead.toLowerCase() }) : ''}</div>` : ''}
        <small>${chip(w.status, state.lang)} ${t('localFrom', { city: w.city, km: String(Math.round(w.km)) })} · ${timesText(w.health, state.lang)}</small>`
     : `<small>${t('localNone')}</small>`;
-  return `<p class="mini-title">${t('localTitle', { fsa: fsa.code })}</p><div class="local">${body}${alertHtml}
+  return `<h2 class="mini-title">${t('localTitle', { fsa: fsa.city || fsa.code })} ${scopeTag(w ? (w.km <= 25 ? 'local' : 'regional') : 'none', state.lang)}</h2><div class="local">${body}${alertHtml}
     <button type="button" class="link-button" id="open-weather">${t('localOpenWeather')} →</button></div>`;
 }
 
@@ -2290,13 +2299,13 @@ function fmtNumber(n: number): string {
 
 const eventList = (kind: string) => (!live ? [] : kind === 'outage' ? live.outages : kind === 'unconfirmed' ? live.unconfirmed : live.planned);
 
-function eventItem(e: GridEvent): string {
+function eventItem(e: GridEvent, km?: number): string {
   const kind = e.kind === 'planned' ? 'planned' : e.why ? 'unconfirmed' : 'outage';
   const detail = e.why && e.kind === 'outage' ? t(`why_${e.why}`, { time: when(e.last, e.province) })
     : e.kind === 'outage' ? [e.start ? t('since', { time: when(e.start, e.province) }) : '', etaText(e)].filter(Boolean).join(' · ')
     : span(e) + (e.why ? ` · ${t('plannedLastKnown')}` : '');
   return `<li><button type="button" class="event-row" data-event="${kind}:${eventList(kind).indexOf(e)}"><span class="ev-dot ev-${kind}"></span>
-    <span class="ev-text"><span class="ev-place">${eventPlace(e)}, ${e.province}</span><span class="ev-when">${detail} · ${e.utility}</span></span>
+    <span class="ev-text"><span class="ev-place">${eventPlace(e)}, ${e.province}${km === undefined ? '' : ` · ${fmtKm(km)}`}</span><span class="ev-when">${detail} · ${e.utility}</span></span>
     <span class="ev-n">${e.unknown ? '—' : (e.atMost ? '<' : '') + fmtNumber(e.customers + (e.atMost ? 1 : 0))}</span><span class="event-chevron" aria-hidden="true">›</span></button></li>`;
 }
 
@@ -2360,17 +2369,37 @@ function utilityList(): string {
     <p><a href="./status.html${lang === 'fr' ? '?lang=fr' : ''}">${t('allSources')} →</a></p></details>`;
 }
 
-/** Outages and planned work within reach of a traced place. */
+/** Outages and planned work around a traced place, nearest first, and what the silence means. */
 function nearbyEvents(fsa: Fsa): string {
-  if (!live) return '';
-  const status = provinceStatus(live, fsa.province);
-  if (status === 'none') return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${chip('none', state.lang)} ${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>`;
-  const km = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM;
-  const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
-  const near = [...live.outages, ...doubtful(), ...upcoming()].filter((e) => km(e) <= 25).sort((a, b) => (a.kind === b.kind ? Number(!!a.why) - Number(!!b.why) || km(a) - km(b) : a.kind === 'outage' ? -1 : 1));
-  return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${chip(status, state.lang)} · ${t('readAgo', { age: ageText(live.updated, state.lang) })}</p>
-    ${gap ? `<p class="fresh-note" id="gap-note">${t('gapNote', { town: gap.town, utility: gap.utility.towns.length > 9 || /^(Other|Municipal|About)/.test(gap.utility.name) ? t('gapLocal') : gap.utility.name })}${gap.utility.page ? ` <a href="${gap.utility.page}" target="_blank" rel="noopener">${t('gapLink')} ↗</a>` : ''}</p>` : ''}
-    ${near.length ? `<ol class="events-list">${near.slice(0, 4).map((e) => eventItem(e)).join('')}</ol>${near.length > 4 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 4) })}</p>` : ''}` : `<p class="note small">${t(!covered(live, fsa.province) ? 'nearbyOld' : gap ? 'nearbyGap' : 'nearbyNone')}</p>`}`;
+  if (!live) return liveTried ? `<p class="note small">${chip('unavailable', state.lang)} ${t('outagesUnavailable')}</p>` : '';
+  const status = provinceStatus(live, fsa.province), lang = state.lang;
+  const km = (e: GridEvent) => kmTo(fsa, e);
+  const picker = `<div class="radius" role="group" aria-label="${t('radius')}"><span>${t('radius')}</span>${RADII.map((r) => `<button type="button" data-radius="${r}" aria-pressed="${r === radius}">${r}</button>`).join('')}<span>km</span></div>`;
+  const near = [...live.outages, ...doubtful(), ...upcoming()].filter((e) => km(e) <= radius).sort((a, b) => (a.kind === b.kind ? Number(!!a.why) - Number(!!b.why) || km(a) - km(b) : a.kind === 'outage' ? -1 : 1));
+  const gap = localGap(fsa), inside = insideOutageArea(fsa.p);
+  return `<h2 class="mini-title">${t('nearbyTitle', { km: String(radius) })} ${scopeTag(status === 'none' || gap ? 'none' : 'local', lang)}</h2>${picker}
+    ${status === 'none' ? `<p class="note small">${chip('none', lang)} ${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>` : `<p class="note small">${chip(status, lang)} · ${t('readAgo', { age: ageText(live.updated, lang) })}</p>`}
+    ${inside && covered(live, fsa.province) ? `<p class="fresh-note" id="inside-note">${t(fsa.away === undefined ? 'insideCentre' : 'insidePoint')}</p>` : ''}
+    ${gap ? `<p class="fresh-note" id="gap-note">${t('gapNote', { town: gap.town, utility: /^(Other|Municipal|About)/.test(gap.utility.name) ? t('gapLocal') : gap.utility.name })}${gap.utility.page ? ` <a href="${gap.utility.page}" target="_blank" rel="noopener">${t('gapLink')} ↗</a>` : ''}</p>` : ''}
+    ${near.length ? `<ol class="events-list">${near.slice(0, 5).map((e) => eventItem(e, km(e))).join('')}</ol>${near.length > 5 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 5) })}</p>` : ''}` : status === 'none' ? '' : `<p class="note small">${t(!covered(live, fsa.province) ? 'nearbyOld' : gap ? 'nearbyGap' : 'nearbyNone')}</p>`}`;
+}
+/** The utility that serves this town but isn't connected, unless the place is far from the town. */
+const localGap = (fsa: Fsa) => ((fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null);
+
+/** The first thing to know about a place: what is listed around it, or that we can't tell. */
+function placeHeadline(fsa: Fsa): string {
+  if (!live) return liveTried ? t('headUnavailable') : t('loading');
+  if (provinceStatus(live, fsa.province) === 'none' || localGap(fsa)) return t('placeUnknown');
+  if (!covered(live, fsa.province)) return t('placeOld');
+  const n = live.outages.filter((e) => kmTo(fsa, e) <= radius).length;
+  return n ? t(n === 1 ? 'placeOut1' : 'placeOut', { n: fmtNumber(n), km: String(radius) }) : t('placeNone', { km: String(radius) });
+}
+
+/** Who delivers power here, said only as firmly as it is known. */
+function providerLine(fsa: Fsa): string {
+  const p = provider((fsa.away ?? 0) <= 6 ? fsa.city : '', fsa.province);
+  const name = p ? (p.utility.page ? `<a href="${p.utility.page}" target="_blank" rel="noopener">${p.utility.name}</a>` : p.utility.name) : t('providerUnknown');
+  return `<p class="supplier" id="provider"><span>${t('supplier')}</span><strong>${name}</strong><small>${p ? t(p.basis === 'town' ? 'providerTown' : 'providerProvince', { town: fsa.city, province: provinceName(fsa.province) }) : t('providerMany', { province: provinceName(fsa.province) })}</small></p>`;
 }
 
 function provinceLine(code: string): string {
@@ -2390,18 +2419,22 @@ function renderPlace(trace: Trace) {
     .join('');
   const retail = retailNear(fsa);
   const cost = retail
-    ? `<div class="cost"><span class="cost-big">${money(retail.cents * 120)}</span><span class="cost-unit">${t('perYear')}</span></div>
+    ? `<div class="cost"><span class="cost-big">${money(retail.cents * monthly * 0.12)}</span><span class="cost-unit">${t('perYear')}</span></div>
+       <div class="radius" role="group" aria-label="${t('homeUse')}"><span>${t('homeUse')}</span>${USES.map((k) => `<button type="button" data-kwh="${k}" aria-pressed="${k === monthly}">${fmtNumber(k)}</button>`).join('')}<span>${t('kwhMonth')}</span></div>
        <p class="note small">${t('costNote', { cents: retail.cents.toFixed(1), city: retail.city })}</p>`
     : `<p class="note small">${t('noCost')}</p>`;
   const price = ontarioPrices(code);
+  const [lon, lat] = unproject(fsa.p[0], fsa.p[1]), isKept = keptPlaces().some((k) => k.at === placeText(fsa));
   const anyMapped = trace.sources.some((s) => s.mapped);
   return `<button type="button" class="back" id="back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>${t('canada')}</button>
     <p class="eyebrow"><strong>${fsa.code}</strong> · ${fsa.city ? `${(fsa.away ?? 0) > 6 ? t('near', { city: fsa.city }) : fsa.city}, ` : ''}${code}</p>
-    <h1 class="headline">${pct(topShare)} ${t(topFuel).toLowerCase()}</h1>
-    <p class="subline">${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
-    <p class="supplier"><span>${t('supplier')}</span><strong>${supplierName(code)}</strong></p>
+    <h1 class="headline headline-place">${placeHeadline(fsa)}</h1>
+    <div class="share-row"><button type="button" class="pill" id="keep-place" aria-pressed="${isKept}">${t(isKept ? 'placeKept' : 'placeKeep')}</button></div>
+    ${providerLine(fsa)}
     ${nearbyEvents(fsa)}
     ${localConditions(fsa)}
+    <h2 class="mini-title">${t('mixTitle')} ${scopeTag('regional', state.lang)}</h2>
+    <p class="subline mix-line"><strong>${pct(topShare)} ${t(topFuel).toLowerCase()}</strong> · ${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
     <div class="place-mix">
       ${pie(ranked.map(([fuel, value]) => ({ fuel, value })), fuelIcon(topFuel, 16))}
       <div class="place-top"><p class="mini-title">${t('topSources')}</p>${trace.sources.length ? `<ol class="sources-list">${list}</ol>` : `<p class="note small">${t('noPlants')}</p>`}</div>
@@ -2410,8 +2443,9 @@ function renderPlace(trace: Trace) {
     <p class="note small">${provinceLine(code)}</p>
     <p class="chart-key">${price ? `<span class="chart-line"></span>${t('wholesale')} ${t('perMwh')}` : `<span>${t('provinceDay', { province: provinceName(code) })}</span>`}</p>
     <div class="chart-row">${playButton()}<div class="chart-box" id="chart">${stackedChart(scopeSeries(code), state.hour, price)}</div></div>
-    <p class="mini-title">${t('homeCost')}</p>
+    <h2 class="mini-title">${t('homeCost')} ${scopeTag(retail ? 'regional' : 'none', state.lang)}</h2>
     ${cost}
+    ${surroundings({ lon, lat, province: code, town: (fsa.away ?? 0) <= 6 ? fsa.city : '' }, feeds, feedsTried, radius, state.lang)}
     <p class="route-key"><span class="solid"></span>${t('owned')}<span class="dashed"></span>${t('estimatedSource')}</p>
     <p class="note small">${anyMapped ? t('routeNote') : t('noLines')} ${code !== 'ON' ? t('estimated') : ''}</p>`;
 }
@@ -2705,8 +2739,16 @@ function wire() {
     if (el.id === 'home-locate') return locate();
     if (el.id === 'share-link') { shareCurrent(el); return; }
     if (el.id === 'open-weather') { const w = $('weather-toggle'); if (w.getAttribute('aria-pressed') !== 'true') w.click(); return; }
-    if (el.id === 'open-saved') { const f = fsaFromInput(savedPlace() ?? ''); if (f) startTrace(f); return; }
-    if (el.id === 'forget-saved') { rememberPlace(null); render(); return; }
+    if (el.dataset.openPlace) { const f = placeFrom(el.dataset.openPlace); if (f) startTrace(f); return; }
+    if (el.dataset.forgetPlace) { dropPlace(el.dataset.forgetPlace); if (savedPlace() === el.dataset.forgetPlace) rememberPlace(null); keepScroll(render); return; }
+    if (el.id === 'keep-place' && state.trace) {
+      const { fsa } = state.trace, at = placeText(fsa);
+      if (keptPlaces().some((k) => k.at === at)) dropPlace(at); else keepPlace({ at, label: placeName(fsa) });
+      keepScroll(render);
+      return;
+    }
+    if (el.dataset.radius) { radius = Number(el.dataset.radius); try { localStorage.setItem('cpm-radius', String(radius)); } catch { /* storage blocked */ } keepScroll(render); return; }
+    if (el.dataset.kwh) { monthly = Number(el.dataset.kwh); try { localStorage.setItem('cpm-kwh', String(monthly)); } catch { /* storage blocked */ } keepScroll(render); return; }
     if (el.id === 'back-event') return closeEvent();
     if (el.dataset.bars) { barMode = el.dataset.bars as typeof barMode; keepScroll(render); return; }
     if (el.dataset.layer) { openLayer(el.dataset.layer); return; }

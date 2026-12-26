@@ -600,3 +600,16 @@ button.bar:hover, button.bar:focus-visible { background: color-mix(in srgb, var(
 #radar-play:disabled, #model-play:disabled { opacity: .4; }
 #radar-frame, #model-hour { accent-color: #466b86; margin: 10px 0 2px; }
 @media (min-width: 900px) { #weather-controls, #layer-controls { max-height: calc(100dvh - var(--toolbar-bottom, 72px) - 220px); overflow-y: auto; } }
+.scope { display: inline-block; margin-left: 5px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; font: 500 10.5px system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--muted); vertical-align: 1px; white-space: nowrap; }
+.scope-local { border-color: currentColor; color: #2f6446; } .scope-regional { border-style: dashed; } .scope-none { color: #8a5a00; border-color: currentColor; border-style: dotted; }
+[data-theme='dark'] .scope-local { color: #7fc29b; } [data-theme='dark'] .scope-none { color: #e0b45e; }
+.headline-place { font-size: clamp(30px, 2.9vw, 42px); }
+.supplier small { flex-basis: 100%; font-size: 13.5px; line-height: 1.35; color: var(--muted); } .supplier { flex-wrap: wrap; } .supplier a { color: inherit; }
+.radius { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.radius button { min-width: 34px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; cursor: pointer; font-size: 13.5px; } .radius button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.near { margin-top: 6px; } .near-line { margin: 6px 0 0; font-size: 15px; line-height: 1.4; } .near a { color: inherit; }
+.near-list { list-style: none; margin: 4px 0 0; padding: 0; } .near-list li { padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); font-size: 14.5px; line-height: 1.35; }
+.place-alert { color: #7c2d1d; } [data-theme='dark'] .place-alert { color: #e9a08f; }
+.mix-line strong { font-weight: 500; }
+@media (max-width: 899px) { .radius button { min-height: 34px; } }
+.fresh-note a { color: inherit; }
