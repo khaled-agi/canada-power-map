@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Newfoundland and Labrador</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NL.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NL.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=NL"/>
+<updated>2026-12-26T21:44:17Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>About 360 customers without power, 46.93, -55.55, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:2bb71fced1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/46.934/-55.554"/>
+<published>2026-12-26T20:08:47Z</published>
+<updated>2026-12-26T20:08:47Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-26 20:04 UTC. Utility-estimated restoration: 2026-12-26 22:00 UTC. Estimates change.</summary>
+</entry>
+</feed>

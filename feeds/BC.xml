@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: British Columbia</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/BC.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/BC.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=BC"/>
+<updated>2026-12-26T21:44:17Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>About 3,000 customers without power, Duncan, North Cowichan, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:ff3522d279</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.775/-123.664"/>
+<published>2026-12-26T21:17:07Z</published>
+<updated>2026-12-26T21:17:07Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 21:05 UTC.</summary>
+</entry>
+<entry>
+<title>About 100 customers without power, Port Hardy, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:8823a62ba3</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/50.622/-127.939"/>
+<published>2026-12-26T21:03:27Z</published>
+<updated>2026-12-26T21:03:27Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 20:59 UTC.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, Colwood, Langford, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:452f2c17c0</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.445/-123.489"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T20:35:57Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 14:12 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,600 customers without power, Central Saanich, Highlands, Langford, Saanich, View Royal, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:6d0b92c765</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.531/-123.541"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T20:35:57Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 14:53 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 200 customers without power, Sechelt, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:87bd172cff</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.453/-123.711"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T20:35:57Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 16:27 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>About 100 customers without power, Campbell River, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:a8382dafa4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/50.011/-125.190"/>
+<published>2026-12-26T20:35:57Z</published>
+<updated>2026-12-26T20:35:57Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 20:28 UTC.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, Gabriola Island, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:0aeaa34697</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.164/-123.853"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T20:22:25Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 14:09 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>About 240 customers without power, Bowen Island, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:1cb7b15d65</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.345/-123.382"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 13:47 UTC.</summary>
+</entry>
+<entry>
+<title>About 340 customers without power, Duncan, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:4d671e7c88</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.621/-123.644"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 14:26 UTC. Utility-estimated restoration: 2026-12-26 23:30 UTC. Estimates change.</summary>
+</entry>
+<entry>
+<title>About 330 customers without power, Stewart, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:55fdc481f5</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/55.936/-129.987"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 15:05 UTC.</summary>
+</entry>
+<entry>
+<title>About 180 customers without power, Duncan, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:827eade250</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.767/-123.838"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 15:30 UTC.</summary>
+</entry>
+<entry>
+<title>About 250 customers without power, Metchosin, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:a4355e3c8d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.361/-123.542"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 14:42 UTC.</summary>
+</entry>
+<entry>
+<title>About 690 customers without power, Hazelton, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:b051b4754b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/55.127/-128.083"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 14:45 UTC. Utility-estimated restoration: 2026-12-26 22:00 UTC. Estimates change.</summary>
+</entry>
+<entry>
+<title>About 360 customers without power, Stewart, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:c3d1e4ca43</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/55.932/-130.003"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 15:05 UTC.</summary>
+</entry>
+<entry>
+<title>About 150 customers without power, Hope, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:d850a9669c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.122/-120.641"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 12:41 UTC.</summary>
+</entry>
+<entry>
+<title>About 550 customers without power, Victoria, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:e6b300c510</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.392/-123.924"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 12:51 UTC. Utility-estimated restoration: 2026-12-26 23:35 UTC. Estimates change.</summary>
+</entry>
+<entry>
+<title>About 300 customers without power, Sechelt, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:ec0059e2a1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.447/-123.653"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 19:13 UTC.</summary>
+</entry>
+<entry>
+<title>About 230 customers without power, Galiano Island, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:f044933344</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.977/-123.552"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 16:04 UTC. Utility-estimated restoration: 2026-12-26 22:30 UTC. Estimates change.</summary>
+</entry>
+<entry>
+<title>About 1,300 customers without power, Metchosin, Sooke, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/bc-hydro:f97d47cf6c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/48.358/-123.659"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by BC Hydro. Began 2026-12-26 14:04 UTC. Utility-estimated restoration: 2026-12-26 22:00 UTC. Estimates change.</summary>
+</entry>
+<entry>
+<title>About 320 customers without power, 49.56, -117.67, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/fortisbc:2e013af381</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.556/-117.665"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by FortisBC. Began 2026-12-26 18:04 UTC.</summary>
+</entry>
+<entry>
+<title>About 560 customers without power, 49.68, -117.50, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/fortisbc:2e3d59c4c1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.683/-117.504"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by FortisBC. Began 2026-12-26 18:03 UTC.</summary>
+</entry>
+<entry>
+<title>About 350 customers without power, 49.76, -117.47, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/fortisbc:3bb09c32d4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.763/-117.469"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by FortisBC. Began 2026-12-26 18:03 UTC.</summary>
+</entry>
+<entry>
+<title>About 480 customers without power, 49.61, -117.57, BC</title>
+<id>tag:khaled-agi.github.io,2026:outage/fortisbc:eff115c616</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=bc&amp;map=30/49.607/-117.569"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by FortisBC. Began 2026-12-26 18:04 UTC.</summary>
+</entry>
+</feed>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Alberta</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/AB.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/AB.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=AB"/>
+<updated>2026-12-26T21:44:17Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>About 300 customers without power, 51.07, -114.15, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/enmax:9c95639d24</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/51.074/-114.154"/>
+<published>2026-12-26T20:08:47Z</published>
+<updated>2026-12-26T20:08:47Z</updated>
+<summary>Reported by ENMAX. Began 2026-12-26 20:00 UTC. Utility-estimated restoration: 2026-12-26 22:30 UTC. Estimates change.</summary>
+</entry>
+</feed>

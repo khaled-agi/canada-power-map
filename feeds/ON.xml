@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Ontario</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/ON.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/ON.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=ON"/>
+<updated>2026-12-26T21:44:17Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>No longer listed: about 230 customers without power, 47.42, -81.54, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:3260981775</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/47.424/-81.535"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T20:35:57Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>About 150 customers without power, 44.71, -76.34, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:a37028435c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.713/-76.337"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by Hydro One. Utility-estimated restoration: 2026-12-27 00:00 UTC. Estimates change.</summary>
+</entry>
+</feed>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: New Brunswick</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NB.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NB.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=NB"/>
+<updated>2026-12-26T21:44:17Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>About 2,700 customers without power, Kennebecasis Valley Fundy region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:649f435103</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.450/-65.800"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by NB Power. This is a total for the region.</summary>
+</entry>
+<entry>
+<title>About 5,200 customers without power, Charlotte Southwest region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:b0fc84096e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.200/-66.950"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by NB Power. This is a total for the region.</summary>
+</entry>
+<entry>
+<title>About 790 customers without power, Central York Sunbury region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:dbf84c73b8</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.950/-66.650"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by NB Power. This is a total for the region.</summary>
+</entry>
+<entry>
+<title>About 1,100 customers without power, Kings/Queens region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:f7e24a5085</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.800/-65.750"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-26T19:41:17Z</updated>
+<summary>Reported by NB Power. This is a total for the region.</summary>
+</entry>
+</feed>

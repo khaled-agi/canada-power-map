@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Northwest Territories</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service. No source of current outages covers this territory yet, so an empty feed says nothing about conditions.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NT.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NT.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=NT"/>
+<updated>2026-12-26T21:44:17Z</updated>
+<author><name>Canada Power Map</name></author>
+</feed>
