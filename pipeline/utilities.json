@@ -460,10 +460,10 @@
    "year": 2026,
    "source": "https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2026/market-snapshot-how-much-do-your-neighbours-across-canada-pay-for-electricity.html",
    "official": true,
-   "feed": null,
-   "level": "none",
+   "feed": "saskatoon",
+   "level": "outages",
    "page": "",
-   "access": "not checked",
+   "access": "connected",
    "note": {
     "en": "Older sources give half this number",
     "fr": "Des sources plus anciennes donnent la moitié"
@@ -856,6 +856,52 @@
    ]
   },
   {
+   "name": "Milton Hydro",
+   "province": "ON",
+   "customers": 44067,
+   "year": 2024,
+   "source": "https://www.oeb.ca/utility-performance-and-monitoring/scorecard/580/view",
+   "official": true,
+   "feed": "milton-hydro",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Milton",
+     -79.88,
+     43.52
+    ]
+   ]
+  },
+  {
+   "name": "InnPower",
+   "province": "ON",
+   "customers": 23505,
+   "year": 2024,
+   "source": "https://www.oeb.ca/utility-performance-and-monitoring/scorecard/572/view",
+   "official": true,
+   "feed": "innpower",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Innisfil",
+     -79.55,
+     44.3
+    ]
+   ]
+  },
+  {
    "name": "Burlington Hydro",
    "province": "ON",
    "customers": 69674,
@@ -902,9 +948,9 @@
    ]
   },
   {
-   "name": "About 42 smaller Ontario distributors",
+   "name": "About 40 smaller Ontario distributors",
    "province": "ON",
-   "customers": 887370,
+   "customers": 819798,
    "year": 2024,
    "source": "https://www.sec.gov/Archives/edgar/data/1712356/000171235625000012/a2024holaif.htm",
    "official": false,
@@ -956,11 +1002,6 @@
      "Welland",
      -79.25,
      42.99
-    ],
-    [
-     "Milton",
-     -79.88,
-     43.52
     ],
     [
      "Newmarket",

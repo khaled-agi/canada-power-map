@@ -210,6 +210,35 @@
    }
   },
   {
+   "id": "saskatoon",
+   "label": {
+    "en": "Saskatoon Light & Power",
+    "fr": "Saskatoon Light & Power"
+   },
+   "publisher": "Saskatoon Light & Power",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "SK"
+   ],
+   "coverage": {
+    "en": "The part of Saskatoon served by the city",
+    "fr": "La partie de Saskatoon desservie par la ville"
+   },
+   "page": "https://outages.saskatoon.ca/outages/Home/OutageMap",
+   "endpoint": "https://outages.saskatoon.ca/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
    "id": "manitoba-hydro",
    "label": {
     "en": "Manitoba Hydro",
@@ -451,6 +480,64 @@
    },
    "page": "https://www.oakvilleoutages.ca/outages",
    "endpoint": "https://www.oakvilleoutages.ca/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "milton-hydro",
+   "label": {
+    "en": "Milton Hydro",
+    "fr": "Milton Hydro"
+   },
+   "publisher": "Milton Hydro",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Milton",
+    "fr": "Milton"
+   },
+   "page": "https://outages.miltonhydro.com/outages",
+   "endpoint": "https://outages.miltonhydro.com/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "innpower",
+   "label": {
+    "en": "InnPower",
+    "fr": "InnPower"
+   },
+   "publisher": "InnPower",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Innisfil and south Barrie",
+    "fr": "Innisfil et le sud de Barrie"
+   },
+   "page": "https://outage.innpower.ca/outages",
+   "endpoint": "https://outage.innpower.ca/Outages/Home/UpdatePushpin",
    "every": 15,
    "everyBasis": "assumed",
    "read": [
