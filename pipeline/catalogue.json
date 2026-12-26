@@ -1,0 +1,1350 @@
+{
+ "schema": 1,
+ "sources": [
+  {
+   "id": "hydro-quebec",
+   "label": {
+    "en": "Hydro-Québec",
+    "fr": "Hydro-Québec"
+   },
+   "publisher": "Hydro-Québec",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "QC"
+   ],
+   "coverage": {
+    "en": "All of Quebec served by Hydro-Québec; not the ten municipal and cooperative distributors",
+    "fr": "Tout le Québec desservi par Hydro-Québec, sauf les dix réseaux municipaux et coopératif"
+   },
+   "page": "https://www.hydroquebec.com/pannes/",
+   "endpoint": "https://pannes.hydroquebec.com/pannes/donnees/v3_0/",
+   "every": 15,
+   "everyBasis": "published",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "Creative Commons BY-NC 4.0 (non-commercial use only)",
+    "fr": "Creative Commons BY-NC 4.0 (usage non commercial seulement)",
+    "url": "https://creativecommons.org/licenses/by-nc/4.0/"
+   }
+  },
+  {
+   "id": "bc-hydro",
+   "label": {
+    "en": "BC Hydro",
+    "fr": "BC Hydro"
+   },
+   "publisher": "BC Hydro",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "BC"
+   ],
+   "coverage": {
+    "en": "BC Hydro customers",
+    "fr": "Clients de BC Hydro"
+   },
+   "page": "https://www.bchydro.com/power-outages/app/outage-map.html",
+   "endpoint": "https://www.bchydro.com/power-outages/app/outages-map-data.json",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "fortisbc",
+   "label": {
+    "en": "FortisBC",
+    "fr": "FortisBC"
+   },
+   "publisher": "FortisBC",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "BC"
+   ],
+   "coverage": {
+    "en": "FortisBC electricity customers in the southern Interior",
+    "fr": "Clients d’électricité de FortisBC, sud de l’Intérieur"
+   },
+   "page": "https://outages.fortisbc.com/Outages/Home/OutageMap",
+   "endpoint": "https://outages.fortisbc.com/Outages/Home/UpdatePushpin",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "enmax",
+   "label": {
+    "en": "ENMAX",
+    "fr": "ENMAX"
+   },
+   "publisher": "ENMAX",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "AB"
+   ],
+   "coverage": {
+    "en": "Calgary area",
+    "fr": "Région de Calgary"
+   },
+   "page": "https://powerservices.enmax.com/",
+   "endpoint": "https://powerservices.enmax.com/api/outage?type=Current",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "fortisalberta",
+   "label": {
+    "en": "FortisAlberta",
+    "fr": "FortisAlberta"
+   },
+   "publisher": "FortisAlberta",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "AB"
+   ],
+   "coverage": {
+    "en": "FortisAlberta customers in central and southern Alberta",
+    "fr": "Clients de FortisAlberta, centre et sud de l’Alberta"
+   },
+   "page": "https://service.fortisalberta.com/",
+   "endpoint": "https://fortisalberta.azure-api.net/outages/markers",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "epcor",
+   "label": {
+    "en": "EPCOR",
+    "fr": "EPCOR"
+   },
+   "publisher": "EPCOR",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "AB"
+   ],
+   "coverage": {
+    "en": "Edmonton",
+    "fr": "Edmonton"
+   },
+   "page": "https://outages.epcor.com/",
+   "endpoint": "ArcGIS feature service: ocps_prod_av",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "saskpower",
+   "label": {
+    "en": "SaskPower",
+    "fr": "SaskPower"
+   },
+   "publisher": "SaskPower",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "SK"
+   ],
+   "coverage": {
+    "en": "SaskPower customers, placed at the middle of each service region",
+    "fr": "Clients de SaskPower, placés au centre de chaque région de service"
+   },
+   "page": "https://www.saskpower.com/outages/power-outages/outage-updates",
+   "endpoint": "https://www.saskpower.com/api/sitecore/Content/GetOutageJsonFile",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "note": {
+    "en": "Customer counts are rarely given.",
+    "fr": "Le nombre de clients est rarement indiqué."
+   }
+  },
+  {
+   "id": "manitoba-hydro",
+   "label": {
+    "en": "Manitoba Hydro",
+    "fr": "Manitoba Hydro"
+   },
+   "publisher": "Manitoba Hydro",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "MB"
+   ],
+   "coverage": {
+    "en": "All of Manitoba",
+    "fr": "Tout le Manitoba"
+   },
+   "page": "https://www.hydro.mb.ca/outages/outage-map/",
+   "endpoint": "https://account.hydro.mb.ca/Portal/OuterOutage.aspx",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "hydro-one",
+   "label": {
+    "en": "Hydro One",
+    "fr": "Hydro One"
+   },
+   "publisher": "Hydro One",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Hydro One customers, mostly rural Ontario",
+    "fr": "Clients de Hydro One, surtout en région rurale"
+   },
+   "page": "https://stormcentre.hydroone.com/",
+   "endpoint": "https://kubra.io/stormcenter/ (Hydro One)",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "floor": 19,
+   "note": {
+    "en": "Small outages are published as “fewer than 20 customers”.",
+    "fr": "Les petites pannes sont publiées comme « moins de 20 clients »."
+   },
+   "observed": [
+    60,
+    180
+   ]
+  },
+  {
+   "id": "toronto-hydro",
+   "label": {
+    "en": "Toronto Hydro",
+    "fr": "Toronto Hydro"
+   },
+   "publisher": "Toronto Hydro",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Toronto",
+    "fr": "Toronto"
+   },
+   "page": "https://outagemap.torontohydro.com/",
+   "endpoint": "https://kubra.io/stormcenter/ (Toronto Hydro)",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "observed": [
+    60,
+    180
+   ]
+  },
+  {
+   "id": "hydro-ottawa",
+   "label": {
+    "en": "Hydro Ottawa",
+    "fr": "Hydro Ottawa"
+   },
+   "publisher": "Hydro Ottawa",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Ottawa and Casselman",
+    "fr": "Ottawa et Casselman"
+   },
+   "page": "https://outages.hydroottawa.com/",
+   "endpoint": "https://kubra.io/stormcenter/ (Hydro Ottawa)",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "observed": [
+    60,
+    180
+   ]
+  },
+  {
+   "id": "alectra",
+   "label": {
+    "en": "Alectra",
+    "fr": "Alectra"
+   },
+   "publisher": "Alectra",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Alectra customers, including Mississauga, Brampton, Hamilton and Vaughan",
+    "fr": "Clients d’Alectra, dont Mississauga, Brampton, Hamilton et Vaughan"
+   },
+   "page": "https://alectrautilities.com/outages",
+   "endpoint": "ArcGIS feature service: DEV_Outage_Layers",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "nb-power",
+   "label": {
+    "en": "NB Power",
+    "fr": "Énergie NB"
+   },
+   "publisher": "NB Power",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "NB"
+   ],
+   "coverage": {
+    "en": "NB Power customers",
+    "fr": "Clients d’Énergie NB"
+   },
+   "page": "https://www.nbpower.com/Open/Outages.aspx",
+   "endpoint": "ArcGIS feature service: PublicOutageFC_Prod",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "ns-power",
+   "label": {
+    "en": "Nova Scotia Power",
+    "fr": "Nova Scotia Power"
+   },
+   "publisher": "Nova Scotia Power",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "NS"
+   ],
+   "coverage": {
+    "en": "Nova Scotia Power customers",
+    "fr": "Clients de Nova Scotia Power"
+   },
+   "page": "https://outagemap.nspower.ca/",
+   "endpoint": "https://outagemap.nspower.ca/resources/data/external/interval_generation_data",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "floor": 4,
+   "note": {
+    "en": "Small outages are published as “fewer than 5 customers”. Start times are not given.",
+    "fr": "Les petites pannes sont publiées comme « moins de 5 clients ». L’heure du début n’est pas indiquée."
+   },
+   "observed": [
+    60,
+    180
+   ]
+  },
+  {
+   "id": "maritime-electric",
+   "label": {
+    "en": "Maritime Electric",
+    "fr": "Maritime Electric"
+   },
+   "publisher": "Maritime Electric",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "PE"
+   ],
+   "coverage": {
+    "en": "Prince Edward Island except Summerside",
+    "fr": "Île-du-Prince-Édouard, sauf Summerside"
+   },
+   "page": "https://www.maritimeelectric.com/outages/outage-map/outage-map/",
+   "endpoint": "ArcGIS feature service: PublicOutageRT_PROD",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "newfoundland-power",
+   "label": {
+    "en": "Newfoundland Power",
+    "fr": "Newfoundland Power"
+   },
+   "publisher": "Newfoundland Power",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "NL"
+   ],
+   "coverage": {
+    "en": "Newfoundland Power customers on the island",
+    "fr": "Clients de Newfoundland Power, sur l’île"
+   },
+   "page": "https://www.newfoundlandpower.com/en/Outages/Outage-Map",
+   "endpoint": "ArcGIS feature service: Public_Outage_Map_Prod",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "nl-hydro",
+   "label": {
+    "en": "NL Hydro",
+    "fr": "NL Hydro"
+   },
+   "publisher": "NL Hydro",
+   "group": "power",
+   "kind": "observation",
+   "provinces": [
+    "NL"
+   ],
+   "coverage": {
+    "en": "NL Hydro customers in Labrador and rural Newfoundland",
+    "fr": "Clients de NL Hydro, Labrador et régions rurales de Terre-Neuve"
+   },
+   "page": "https://my.nlhydro.com/outage/",
+   "endpoint": "https://my.nlhydro.com/outage/json/",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   }
+  },
+  {
+   "id": "yukon-energy",
+   "label": {
+    "en": "Yukon Energy (planned notices only)",
+    "fr": "Énergie Yukon (avis planifiés seulement)"
+   },
+   "publisher": "Yukon Energy (planned notices only)",
+   "group": "power",
+   "kind": "notice",
+   "provinces": [
+    "YT"
+   ],
+   "coverage": {
+    "en": "Planned work notices by community. No feed of current outages.",
+    "fr": "Avis de travaux planifiés par collectivité. Aucune source de pannes en cours."
+   },
+   "page": "https://yukonenergy.ca/customer-service/power-outages/",
+   "endpoint": "https://yukonenergy.ca/customer-service/power-outages/",
+   "every": null,
+   "everyBasis": "irregular",
+   "read": [
+    30,
+    90
+   ],
+   "licence": {
+    "en": "No open licence: read from the utility's public outage map, whose data belongs to the utility. Ask the utility before commercial use.",
+    "fr": "Aucune licence ouverte : données lues sur la carte publique du distributeur, à qui elles appartiennent. Demandez son accord avant tout usage commercial."
+   },
+   "scope": "planned"
+  },
+  {
+   "id": "weather",
+   "label": {
+    "en": "City weather",
+    "fr": "Météo locale"
+   },
+   "publisher": "Environment and Climate Change Canada",
+   "group": "weather",
+   "kind": "forecast",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "coverage": {
+    "en": "Current conditions and hourly forecasts for about 820 communities",
+    "fr": "Conditions actuelles et prévisions horaires pour environ 820 localités"
+   },
+   "page": "https://weather.gc.ca/",
+   "endpoint": "https://api.weather.gc.ca/collections/citypageweather-realtime",
+   "every": 60,
+   "everyBasis": "assumed",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Environment and Climate Change Canada Data Servers End-use Licence (attribution)",
+    "fr": "Licence d’utilisation finale pour les serveurs de données d’Environnement et Changement climatique Canada (attribution)",
+    "url": "https://eccc-msc.github.io/open-data/licence/readme_en/"
+   },
+   "observed": [
+    120,
+    300
+   ],
+   "volume": "steady"
+  },
+  {
+   "id": "warnings",
+   "label": {
+    "en": "Weather alerts",
+    "fr": "Alertes météo"
+   },
+   "publisher": "Environment and Climate Change Canada",
+   "group": "weather",
+   "kind": "notice",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "coverage": {
+    "en": "Official alert areas across Canada",
+    "fr": "Zones d’alerte officielles partout au Canada"
+   },
+   "page": "https://weather.gc.ca/warnings/index_e.html",
+   "endpoint": "https://api.weather.gc.ca/collections/weather-alerts",
+   "every": null,
+   "everyBasis": "irregular",
+   "read": [
+    45,
+    120
+   ],
+   "licence": {
+    "en": "Environment and Climate Change Canada Data Servers End-use Licence (attribution)",
+    "fr": "Licence d’utilisation finale pour les serveurs de données d’Environnement et Changement climatique Canada (attribution)",
+    "url": "https://eccc-msc.github.io/open-data/licence/readme_en/"
+   },
+   "note": {
+    "en": "Alerts are issued when needed. No alert listed is not a statement that conditions are safe.",
+    "fr": "Les alertes sont émises au besoin. L’absence d’alerte ne signifie pas que tout est sûr."
+   }
+  },
+  {
+   "id": "fires",
+   "label": {
+    "en": "Satellite heat detections",
+    "fr": "Détections thermiques par satellite"
+   },
+   "publisher": "Natural Resources Canada (CWFIS)",
+   "group": "weather",
+   "kind": "observation",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "coverage": {
+    "en": "Heat detected by satellite anywhere in Canada; not fire perimeters",
+    "fr": "Chaleur détectée par satellite partout au Canada; pas des périmètres d’incendie"
+   },
+   "page": "https://cwfis.cfs.nrcan.gc.ca/",
+   "endpoint": "https://cwfis.cfs.nrcan.gc.ca/downloads/hotspots/",
+   "every": 1440,
+   "everyBasis": "published",
+   "read": [
+    240,
+    1440
+   ],
+   "licence": {
+    "en": "Open Government Licence – Canada",
+    "fr": "Licence du gouvernement ouvert – Canada",
+    "url": "https://open.canada.ca/en/open-government-licence-canada"
+   },
+   "observed": [
+    2160,
+    4320
+   ]
+  },
+  {
+   "id": "water",
+   "label": {
+    "en": "River and lake gauges",
+    "fr": "Niveaux et débits des eaux"
+   },
+   "publisher": "Environment and Climate Change Canada, Water Survey",
+   "group": "water",
+   "kind": "observation",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "coverage": {
+    "en": "About 1,700 reporting stations; few in Quebec, where the province runs most gauges",
+    "fr": "Environ 1 700 stations; peu au Québec, où la province exploite la plupart des stations"
+   },
+   "page": "https://wateroffice.ec.gc.ca/",
+   "endpoint": "https://api.weather.gc.ca/collections/hydrometric-realtime",
+   "every": 60,
+   "everyBasis": "assumed",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Environment and Climate Change Canada Data Servers End-use Licence (attribution)",
+    "fr": "Licence d’utilisation finale pour les serveurs de données d’Environnement et Changement climatique Canada (attribution)",
+    "url": "https://eccc-msc.github.io/open-data/licence/readme_en/"
+   },
+   "observed": [
+    150,
+    420
+   ],
+   "volume": "steady"
+  },
+  {
+   "id": "air",
+   "label": {
+    "en": "Air quality (AQHI)",
+    "fr": "Qualité de l’air (CAS)"
+   },
+   "publisher": "Environment and Climate Change Canada",
+   "group": "weather",
+   "kind": "observation",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT"
+   ],
+   "coverage": {
+    "en": "About 120 reporting locations. No Nunavut station reports.",
+    "fr": "Environ 120 lieux. Aucune station du Nunavut."
+   },
+   "page": "https://weather.gc.ca/airquality/pages/index_e.html",
+   "endpoint": "https://api.weather.gc.ca/collections/aqhi-observations-realtime",
+   "every": 60,
+   "everyBasis": "assumed",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Environment and Climate Change Canada Data Servers End-use Licence (attribution)",
+    "fr": "Licence d’utilisation finale pour les serveurs de données d’Environnement et Changement climatique Canada (attribution)",
+    "url": "https://eccc-msc.github.io/open-data/licence/readme_en/"
+   },
+   "observed": [
+    150,
+    300
+   ],
+   "volume": "steady"
+  },
+  {
+   "id": "drinking",
+   "label": {
+    "en": "Drinking-water advisories",
+    "fr": "Avis sur l’eau potable"
+   },
+   "publisher": "Indigenous Services Canada",
+   "group": "water",
+   "kind": "notice",
+   "provinces": [
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL"
+   ],
+   "coverage": {
+    "en": "Short-term advisories in First Nations south of 60°, except British Columbia. Not a national list.",
+    "fr": "Avis à court terme dans les Premières Nations au sud du 60e parallèle, sauf en Colombie-Britannique. Pas une liste nationale."
+   },
+   "page": "https://isc.gc.ca/eng/1562856509704/1562856530304",
+   "endpoint": "https://isc.gc.ca/eng/1562856509704/1562856530304",
+   "every": null,
+   "everyBasis": "irregular",
+   "read": [
+    240,
+    1440
+   ],
+   "licence": {
+    "en": "Government of Canada website terms (non-commercial reproduction with attribution)",
+    "fr": "Avis du gouvernement du Canada (reproduction non commerciale avec attribution)",
+    "url": "https://www.canada.ca/en/transparency/terms.html"
+   }
+  },
+  {
+   "id": "roads",
+   "label": {
+    "en": "Road events, British Columbia",
+    "fr": "Événements routiers, Colombie-Britannique"
+   },
+   "publisher": "DriveBC",
+   "group": "transport",
+   "kind": "notice",
+   "provinces": [
+    "BC"
+   ],
+   "coverage": {
+    "en": "Active events on provincial highways in British Columbia",
+    "fr": "Événements en cours sur les routes provinciales de la Colombie-Britannique"
+   },
+   "page": "https://www.drivebc.ca/",
+   "endpoint": "https://api.open511.gov.bc.ca/events",
+   "every": 15,
+   "everyBasis": "assumed",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Open Government Licence – British Columbia",
+    "fr": "Licence du gouvernement ouvert – Colombie-Britannique",
+    "url": "https://api.open511.gov.bc.ca/help"
+   },
+   "observed": [
+    360,
+    1440
+   ],
+   "volume": "steady"
+  },
+  {
+   "id": "roadsQc",
+   "label": {
+    "en": "Roadwork, Quebec",
+    "fr": "Travaux routiers, Québec"
+   },
+   "publisher": "Ministère des Transports et de la Mobilité durable",
+   "group": "transport",
+   "kind": "notice",
+   "provinces": [
+    "QC"
+   ],
+   "coverage": {
+    "en": "Work under way on ministry roads. Accidents and winter closures are not included.",
+    "fr": "Travaux en cours sur les routes du ministère, sans les accidents ni les fermetures hivernales."
+   },
+   "page": "https://www.quebec511.gouv.qc.ca/",
+   "endpoint": "https://ws.mapserver.transports.gouv.qc.ca/swtq",
+   "every": 15,
+   "everyBasis": "published",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Creative Commons BY 4.0",
+    "fr": "Creative Commons BY 4.0",
+    "url": "https://www.donneesquebec.ca/recherche/dataset/travaux-routiers"
+   },
+   "volume": "steady",
+   "note": {
+    "en": "The source gives no time for individual records.",
+    "fr": "La source n’indique pas l’heure de chaque relevé."
+   }
+  },
+  {
+   "id": "municipal",
+   "label": {
+    "en": "Water-main breaks, Kitchener",
+    "fr": "Bris de conduites d’eau, Kitchener"
+   },
+   "publisher": "City of Kitchener",
+   "group": "water",
+   "kind": "notice",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "Kitchener only",
+    "fr": "Kitchener seulement"
+   },
+   "page": "https://www.kitchenerutilities.ca/safety/outages-and-news/outages/",
+   "endpoint": "ArcGIS feature service: Water_Main_Breaks",
+   "every": 60,
+   "everyBasis": "assumed",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Open Government Licence – The Corporation of the City of Kitchener",
+    "fr": "Licence du gouvernement ouvert – Ville de Kitchener",
+    "url": "https://www.kitchener.ca/en/council-and-city-administration/open-data-licence.aspx"
+   },
+   "observed": [
+    20160,
+    43200
+   ]
+  },
+  {
+   "id": "municipalCalgary",
+   "label": {
+    "en": "Water-main records, Calgary",
+    "fr": "Conduites d’eau, Calgary"
+   },
+   "publisher": "City of Calgary",
+   "group": "water",
+   "kind": "notice",
+   "provinces": [
+    "AB"
+   ],
+   "coverage": {
+    "en": "Calgary only; service interruptions are not confirmed for each address",
+    "fr": "Calgary seulement; interruptions non confirmées à chaque adresse"
+   },
+   "page": "https://www.calgary.ca/water/water-utility/water-outages.html",
+   "endpoint": "https://gis.calgary.ca/arcgis/rest/services/pub_CalgaryDotCa/Events/MapServer/3",
+   "every": 60,
+   "everyBasis": "assumed",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "Read from the city's public map; licence for this layer not confirmed",
+    "fr": "Lu sur la carte publique de la ville; licence de cette couche non confirmée"
+   }
+  },
+  {
+   "id": "telecom",
+   "label": {
+    "en": "Internet disruption signals",
+    "fr": "Signaux de perturbation d’Internet"
+   },
+   "publisher": "IODA, Georgia Tech",
+   "group": "internet",
+   "kind": "observation",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "coverage": {
+    "en": "One country-level signal for Canada; not towers, providers or neighbourhoods",
+    "fr": "Un seul signal pour tout le Canada; ni antennes, ni fournisseurs, ni quartiers"
+   },
+   "page": "https://ioda.inetintel.cc.gatech.edu/country/CA",
+   "endpoint": "https://api.ioda.inetintel.cc.gatech.edu/v2/",
+   "every": 10,
+   "everyBasis": "assumed",
+   "read": [
+    90,
+    240
+   ],
+   "licence": {
+    "en": "No open licence found; academic service, credited to IODA",
+    "fr": "Aucune licence ouverte trouvée; service universitaire, crédité à IODA"
+   },
+   "observed": [
+    120,
+    360
+   ],
+   "note": {
+    "en": "Zero alerts means IODA listed none, not that every connection works.",
+    "fr": "Zéro alerte signifie qu’IODA n’en signale aucune, pas que toutes les connexions fonctionnent."
+   }
+  },
+  {
+   "id": "warming",
+   "label": {
+    "en": "Warming centres, Toronto",
+    "fr": "Centres de réchauffement, Toronto"
+   },
+   "publisher": "City of Toronto",
+   "group": "community",
+   "kind": "directory",
+   "provinces": [
+    "ON"
+   ],
+   "coverage": {
+    "en": "City-designated sites in Toronto; whether each is open is not confirmed",
+    "fr": "Sites désignés par la ville de Toronto; ouverture non confirmée"
+   },
+   "page": "https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/",
+   "endpoint": "https://www.toronto.ca/community-people/housing-shelter/homeless-help/toronto-warming-centres/",
+   "every": null,
+   "everyBasis": "irregular",
+   "read": [
+    720,
+    2880
+   ],
+   "licence": {
+    "en": "City of Toronto website; no data licence stated",
+    "fr": "Site Web de la ville de Toronto; aucune licence de données indiquée"
+   },
+   "volume": "steady"
+  },
+  {
+   "id": "disasters",
+   "label": {
+    "en": "Canadian Disaster Database",
+    "fr": "Base de données canadienne sur les catastrophes"
+   },
+   "publisher": "Public Safety Canada",
+   "group": "history",
+   "kind": "historical",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "coverage": {
+    "en": "Significant disasters since 1900. The newest record is from December 2022.",
+    "fr": "Catastrophes importantes depuis 1900. Le relevé le plus récent date de décembre 2022."
+   },
+   "page": "https://open.canada.ca/data/en/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9",
+   "endpoint": "https://open.canada.ca/data/dataset/1c3d15f9-9cfa-4010-8462-0d67e493d9b9",
+   "every": null,
+   "everyBasis": "irregular",
+   "read": [
+    1440,
+    10080
+   ],
+   "licence": {
+    "en": "Open Government Licence – Canada",
+    "fr": "Licence du gouvernement ouvert – Canada",
+    "url": "https://open.canada.ca/en/open-government-licence-canada"
+   },
+   "volume": "steady"
+  }
+ ],
+ "reference": [
+  {
+   "id": "plants",
+   "label": {
+    "en": "Power plants",
+    "fr": "Centrales électriques"
+   },
+   "publisher": "World Resources Institute; Natural Resources Canada",
+   "kind": "historical",
+   "page": "https://datasets.wri.org/datasets/global-power-plant-database",
+   "coverage": {
+    "en": "Plants of 10 MW or more; all recorded plants in the territories",
+    "fr": "Centrales de 10 MW ou plus; toutes les centrales recensées dans les territoires"
+   },
+   "licence": {
+    "en": "CC BY 4.0; Open Government Licence – Canada",
+    "fr": "CC BY 4.0; Licence du gouvernement ouvert – Canada"
+   }
+  },
+  {
+   "id": "output",
+   "label": {
+    "en": "Hourly plant output",
+    "fr": "Production horaire des centrales"
+   },
+   "publisher": "Statistics Canada; IESO",
+   "kind": "estimated",
+   "page": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=2510001501",
+   "coverage": {
+    "en": "A typical day of each month. Ontario is reported by IESO; elsewhere hourly shapes are estimated from monthly totals.",
+    "fr": "Une journée type par mois. L’Ontario est déclaré par la SIERE; ailleurs, le profil horaire est estimé à partir des totaux mensuels."
+   },
+   "licence": {
+    "en": "Open Government Licence – Canada; IESO terms",
+    "fr": "Licence du gouvernement ouvert – Canada; conditions de la SIERE"
+   }
+  },
+  {
+   "id": "prices",
+   "label": {
+    "en": "Electricity prices",
+    "fr": "Prix de l’électricité"
+   },
+   "publisher": "Hydro-Québec; IESO",
+   "kind": "historical",
+   "page": "https://www.hydroquebec.com/",
+   "coverage": {
+    "en": "Home prices in 12 cities on April 1, 2025; Ontario's past market prices",
+    "fr": "Prix résidentiels dans 12 villes au 1er avril 2025; prix passés du marché ontarien"
+   },
+   "licence": {
+    "en": "Published reports, credited",
+    "fr": "Rapports publiés, avec mention de la source"
+   }
+  },
+  {
+   "id": "lines",
+   "label": {
+    "en": "Power lines, borders and postal areas",
+    "fr": "Lignes, frontières et zones postales"
+   },
+   "publisher": "OpenStreetMap contributors, Overture Maps",
+   "kind": "historical",
+   "page": "https://overturemaps.org/",
+   "coverage": {
+    "en": "High-voltage lines mapped by volunteers; routes traced along them are estimates",
+    "fr": "Lignes à haute tension cartographiées par des bénévoles; les tracés suivis sont des estimations"
+   },
+   "licence": {
+    "en": "Open Database License (ODbL)",
+    "fr": "Open Database License (ODbL)"
+   }
+  }
+ ],
+ "unsupported": [
+  {
+   "name": "ATCO Electric",
+   "group": "power",
+   "provinces": [
+    "AB"
+   ],
+   "reason": {
+    "en": "Its map needs a sign-in; no public feed found",
+    "fr": "Sa carte exige une connexion; aucune source publique trouvée"
+   },
+   "page": "https://electric.atco.com/en-ca/outages-safety.html"
+  },
+  {
+   "name": "Alberta municipal utilities and rural co-ops",
+   "group": "power",
+   "provinces": [
+    "AB"
+   ],
+   "reason": {
+    "en": "Lethbridge, Medicine Hat, Red Deer and others are not connected",
+    "fr": "Lethbridge, Medicine Hat, Red Deer et d’autres ne sont pas reliés"
+   },
+   "page": ""
+  },
+  {
+   "name": "BC municipal utilities",
+   "group": "power",
+   "provinces": [
+    "BC"
+   ],
+   "reason": {
+    "en": "New Westminster, Nelson, Penticton, Summerland and Grand Forks are not connected",
+    "fr": "New Westminster, Nelson, Penticton, Summerland et Grand Forks ne sont pas reliés"
+   },
+   "page": ""
+  },
+  {
+   "name": "Saskatoon Light & Power, Swift Current",
+   "group": "power",
+   "provinces": [
+    "SK"
+   ],
+   "reason": {
+    "en": "Not connected",
+    "fr": "Non reliés"
+   },
+   "page": ""
+  },
+  {
+   "name": "Other Ontario local utilities",
+   "group": "power",
+   "provinces": [
+    "ON"
+   ],
+   "reason": {
+    "en": "More than 50 local distributors, such as London Hydro, Enova Power and Utilities Kingston, are not connected",
+    "fr": "Plus de 50 distributeurs locaux, comme London Hydro, Enova Power et Utilities Kingston, ne sont pas reliés"
+   },
+   "page": ""
+  },
+  {
+   "name": "Quebec municipal and co-op networks",
+   "group": "power",
+   "provinces": [
+    "QC"
+   ],
+   "reason": {
+    "en": "Sherbrooke, Saguenay, Magog, Westmount and others are not connected",
+    "fr": "Sherbrooke, Saguenay, Magog, Westmount et d’autres ne sont pas reliés"
+   },
+   "page": ""
+  },
+  {
+   "name": "Saint John Energy, Edmundston, Perth-Andover",
+   "group": "power",
+   "provinces": [
+    "NB"
+   ],
+   "reason": {
+    "en": "Not connected",
+    "fr": "Non reliés"
+   },
+   "page": ""
+  },
+  {
+   "name": "Nova Scotia municipal utilities",
+   "group": "power",
+   "provinces": [
+    "NS"
+   ],
+   "reason": {
+    "en": "Not connected",
+    "fr": "Non reliés"
+   },
+   "page": ""
+  },
+  {
+   "name": "City of Summerside",
+   "group": "power",
+   "provinces": [
+    "PE"
+   ],
+   "reason": {
+    "en": "Not connected",
+    "fr": "Non relié"
+   },
+   "page": ""
+  },
+  {
+   "name": "Yukon Energy and ATCO Electric Yukon, current outages",
+   "group": "power",
+   "provinces": [
+    "YT"
+   ],
+   "reason": {
+    "en": "Only planned notices can be read; there is no feed of current outages",
+    "fr": "Seuls les avis planifiés sont lisibles; aucune source de pannes en cours"
+   },
+   "page": "https://yukonenergy.ca/customer-service/power-outages/"
+  },
+  {
+   "name": "NTPC and Naka Power",
+   "group": "power",
+   "provinces": [
+    "NT"
+   ],
+   "reason": {
+    "en": "Notices are posted as text, with no data feed",
+    "fr": "Avis publiés sous forme de texte, sans source de données"
+   },
+   "page": "https://www.ntpc.com/safety-environment-outages/outages"
+  },
+  {
+   "name": "Qulliq Energy",
+   "group": "power",
+   "provinces": [
+    "NU"
+   ],
+   "reason": {
+    "en": "Outages are listed on a web page, with no data feed",
+    "fr": "Pannes affichées sur une page Web, sans source de données"
+   },
+   "page": "https://www.qec.nu.ca/safety-outages"
+  },
+  {
+   "name": "Provincial 511 services outside BC and Quebec",
+   "group": "transport",
+   "provinces": [
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "reason": {
+    "en": "Not connected",
+    "fr": "Non reliés"
+   },
+   "page": "https://511on.ca/"
+  },
+  {
+   "name": "Municipal water outside Kitchener and Calgary",
+   "group": "water",
+   "provinces": [
+    "BC",
+    "AB",
+    "SK",
+    "MB",
+    "ON",
+    "QC",
+    "NB",
+    "NS",
+    "PE",
+    "NL",
+    "YT",
+    "NT",
+    "NU"
+   ],
+   "reason": {
+    "en": "No shared national feed; cities publish separately",
+    "fr": "Aucune source nationale commune; chaque ville publie séparément"
+   },
+   "page": ""
+  }
+ ]
+}

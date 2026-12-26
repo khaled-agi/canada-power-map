@@ -1,37 +1,54 @@
 name: Live resilience observations
+
+# Weather, alerts, air, water, roads, internet and community sources. Started about every half
+# hour by "Live grid events"; the schedule is a safety net. Publishes to `resilience-data`.
 on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/test_historical_disasters.py', 'pipeline/test_resilience.py', 'pipeline/roadwork_quebec.py', 'pipeline/test_roadwork_quebec.py', '.github/workflows/resilience.yml']
+    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/roadwork_quebec.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/branch.sh', '.github/workflows/resilience.yml']
+
 permissions:
-  contents: write
-concurrency:
-  group: resilience-data
-  cancel-in-progress: false
+  contents: read
+
 jobs:
   collect:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    concurrency:
+      group: resilience-data
+      cancel-in-progress: false
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - name: Test and collect
+      - name: Test
+        run: python -m unittest discover -s pipeline -p 'test_*.py'
+      - name: Collect
         run: |
-          python -m unittest discover -s pipeline -p 'test_*.py'
-          python pipeline/resilience.py "$RUNNER_TEMP/resilience.json"
+          pipeline/branch.sh read resilience-data "$RUNNER_TEMP/before"
+          python pipeline/resilience.py "$RUNNER_TEMP/after/resilience.json" "$RUNNER_TEMP/before/resilience.json"
       - name: Publish independently of the power outage branch
-        run: |
-          mkdir -p "$RUNNER_TEMP/resilience-publish"
-          cd "$RUNNER_TEMP/resilience-publish"
-          git init -q -b resilience-data
-          cp ../resilience.json .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add resilience.json
-          git commit -q -m "Resilience observations $(date -u +%FT%TZ)"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resilience-data
+        run: pipeline/branch.sh publish resilience-data "$RUNNER_TEMP/after" "Resilience observations $(date -u +%FT%TZ)"
+
+  watchdog:
+    needs: collect
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Restart the live chain if it stopped
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 pipeline/cadence.py --watchdog

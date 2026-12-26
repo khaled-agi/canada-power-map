@@ -18,6 +18,7 @@ on:
       - 'pipeline/test_remote_energy.py'
       - 'pipeline/fetch_*.py'
       - 'pipeline/provinces_geo.py'
+      - 'pipeline/catalogue.json'
   schedule:
     - cron: '17 9 * * 1' # weekly, for new StatCan months and IESO days
   workflow_dispatch:
@@ -45,12 +46,15 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Run Python unit tests
-        run: python3 -m unittest discover -s pipeline -p 'test_*.py'
+        run: |
+          pip install --quiet 'tzdata>=2026.3' && echo "PYTHONTZPATH=" >> "$GITHUB_ENV"
+          PYTHONTZPATH= python3 -m unittest discover -s pipeline -p 'test_*.py'
       - name: Check frontend before downloading data
         working-directory: web
         run: |
           npm ci
           npm run build
+          node tests/freshness.mjs
       - name: Restore data download cache
         uses: actions/cache@v4
         with:
@@ -83,6 +87,19 @@ jobs:
           python3 -m http.server 4173 --directory dist > /tmp/cpm-http.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node tests/smoke.mjs
+          node tests/reliability.mjs
+      - name: Read the real sources and render them
+        # From retrieval to the page, with what the providers return right now. A provider being
+        # down must not block a release, so problems here are warnings; the summary has the detail.
+        run: |
+          mkdir -p "$RUNNER_TEMP/now"
+          for attempt in first second; do  # the second read continues the outages of the first
+            python3 pipeline/live.py "$RUNNER_TEMP/now/live.json" "$RUNNER_TEMP/now" 2>&1 | tee "$RUNNER_TEMP/live-$attempt.log" || echo "::warning::Outage collection failed"
+          done
+          python3 pipeline/resilience.py "$RUNNER_TEMP/now/resilience.json" 2>&1 | tee "$RUNNER_TEMP/resilience.log" || echo "::warning::Resilience collection failed"
+          python3 pipeline/alerts.py "$RUNNER_TEMP/now" "$RUNNER_TEMP/now" || true
+          { echo '### Real sources'; echo '```'; cat "$RUNNER_TEMP/live-second.log" "$RUNNER_TEMP/resilience.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cd web && DATA_DIR="$RUNNER_TEMP/now" node tests/reliability.mjs || echo "::warning::The page checks didn't all pass with the data returned right now"
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request'
         with:

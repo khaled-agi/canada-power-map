@@ -1,41 +1,45 @@
 name: Archive electricity observations
+
+# Called by "Live grid events" after each collection; keeps one snapshot an hour on the
+# `outage-history` branch.
 on:
-  schedule:
-    - cron: '37 * * * *'
+  workflow_call:
   workflow_dispatch:
-  workflow_run:
-    workflows: ['Live grid events']
-    types: [completed]
-    branches: [main]
-  push:
-    branches: [main]
-    paths: ['pipeline/outage_archive.py', 'pipeline/outage_analytics.py', 'pipeline/test_outage_analytics.py', '.github/workflows/archive.yml']
+
 permissions:
   contents: write
-concurrency:
-  group: outage-archive
-  cancel-in-progress: false
+
 jobs:
   collect:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
+    concurrency:
+      group: outage-archive
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
-      - name: Test historical analytics
-        run: python3 -m unittest discover -s pipeline -p test_outage_analytics.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
       - name: Archive snapshot
         run: |
+          pipeline/branch.sh read live "$RUNNER_TEMP/live"
+          pipeline/branch.sh read resilience-data "$RUNNER_TEMP/resilience"
+          pipeline/branch.sh read outage-history "$RUNNER_TEMP/archive-check"  # stops here if the history can't be read
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin outage-history && git worktree add -b archive-local "$RUNNER_TEMP/archive" FETCH_HEAD || {
-            git worktree add --detach "$RUNNER_TEMP/archive" HEAD
-            cd "$RUNNER_TEMP/archive"
-            git switch --orphan archive-local
-          }
-          python3 "$GITHUB_WORKSPACE/pipeline/outage_archive.py" "$RUNNER_TEMP/archive"
+          if [ -n "$(ls -A "$RUNNER_TEMP/archive-check")" ]; then
+            git worktree add -q -b archive-local "$RUNNER_TEMP/archive" FETCH_HEAD
+          else
+            git worktree add -q --orphan -b archive-local "$RUNNER_TEMP/archive"
+          fi
+          python pipeline/outage_archive.py "$RUNNER_TEMP/archive" "$RUNNER_TEMP/live" "$RUNNER_TEMP/resilience/resilience.json"
           cd "$RUNNER_TEMP/archive"
-          git add .
+          git add -A
           git diff --cached --quiet && exit 0
-          git commit -m "Hourly outage observation"
-          git push origin HEAD:outage-history
+          git commit -q -m "Hourly outage observation"
+          for attempt in 1 2 3; do
+            timeout 90 git push -q origin HEAD:outage-history && exit 0
+            echo "Push $attempt failed"; sleep 5
+          done
+          exit 1

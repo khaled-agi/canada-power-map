@@ -2,7 +2,9 @@
 
 - Confirm official source, licensing, coverage, schema, data age, coordinates, duplicate IDs, and independent failure handling. No missing-as-zero.
 - Run Python unit tests: python -m unittest discover -s pipeline -p 'test_*.py'.
-- Run cd web && npm ci && npm run build.
+- Run cd web && npm ci && npm run build, then node tests/freshness.mjs (the same cases as the Python tests).
+- Run node tests/reliability.mjs: current data, 272 minutes old, expired estimate, failed utility, stale layers, nothing loaded, status page, French, phone. DATA_DIR points it at freshly collected files.
+- Read the pull request's "Real sources" summary: every source's read time, data time and notes. Compare anything new with the provider's own page.
 - Run Chromium smoke against built site with deterministic fixtures; exercise power, plants, prices, outages, scheduled markers, layer search, weather, road geometry, alerts, language, about, resilience and mobile.
 - Verify production with SMOKE_REAL=1 and SMOKE_URL set; review explicit provider failures separately from rendering failures.
 - Check browser console, network errors, source timestamps, URL deep links, scroll/zoom, touch, keyboard and visual layout.

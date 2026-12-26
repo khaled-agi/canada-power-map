@@ -1,45 +1,98 @@
 name: Live grid events
 
-# Every 15 minutes (the outage feed's own update rate), collect outages and planned
-# interruptions and publish them as live.json on the `live` branch. The site reads it from
-# raw.githubusercontent.com, so live data never needs a full rebuild of the site.
+# Reads every utility about every 15 minutes, follows each outage from one read to the next, and
+# publishes live.json and state.json on the `live` branch, which the site reads directly.
+#
+# GitHub starts scheduled workflows hours late on this repository, so the schedule below is only
+# a safety net. The steady pace comes from the last job: it waits in the `pipeline-cadence`
+# environment, whose wait timer uses no runner, then starts the next run. See docs/data-pipelines.md.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/live.py', 'pipeline/northern_notices.py', 'pipeline/test_northern_notices.py', '.github/workflows/live.yml']
+    paths: ['pipeline/live.py', 'pipeline/reconcile.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/northern_notices.py', 'pipeline/branch.sh', '.github/workflows/live.yml']
 
 permissions:
-  contents: write
-
-concurrency:
-  group: live
-  cancel-in-progress: false
+  contents: read
 
 jobs:
   collect:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    concurrency:
+      group: live
+      cancel-in-progress: false
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+      - name: Current time zone rules
+        # BC, Alberta and Manitoba stopped changing their clocks in 2026: old rules are an hour out.
+        run: pip install --quiet 'tzdata>=2026.3' && echo "PYTHONTZPATH=" >> "$GITHUB_ENV"
+      - name: Test
+        run: python -m unittest discover -s pipeline -p 'test_*.py'
+      - name: Read what is already known
+        run: |
+          pipeline/branch.sh read live "$RUNNER_TEMP/before"
+          if [ ! -f "$RUNNER_TEMP/before/state.json" ]; then
+            pipeline/branch.sh read outage-history "$RUNNER_TEMP/history"
+            if [ -d "$RUNNER_TEMP/history/snapshots" ]; then
+              python pipeline/reconcile.py "$RUNNER_TEMP/history/snapshots" "$RUNNER_TEMP/before/state.json"
+            fi
+          fi
       - name: Collect
-        run: |
-          python3 -m unittest discover -s pipeline -p test_northern_notices.py
-          python3 pipeline/live.py "$RUNNER_TEMP/live.json"
+        run: python pipeline/live.py "$RUNNER_TEMP/after/live.json" "$RUNNER_TEMP/before"
       - name: Publish to the live branch
+        run: pipeline/branch.sh publish live "$RUNNER_TEMP/after" "Live grid events $(date -u +%FT%TZ)"
+
+  archive:
+    needs: collect
+    permissions:
+      contents: write
+    uses: ./.github/workflows/archive.yml
+
+  alerts:
+    needs: collect
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: data-alerts
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Open, update or close one issue per failing source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          cd "$RUNNER_TEMP"
-          rm -rf publish && mkdir publish && cd publish
-          git init -q -b live
-          cp ../live.json .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live.json
-          git commit -q -m "Live grid events $(date -u +%FT%TZ)"
-          # One commit, replaced each time, so the branch never grows.
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
+          pipeline/branch.sh read live "$RUNNER_TEMP/live"
+          pipeline/branch.sh read resilience-data "$RUNNER_TEMP/resilience"
+          python3 pipeline/alerts.py "$RUNNER_TEMP/live" "$RUNNER_TEMP/resilience" --apply
+
+  next:
+    needs: collect
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: pipeline-cadence
+      deployment: false
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start the next runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 pipeline/cadence.py
