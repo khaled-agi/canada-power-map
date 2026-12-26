@@ -11,6 +11,7 @@
 - Coverage on paper: Ontario 68% to 75%, Saskatchewan 81% to 98%, Canada 86% to 89%. Not connected, by size: about 40 small Ontario distributors, ATCO Electric, Elexicon, London Hydro, Sherbrooke, ENWIN, Burlington, Saint John, InnPower (same software, didn't answer).
 - NB Power: 14 regional totals from its own page with its own time, checked against its own sum. No outage positions.
 - Toronto (November 1, 2026) and Montréal (April 1, 2026) costs come from the utilities' published charges (`pipeline/tariffs.json`), to be checked when they change.
+- CI passed: [run 51997223323](https://github.com/khaled-agi/canada-power-map/actions/runs/51997223323) (commit 59a8558).
 - Tests: `web/tests/modes.mjs` on fixtures and on the real archive; all earlier suites; unit checks for grouping, filters and tariffs.
 
 ---
