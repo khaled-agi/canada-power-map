@@ -401,7 +401,15 @@ def oms(host: str):
                   "-H", "X-Requested-With: XMLHttpRequest").decode()
         if not xml.strip() or re.search(r"<html|<!doctype", xml[:500], re.I):
             raise SchemaError("the outage list came back as a web page or empty")
-        for case in re.findall(r"<OMSCASES>(.*?)</OMSCASES>", xml, re.S):
+        cases = re.findall(r"<OMSCASES>(.*?)</OMSCASES>", xml, re.S)
+        if not cases:
+            # An empty list is one empty element. Anything else is not "no outages".
+            print(f"  {f.name}: empty list, reply was {' '.join(xml.split())[:160]!r}", file=sys.stderr)
+            if not re.fullmatch(r"\s*(<\?xml[^>]*\?>)?\s*(<(\w+)[^>]*/>|<(\w+)[^>]*>\s*</\4>)\s*", xml):
+                raise SchemaError("the outage list has neither outages nor the shape of an empty list")
+        else:
+            print(f"  {f.name}: {len(cases)} cases in {re.sub(r'<OMSCASES>.*', '', ' '.join(xml.split()))[:160]!r}, fields {', '.join(re.findall(r'<(\w+)>', cases[0]))}", file=sys.stderr)
+        for case in cases:
             v = dict(re.findall(r"<(\w+)>(.*?)</\1>", case, re.S))
             start = from_local(v.get("OUTTIME", ""), "%Y-%m-%d %I:%M %p", f.province)
             end = from_local(v.get("RESTORETIM", ""), "%Y-%m-%d %I:%M %p", f.province)

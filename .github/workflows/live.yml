@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/live.py', 'pipeline/reconcile.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/northern_notices.py', 'pipeline/branch.sh', '.github/workflows/live.yml']
+    paths: ['pipeline/live.py', 'pipeline/reconcile.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/northern_notices.py', 'pipeline/nb_regions.py', 'pipeline/feeds.py', 'pipeline/branch.sh', '.github/workflows/live.yml']
 
 permissions:
   contents: read
@@ -47,7 +47,9 @@ jobs:
             fi
           fi
       - name: Collect
-        run: python pipeline/live.py "$RUNNER_TEMP/after/live.json" "$RUNNER_TEMP/before"
+        run: |
+          python pipeline/live.py "$RUNNER_TEMP/after/live.json" "$RUNNER_TEMP/before"
+          python pipeline/feeds.py "$RUNNER_TEMP/after" "$RUNNER_TEMP/before" || echo "::warning::Province feeds were not updated"
       - name: Publish to the live branch
         run: pipeline/branch.sh publish live "$RUNNER_TEMP/after" "Live grid events $(date -u +%FT%TZ)"
 
