@@ -22,7 +22,7 @@ function timestamps(xml:string):string[]{
  }
  const now=Date.now(),result=Array.from(new Set(times)).filter(t=>t<=now+5*60000&&t>=now-4*3600000).sort((a,b)=>a-b).slice(-8);
  if(!result.length)throw Error('No recent radar frames');
- return result.map(t=>new Date(t).toISOString());
+ return result.map(t=>new Date(t).toISOString().slice(0,19)+'Z'); // GeoMet lists whole seconds
 }
 const image=async(time:string):Promise<Frame>=>({time,image:await picture(layer,time,box)});
 async function refresh(){
