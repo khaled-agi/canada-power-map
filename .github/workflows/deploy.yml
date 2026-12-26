@@ -89,6 +89,7 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node tests/smoke.mjs
           node tests/reliability.mjs
+          node tests/map.mjs
       - name: Read the real sources and render them
         # From retrieval to the page, with what the providers return right now. A provider being
         # down must not block a release, so problems here are warnings; the summary has the detail.

@@ -81,7 +81,7 @@ try{
  const scale=Number(await page.locator('#map').getAttribute('data-camera-scale'));await page.locator('#map-zoom-in').click();await page.waitForFunction(s=>Number(document.querySelector('#map').dataset.cameraScale)>s,scale);
  await page.locator('#map-reset').click();await page.locator('#lang').click();assert.equal(await page.locator('html').getAttribute('lang'),'fr');
  await go(page,'about.html?lang=fr');await visible(page,'#fr-content h1');
- await go(page,'resilience.html');await visible(page,'#map');
+ await go(page,'resilience.html');await visible(page,'#maplinks');assert.match(await page.locator('#maplinks a').first().getAttribute('href'),/layers=warnings/);
  if(!real){await page.locator('#my-province').selectOption('NU');await page.locator('#my-summary').filter({hasText:'No outage source covers this region'}).waitFor();await page.locator('#my-province').selectOption('ON');await page.locator('#my-summary').filter({hasText:'active outages listed'}).waitFor()}
  if(!real){await page.locator('#history-status').filter({hasText:'archived observations'}).waitFor();await page.locator('#replay-go').click();await page.locator('#history-status').filter({hasText:'Historical snapshot'}).waitFor();await page.locator('#replay-live').click();await page.locator('#disaster-list').filter({hasText:'QA historical storm'}).waitFor()}
  await go(page,'status.html');await page.locator('#counts').waitFor({state:'visible',timeout:45000});assert.ok(await page.locator('details[data-source]').count()>=31,'Status page must list every source');
