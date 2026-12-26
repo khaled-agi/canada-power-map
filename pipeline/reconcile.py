@@ -189,6 +189,9 @@ def reconcile(state: dict, feeds: list[dict], now: dt.datetime) -> dict:
         if sign != info.get("signature"):
             info.update(signature=sign, since=at)
         frozen = bool(sign) and hours_since(info.get("since", at), now) >= FROZEN_HOURS
+        # The same list for days is fine from a source whose own clock keeps moving.
+        if frozen and feed.get("asOf") and parse_time(feed["asOf"]) and hours_since(feed["asOf"], now) <= 6:
+            frozen = False
         info["frozen"] = frozen
         if rows:
             info["lastNonEmpty"] = at
@@ -251,7 +254,7 @@ def summary(e: dict) -> dict:
 
 def clean(r: dict) -> dict:
     return {k: r.get(k) for k in ("lon", "lat", "customers", "masked", "start", "eta", "status", "cause",
-                                  "province", "place", "native")}
+                                  "province", "place", "native", "count")}
 
 
 def tally(rows: list[dict]) -> dict:
@@ -259,7 +262,7 @@ def tally(rows: list[dict]) -> dict:
     utility doesn't say. `customers` is a ceiling when `atMost` is above zero."""
     counted = [r for r in rows if not r.get("sharedWith")]
     known = [r for r in counted if r.get("customers") is not None]
-    return {"outages": len(counted), "customers": sum(r["customers"] for r in known),
+    return {"outages": sum(r.get("count") or 1 for r in counted), "customers": sum(r["customers"] for r in known),
             "atMost": sum(1 for r in known if r.get("masked")), "unknown": len(counted) - len(known)}
 
 

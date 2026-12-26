@@ -755,10 +755,10 @@
    "year": 2025,
    "source": "https://www.rds.oeb.ca/CMWebDrawer/Record/954321/File/document",
    "official": true,
-   "feed": null,
-   "level": "none",
-   "page": "https://enovapower.com/",
-   "access": "public map",
+   "feed": "enova",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
    "note": {
     "en": "",
     "fr": ""
@@ -773,6 +773,39 @@
      "Waterloo",
      -80.52,
      43.47
+    ]
+   ]
+  },
+  {
+   "name": "GrandBridge Energy",
+   "province": "ON",
+   "customers": 116497,
+   "year": 2025,
+   "source": "https://poweroutagetracker.com/world/canada/ontario",
+   "official": false,
+   "feed": "grandbridge",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
+   "note": {
+    "en": "",
+    "fr": ""
+   },
+   "towns": [
+    [
+     "Cambridge",
+     -80.31,
+     43.36
+    ],
+    [
+     "Brantford",
+     -80.26,
+     43.14
+    ],
+    [
+     "Paris",
+     -80.38,
+     43.19
     ]
    ]
   },
@@ -806,10 +839,10 @@
    "year": 2025,
    "source": "https://poweroutagetracker.com/world/canada/ontario",
    "official": false,
-   "feed": null,
-   "level": "none",
-   "page": "https://www.oakvillehydro.com/",
-   "access": "public map",
+   "feed": "oakville-hydro",
+   "level": "outages",
+   "page": "",
+   "access": "connected",
    "note": {
     "en": "",
     "fr": ""
@@ -869,9 +902,9 @@
    ]
   },
   {
-   "name": "About 43 smaller Ontario distributors",
+   "name": "About 42 smaller Ontario distributors",
    "province": "ON",
-   "customers": 1003867,
+   "customers": 887370,
    "year": 2024,
    "source": "https://www.sec.gov/Archives/edgar/data/1712356/000171235625000012/a2024holaif.htm",
    "official": false,
@@ -888,16 +921,6 @@
      "Oshawa",
      -78.86,
      43.9
-    ],
-    [
-     "Cambridge",
-     -80.31,
-     43.36
-    ],
-    [
-     "Brantford",
-     -80.26,
-     43.14
     ],
     [
      "Sudbury",
