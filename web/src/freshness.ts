@@ -136,6 +136,7 @@ const NOTE: Record<string, Text> = {
   'estimate-before-start': { en: 'Some restoration estimates came before the outage and aren’t shown.', fr: 'Certaines estimations antérieures à la panne ne sont pas affichées.' },
   'no-heartbeat': { en: 'Couldn’t confirm that the source is still being updated.', fr: 'Impossible de confirmer que la source est encore mise à jour.' },
   'notices-unread': { en: 'Some notices couldn’t be read automatically.', fr: 'Certains avis n’ont pas pu être lus automatiquement.' },
+  'layers-missing': { en: 'Some maps aren’t offered right now.', fr: 'Certaines cartes ne sont pas offertes en ce moment.' },
   'empty-list': { en: 'The list came back empty.', fr: 'La liste reçue était vide.' },
 };
 export const noteTexts = (h: Health | null | undefined, lang: Lang) => (h?.notes ?? []).map((n) => NOTE[n]?.[lang]).filter(Boolean) as string[];

@@ -1,12 +1,22 @@
 # Project status: 2026-12-26 (Toronto)
 
+**One map, local report and weather maps** (branch `feature/unified-map`, built on pull request 11). Not merged, not deployed.
+
+- One map: search by province, town or postal code; markers of the same layer grouped by zoom; province names; the view, layers and colours kept in the address; layers remembered on the device; a list of what is on screen; optional dark colours on the map page. The resilience page now points to this map and keeps history, preparedness and its replay.
+- Local report for any traced place: provider (only as firmly as it is known), outages and work within 5 to 100 km, weather, water, drinking water, roads, internet, help, and yearly cost at three levels of use. Every part is marked local, regional estimate or not available. Up to eight places saved on the device, without an account.
+- Weather: measured (stations, radar) and forecast maps (Environment Canada's models, 48 hours) are separate groups with their own times.
+- Checked locally with published data: 6,000 observations drawn as fewer than 700 marks; 20 places in all 13 provinces and territories; failed and missing forecast images.
+- Pull request 12. CI passed: [run 51984467627](https://github.com/khaled-agi/canada-power-map/actions/runs/51984467627). GeoMet offers all seven forecast fields from its 10 km regional model, hourly to 84 hours. In [run 51986063484](https://github.com/khaled-agi/canada-power-map/actions/runs/51986063484) `tests/geomet-real.mjs` loaded the real images of all seven, a day ahead and closer in, and radar. Radar had failed in the run before: it asked for times with milliseconds. The version now live asks the same way, so its radar is probably broken until this is merged.
+- **Unverified until production:** wind direction at stations, and how the images look on real phones.
+- Not possible with current sources: water interruptions outside Kitchener and Calgary, roads outside BC and Quebec, local internet outages, community resources outside Toronto. The report says so in each place.
+
 **Utility coverage and national overview** (branch `feature/coverage-and-dashboard`, from main 31ca515). Not merged, not deployed.
 
 - `pipeline/utilities.json`: 49 entries for electricity distributors in all 13 provinces and territories, with customers, year, source, access, towns and what we receive. Outage feeds reach about 86% of the customers counted (14.9 of 17.2 million).
 - **No new utility feed was added.** Several missing utilities have public maps (London Hydro, Elexicon, Enova, Oakville, Burlington, Kingston), but no documented data feed was found for any of them, and their sites can't be opened from the development session. Someone needs to look at each map's requests and terms before an adapter is written.
 - Coverage map and table (comprehensive, partial, notices only, not connected), and a warning on a traced place whose town is served by a utility that isn't connected.
 - The home panel is now a national overview: customers without power, outages, planned work, warnings, coverage, provincial chart, two-day line, largest outages, incident feed, and Ontario and Quebec demand.
-- **Unverified until CI reads them:** the IESO and Hydro-Québec demand sources (`pipeline/demand.py`). Changes over time appear only after the new version has collected for an hour, a day and a week.
+- Pull request 11. CI passed: [run 51982184501](https://github.com/khaled-agi/canada-power-map/actions/runs/51982184501), with Ontario (IESO) and Quebec (Hydro-Québec) demand read from the real sources. Changes over time appear only after the new version has collected for an hour, a day and a week.
 - One automatic retry of the resilience run when several sources time out together.
 
 **Data reliability: merged and deployed** (pull request 9, merge commit 31ca515, 2026-12-26 17:03 UTC).

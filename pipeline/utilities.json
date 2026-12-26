@@ -33,7 +33,48 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "Kelowna",
+     -119.49,
+     49.89
+    ],
+    [
+     "Trail",
+     -117.71,
+     49.1
+    ],
+    [
+     "Castlegar",
+     -117.66,
+     49.32
+    ],
+    [
+     "Rossland",
+     -117.8,
+     49.08
+    ],
+    [
+     "Osoyoos",
+     -119.46,
+     49.03
+    ],
+    [
+     "Oliver",
+     -119.55,
+     49.18
+    ],
+    [
+     "Creston",
+     -116.51,
+     49.1
+    ],
+    [
+     "Princeton",
+     -120.51,
+     49.46
+    ]
+   ]
   },
   {
    "name": "New Westminster",
@@ -165,7 +206,13 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "Calgary",
+     -114.07,
+     51.05
+    ]
+   ]
   },
   {
    "name": "FortisAlberta",
@@ -199,7 +246,13 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "Edmonton",
+     -113.49,
+     53.55
+    ]
+   ]
   },
   {
    "name": "ATCO Electric",
@@ -495,7 +548,58 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "Mississauga",
+     -79.64,
+     43.59
+    ],
+    [
+     "Brampton",
+     -79.76,
+     43.68
+    ],
+    [
+     "Vaughan",
+     -79.5,
+     43.84
+    ],
+    [
+     "Markham",
+     -79.34,
+     43.86
+    ],
+    [
+     "Richmond Hill",
+     -79.44,
+     43.88
+    ],
+    [
+     "Aurora",
+     -79.47,
+     44.0
+    ],
+    [
+     "Barrie",
+     -79.69,
+     44.39
+    ],
+    [
+     "Hamilton",
+     -79.87,
+     43.25
+    ],
+    [
+     "St. Catharines",
+     -79.24,
+     43.16
+    ],
+    [
+     "Guelph",
+     -80.25,
+     43.55
+    ]
+   ]
   },
   {
    "name": "Toronto Hydro",
@@ -512,7 +616,33 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "Toronto",
+     -79.38,
+     43.65
+    ],
+    [
+     "North York",
+     -79.41,
+     43.77
+    ],
+    [
+     "Scarborough",
+     -79.26,
+     43.77
+    ],
+    [
+     "Etobicoke",
+     -79.55,
+     43.65
+    ],
+    [
+     "East York",
+     -79.33,
+     43.69
+    ]
+   ]
   },
   {
    "name": "Hydro Ottawa",
@@ -529,7 +659,23 @@
     "en": "Published on its outage map",
     "fr": "Publié sur sa carte des pannes"
    },
-   "towns": []
+   "towns": [
+    [
+     "Ottawa",
+     -75.7,
+     45.42
+    ],
+    [
+     "Nepean",
+     -75.72,
+     45.35
+    ],
+    [
+     "Kanata",
+     -75.91,
+     45.31
+    ]
+   ]
   },
   {
    "name": "Elexicon Energy",
@@ -1101,7 +1247,38 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "St. John's",
+     -52.71,
+     47.56
+    ],
+    [
+     "Mount Pearl",
+     -52.81,
+     47.52
+    ],
+    [
+     "Corner Brook",
+     -57.95,
+     48.95
+    ],
+    [
+     "Gander",
+     -54.61,
+     48.95
+    ],
+    [
+     "Grand Falls-Windsor",
+     -55.66,
+     48.93
+    ],
+    [
+     "Clarenville",
+     -53.97,
+     48.17
+    ]
+   ]
   },
   {
    "name": "NL Hydro",
@@ -1118,7 +1295,28 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "Happy Valley-Goose Bay",
+     -60.33,
+     53.3
+    ],
+    [
+     "Labrador City",
+     -66.92,
+     52.95
+    ],
+    [
+     "Wabush",
+     -66.88,
+     52.91
+    ],
+    [
+     "Nain",
+     -61.69,
+     56.54
+    ]
+   ]
   },
   {
    "name": "ATCO Electric Yukon",
@@ -1168,7 +1366,23 @@
     "en": "",
     "fr": ""
    },
-   "towns": []
+   "towns": [
+    [
+     "Dawson City",
+     -139.43,
+     64.06
+    ],
+    [
+     "Mayo",
+     -135.9,
+     63.59
+    ],
+    [
+     "Faro",
+     -133.36,
+     62.23
+    ]
+   ]
   },
   {
    "name": "Naka Power",

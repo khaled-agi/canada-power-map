@@ -33,7 +33,7 @@ const GROUPS: [string, string, string][] = [
 
 function every(s: Source): string {
   if (!s.every) return t('Irregular: when there is something to report', 'Irrégulier : lorsqu’il y a quelque chose à signaler');
-  const text = s.every >= 1440 ? t('Daily', 'Quotidien') : s.every >= 60 ? t('Hourly', 'Toutes les heures') : t(`Every ${s.every} minutes`, `Toutes les ${s.every} minutes`);
+  const text = s.every >= 1440 ? t('Daily', 'Quotidien') : s.every > 60 ? t(`Every ${s.every / 60} hours`, `Toutes les ${s.every / 60} heures`) : s.every === 60 ? t('Hourly', 'Toutes les heures') : t(`Every ${s.every} minutes`, `Toutes les ${s.every} minutes`);
   return s.everyBasis === 'published' ? `${text} ${t('(stated by the source)', '(selon la source)')}` : `${text} ${t('(our assumption: the source doesn’t say)', '(notre hypothèse : la source ne le précise pas)')}`;
 }
 

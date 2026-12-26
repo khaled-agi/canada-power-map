@@ -1,6 +1,7 @@
 import { chipNode, layerHealth, noteTexts, reasonText, SOURCES, statusOf, timesText, type Health, type Status } from './freshness';
 import { loadResilience } from './resilience-feed';
 import { project } from './projection';
+import { page, theme } from './theme';
 
 type Point = [number, number];
 type Transform = { scale: number; x: number; y: number };
@@ -28,7 +29,7 @@ const defs:Record<Key,{en:string;fr:string;color:string;scope:string;scopeFr:str
 };
 const keys=Object.keys(defs) as Key[];
 const enabled=new Set<Key>();let layers:Partial<Record<Key,Layer>>={};
-let loaded=false;let changed=()=>{};let focus:((lon:number,lat:number)=>void)|null=null;let hitRoads:{path:Path2D;row:Row;key:Key}[]=[];let hitPoints:{x:number;y:number;key:Key;row:Row}[]=[];
+let started=false;let loaded=false;let changed=()=>{};let focus:((lon:number,lat:number)=>void)|null=null;let zoomTo:(w:number,s:number,e:number,n:number)=>void=()=>{};let hitRoads:{path:Path2D;row:Row;key:Key}[]=[];let hitPoints:{x:number;y:number;key:Key;row:Row}[]=[];let hitGroups:{x:number;y:number;r:number;key:Key;rows:Row[]}[]=[];
 let hitAreas:{path:Path2D;row:Row}[]=[];
 const hitCtx=document.createElement('canvas').getContext('2d')!;
 let opened:{key:Key;row:Row}|null=null;
@@ -69,15 +70,24 @@ function detail(k:Key,r:Row){
  if(Number.isFinite(r.lon)&&Number.isFinite(r.lat)){const b=node('button',t('Zoom to observation','Zoom sur le relevé'));b.type='button';b.className='layer-focus';b.onclick=()=>focus?.(r.lon!,r.lat!);box.append(b)}
  const a=node('a',t('Official source','Source officielle'));a.href=defs[k].url;a.target='_blank';a.rel='noopener';box.append(a);box.hidden=false;
 }
+let view:Transform|null=null;let outagesInView='';
+const onScreen=(r:Row)=>{if(!view||!Number.isFinite(r.lon)||!Number.isFinite(r.lat))return false;const [x,y]=xy(r.lon!,r.lat!,view);return x>=0&&y>=0&&x<=innerWidth&&y<=innerHeight};
+/** The map stopped here: recount what is on screen. */
+export function setView(tr:Transform,outages:string){view={...tr};outagesInView=outages;if(!$('layer-controls').hidden){updateInView();updateSearch()}}
+function updateInView(){
+ const parts=[...enabled].filter(k=>defs[k].map&&k!=='warnings'&&shown(k)).map(k=>(layers[k]?.rows??[]).filter(onScreen).length.toLocaleString(fr()?'fr-CA':'en-CA')+' '+label(k).toLocaleLowerCase());
+ $('in-view').textContent=[outagesInView,...parts].filter(Boolean).join(' · ');
+}
 function updateSearch(){
- const q=($('layer-search') as HTMLInputElement).value.trim().toLocaleLowerCase();
+ const q=($('layer-search') as HTMLInputElement).value.trim().toLocaleLowerCase(),here=($('layer-inview') as HTMLInputElement).checked;
  const result=$('layer-search-results');result.replaceChildren();
- if(!q){result.append(node('p',t('Search names, regions or descriptions in the layers you turned on.','Recherchez des noms, régions ou descriptions dans les couches actives.')));return}
+ if(!enabled.size||(!q&&!here)){result.append(node('p',t('Turn on a layer, then search names, regions or descriptions in it.','Activez une couche, puis cherchez un nom, une région ou une description.')));return}
  const matches:[Key,Row][]=[];
  for(const k of enabled)if(shown(k))for(const r of layers[k]?.rows??[]){
-  if([name(k,r),r.province,r.region,r.description,r.address,r.kind].join(' ').toLocaleLowerCase().includes(q))matches.push([k,r]);
+  if(here&&!onScreen(r))continue;
+  if(!q||[name(k,r),r.province,r.region,r.description,r.address,r.kind].join(' ').toLocaleLowerCase().includes(q))matches.push([k,r]);
  }
- result.append(node('p',matches.length+' '+t('matching observations','relevés correspondants')+(matches.length>60?t(' · first 60 shown',' · 60 premiers affichés'):'')));
+ result.append(node('p',matches.length+' '+t('matching observations','relevés correspondants')+(here?t(' on screen',' à l’écran'):'')+(matches.length>60?t(' · first 60 shown',' · 60 premiers affichés'):'')));
  for(const [k,r] of matches.slice(0,60)){const b=node('button',name(k,r)+' · '+label(k));b.type='button';b.onclick=()=>{detail(k,r);if(Number.isFinite(r.lon)&&Number.isFinite(r.lat))focus?.(r.lon!,r.lat!);$('layer-detail').scrollIntoView({block:'nearest'})};result.append(b)}
 }
 function updateList(){
@@ -103,6 +113,7 @@ function updateList(){
   }
   list.append(row);
  }
+ try{if(started)localStorage.setItem('cpm-layers',[...enabled].join(','))}catch{/* storage blocked */}
  $('layer-count').textContent=String(enabled.size);
  const keysOn=[...enabled];$('active-layer-summary').textContent=keysOn.length?keysOn.map(label).join(' · '):t('Electricity base map','Carte électrique de base');
  $('active-layer-summary').hidden=!keysOn.length;
@@ -110,10 +121,10 @@ function updateList(){
  const url=new URL(location.href);if(enabled.size)url.searchParams.set('layers',[...enabled].join(','));else url.searchParams.delete('layers');history.replaceState(null,'',url);
  $('layers-toggle').setAttribute('aria-label',t('Map layers','Couches de la carte')+' ('+enabled.size+')');
  if(opened)detail(opened.key,opened.row);
- updateSearch();
+ updateInView();updateSearch();
 }
-export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
- changed=redraw;focus=zoom;$('layer-search').addEventListener('input',updateSearch);const toggle=$('layers-toggle'),controls=$('layer-controls');
+export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void,box:typeof zoomTo){
+ changed=redraw;focus=zoom;zoomTo=box;$('layer-inview').addEventListener('change',updateSearch);$('layer-search').addEventListener('input',updateSearch);const toggle=$('layers-toggle'),controls=$('layer-controls');
  toggle.onclick=()=>{controls.hidden=!controls.hidden;toggle.setAttribute('aria-expanded',String(!controls.hidden));if(!controls.hidden){$('weather-controls').hidden=true;updateList()}};
  $('layers-close').onclick=()=>{controls.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus()};
  $('layers-clear').onclick=()=>{enabled.clear();opened=null;$('layer-detail').hidden=true;updateList();changed()};
@@ -123,7 +134,9 @@ export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
 
  $('layers-detail-link').setAttribute('href',fr()?'./resilience.html?lang=fr':'./resilience.html');
  const p=new URLSearchParams(location.search).get('layers');
- if(p){for(const k of keys)if(p==='all'&&defs[k].map||p.split(',').includes(k))enabled.add(k);toggle.click()}
+ if(p){for(const k of keys)if(p==='all'&&defs[k].map||p.split(',').includes(k))enabled.add(k);if(!new URLSearchParams(location.search).get('map'))toggle.click()}
+ else try{for(const k of (localStorage.getItem('cpm-layers')??'').split(','))if(keys.includes(k as Key))enabled.add(k as Key)}catch{/* storage blocked */}
+ started=true;
  new MutationObserver(()=>{updateList();$('layers-detail-link').setAttribute('href',fr()?'./resilience.html?lang=fr':'./resilience.html')}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  updateList();
  async function load(){
@@ -136,26 +149,51 @@ export function initLayers(redraw:()=>void,zoom:(lon:number,lat:number)=>void){
  void load();setInterval(load,10*60000);setInterval(()=>{if(!$('layer-controls').hidden)updateList()},60000);
 }
 function xy(lon:number,lat:number,tr:Transform):Point {const [a,b]=project(lon,lat);return [a*tr.scale+tr.x,b*tr.scale+tr.y]}
-function polygon(r:Row,tr:Transform):Path2D|null{
- const g=r.geometry;if(!g||!Array.isArray(g.coordinates))return null;
- const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
- const path=new Path2D();let any=false;
- for(const poly of polys){if(!Array.isArray(poly))continue;for(const ring of poly){if(!Array.isArray(ring))continue;let first=true;for(const coord of ring){if(!Array.isArray(coord)||!Number.isFinite(coord[0])||!Number.isFinite(coord[1]))continue;const [x,y]=xy(coord[0],coord[1],tr);if(first){path.moveTo(x,y);first=false;any=true}else path.lineTo(x,y)}if(!first)path.closePath()}}
- return any?path:null;
+/** Shapes are projected once and kept; each frame only moves them. */
+const worldPaths=new WeakMap<Row,Path2D|null>();
+const screenPaths=new WeakMap<Row,{key:string;path:Path2D}>();
+function worldPath(r:Row):Path2D|null{
+ const known=worldPaths.get(r);if(known!==undefined)return known;
+ const g=r.geometry,c=g?.coordinates as any;let any=false;const path=new Path2D();
+ const rings:unknown[]=!Array.isArray(c)?[]:g!.type==='Polygon'||g!.type==='MultiLineString'?c:g!.type==='MultiPolygon'?c.flat(1):g!.type==='LineString'?[c]:[];
+ const closed=/Polygon/.test(g?.type??'');
+ for(const ring of rings){if(!Array.isArray(ring))continue;let n=0;
+  for(const at of ring){if(!Array.isArray(at)||!Number.isFinite(at[0])||!Number.isFinite(at[1]))continue;const [x,y]=project(at[0],at[1]);if(n++)path.lineTo(x,y);else path.moveTo(x,y)}
+  if(n>1)any=true;if(closed&&n)path.closePath();
+ }
+ const out=any?path:null;worldPaths.set(r,out);return out;
+}
+function screenPath(r:Row,tr:Transform):Path2D|null{
+ const world=worldPath(r);if(!world)return null;
+ const key=tr.scale+'|'+tr.x+'|'+tr.y,old=screenPaths.get(r);if(old?.key===key)return old.path;
+ const path=new Path2D();path.addPath(world,new DOMMatrix([tr.scale,0,0,tr.scale,tr.x,tr.y]));screenPaths.set(r,{key,path});return path;
+}
+/** Markers of one layer that would overlap, gathered into one with a count. Cells are fixed to the
+ *  ground, so groups hold still while the map is dragged and split as it zooms in. */
+interface Point0 {wx:number;wy:number;row:Row}
+interface Group {wx:number;wy:number;rows:Row[]}
+const pointCache=new WeakMap<Row[],Point0[]>();
+const groupCache=new Map<Key,{rows:Row[];scale:number;groups:Group[]}>();
+const CLUSTER_PX=58;
+function points(rows:Row[]):Point0[]{
+ let p=pointCache.get(rows);
+ if(!p){p=[];for(const row of rows)if(Number.isFinite(row.lon)&&Number.isFinite(row.lat)){const [wx,wy]=project(row.lon!,row.lat!);p.push({wx,wy,row})}pointCache.set(rows,p)}
+ return p;
+}
+function groups(k:Key,rows:Row[],scale:number):Group[]{
+ const old=groupCache.get(k);if(old&&old.rows===rows&&old.scale===scale)return old.groups;
+ const cells=new Map<string,Point0[]>(),out:Group[]=[];
+ for(const p of points(rows)){const id=Math.floor(p.wx*scale/CLUSTER_PX)+','+Math.floor(p.wy*scale/CLUSTER_PX);const c=cells.get(id);if(c)c.push(p);else cells.set(id,[p])}
+ for(const c of cells.values()){
+  if(c.length<3)for(const p of c)out.push({wx:p.wx,wy:p.wy,rows:[p.row]});
+  else out.push({wx:c.reduce((a,p)=>a+p.wx,0)/c.length,wy:c.reduce((a,p)=>a+p.wy,0)/c.length,rows:c.map(p=>p.row)});
+ }
+ groupCache.set(k,{rows,scale,groups:out});return out;
 }
 // Different data types have different visual grammars. Motion is illustrative,
 // never a claim about a physical flow direction, traffic speed or fire spread.
 function halo(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,color:string,alpha:string){
  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color+alpha);g.addColorStop(.55,color+'22');g.addColorStop(1,color+'00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
-}
-function linePath(r:Row,tr:Transform):Path2D|null{
- const g=r.geometry;if(!g||!Array.isArray(g.coordinates))return null;
- const lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
- const p=new Path2D();let valid=false;
- for(const line of lines){if(!Array.isArray(line))continue;let n=0;
-  for(const c of line){if(!Array.isArray(c)||!Number.isFinite(c[0])||!Number.isFinite(c[1]))continue;const [x,y]=xy(c[0],c[1],tr);if(n++)p.lineTo(x,y);else p.moveTo(x,y)}
-  if(n>1)valid=true;
- }return valid?p:null;
 }
 export function layersMoving(){return (enabled.has('water')&&fresh('water'))||(enabled.has('fires')&&fresh('fires'))||(enabled.has('roads')&&fresh('roads'))||(enabled.has('roadsQc')&&fresh('roadsQc'))}
 export function drawLayerFields(ctx:CanvasRenderingContext2D,tr:Transform){
@@ -176,28 +214,36 @@ export function drawLayerFields(ctx:CanvasRenderingContext2D,tr:Transform){
  if(enabled.has('warnings')&&shown('warnings'))for(const r of layers.warnings?.rows??[]){
   if(/^(ended|cancell?ed)$/i.test(String(r.properties?.status_en??'')))continue;
   if(Date.parse(String(r.properties?.expiration_datetime??''))<=Date.now())continue;
-  const p=polygon(r,tr);if(!p)continue;
+  const p=screenPath(r,tr);if(!p)continue;
   const color=String(r.properties?.risk_colour_en??'').toLowerCase();const stroke=color==='red'?'#b52b30':color==='orange'?'#d06b22':color==='yellow'?'#b89012':'#b15c35';
   ctx.fillStyle=stroke+'22';ctx.strokeStyle=stroke+'bb';ctx.lineWidth=1.15;ctx.fill(p,'evenodd');ctx.setLineDash([4,3]);ctx.stroke(p);ctx.setLineDash([]);hitAreas.push({path:p,row:r});
  }
  ctx.restore();
 }
 export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number,reduced:boolean){
- hitPoints=[];hitRoads=[];if(!enabled.size){ctx.canvas.dataset.layerMarkers='0';ctx.canvas.dataset.roadSegments='0';ctx.canvas.dataset.alertAreas='0';return;}
+ hitPoints=[];hitRoads=[];hitGroups=[];if(!enabled.size){ctx.canvas.dataset.layerMarkers='0';ctx.canvas.dataset.roadSegments='0';ctx.canvas.dataset.alertAreas='0';return;}
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- const seen=new Set<string>();
+ let shapesDrawn=0;
  for(const k of keys){if(k==='warnings'||!enabled.has(k)||!defs[k].map||!shown(k))continue;
-  const now=fresh(k),still=reduced||!now,full=now?1:FAINT;ctx.globalAlpha=full;
-  for(const r of layers[k]?.rows??[]){
-   if(!Number.isFinite(r.lon)||!Number.isFinite(r.lat))continue;
-   const [x,y]=xy(r.lon!,r.lat!,tr);
-   if(k==='roads'||k==='roadsQc'){
-    const p=linePath(r,tr);
-    if(p){const major=/major|severe/i.test(r.severity??'');ctx.strokeStyle='#f4f1e9';ctx.lineWidth=5;ctx.stroke(p);ctx.strokeStyle=major?'#b25444':'#895793';ctx.lineWidth=2.4;ctx.setLineDash([5,4]);ctx.lineDashOffset=still?0:-(time/120)%9;ctx.stroke(p);ctx.setLineDash([]);ctx.lineDashOffset=0;hitRoads.push({path:p,row:r,key:k});continue}
+  const now=fresh(k),still=reduced||!now,full=now?1:FAINT,rows=layers[k]?.rows??[];ctx.globalAlpha=full;
+  if(k==='roads'||k==='roadsQc')for(const r of rows){
+   const p=screenPath(r,tr);if(!p)continue;
+   const major=/major|severe/i.test(r.severity??'');ctx.strokeStyle='#f4f1e9';ctx.lineWidth=5;ctx.stroke(p);ctx.strokeStyle=major?'#b25444':'#895793';ctx.lineWidth=2.4;ctx.setLineDash([5,4]);ctx.lineDashOffset=still?0:-(time/120)%9;ctx.stroke(p);ctx.setLineDash([]);ctx.lineDashOffset=0;hitRoads.push({path:p,row:r,key:k});
+  }
+  // Different layers' groups over one city sit side by side instead of on top of each other.
+  const turn=keys.indexOf(k)*2.4,dx=Math.cos(turn)*9,dy=Math.sin(turn)*9;
+  for(const g of groups(k,rows,tr.scale)){
+   const many=g.rows.length>1,x=g.wx*tr.scale+tr.x+(many?dx:0),y=g.wy*tr.scale+tr.y+(many?dy:0);
+   if(x< -20||y< -20||x>innerWidth+20||y>innerHeight+20)continue;
+   shapesDrawn++;
+   if(many){
+    const worst=k==='air'?Math.max(...g.rows.map(r=>r.aqhi??0)):0,color=k==='air'?(worst>=7?'#b13d37':worst>=4?'#bd8a2d':'#558745'):defs[k].color,radius=Math.min(17,9+Math.log10(g.rows.length)*3.4);
+    // Hollow, so groups stay in the background and outages, which are solid, stand out.
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=page(.9);ctx.fill();ctx.fillStyle=color+'26';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=theme.dark?'#ece6d8':color;ctx.font='600 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(g.rows.length),x,y+.5);ctx.textBaseline='alphabetic';
+    hitGroups.push({x,y,r:radius+3,key:k,rows:g.rows});continue;
    }
-   if(x<0||y<0||x>innerWidth||y>innerHeight)continue;
-   const spacing=k==='water'?20:k==='fires'?22:15;
-   const cell=k+':'+Math.floor(x/spacing)+','+Math.floor(y/spacing);if(seen.has(cell))continue;seen.add(cell);
+   const r=g.rows[0];
    const phase=still?.4:((time/2600+(r.lon!+180)*.137)%1);
    let color=defs[k].color;
    if(k==='water'){
@@ -224,17 +270,27 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number
  }
  ctx.restore();
  const canvas=ctx.canvas;
- canvas.dataset.layerMarkers=String(hitPoints.length);
+ canvas.dataset.layerMarkers=String(shapesDrawn);
+ canvas.dataset.layerGroups=String(hitGroups.length);
  canvas.dataset.roadSegments=String(hitRoads.length);
  canvas.dataset.alertAreas=String(hitAreas.length);
 }
+export const isLayerOn=(key:string)=>enabled.has(key as Key);
+export function setLayer(key:string,on:boolean){if(on)enabled.add(key as Key);else enabled.delete(key as Key);updateList();changed()}
 /** Turn one layer on and show the layer panel, from a link elsewhere on the page. */
 export function openLayer(key:string){
  if(!keys.includes(key as Key))return;
  enabled.add(key as Key);updateList();changed();
  $('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');
 }
+/** What a group under the pointer holds. */
+export function layerTip(x:number,y:number):string|null{
+ const g=hitGroups.find(g=>Math.hypot(x-g.x,y-g.y)<g.r);
+ return g?'<strong>'+g.rows.length+' · '+label(g.key)+'</strong><span>'+t('Click to zoom in','Cliquez pour agrandir')+'</span>':null;
+}
 export function layerClick(x:number,y:number):boolean{
+ const group=hitGroups.find(g=>Math.hypot(x-g.x,y-g.y)<g.r);
+ if(group){const lon=group.rows.map(r=>r.lon!),lat=group.rows.map(r=>r.lat!);zoomTo(Math.min(...lon),Math.min(...lat),Math.max(...lon),Math.max(...lat));return true}
  let best:typeof hitPoints[number]|undefined,d=9;for(const p of hitPoints){const n=Math.hypot(x-p.x,y-p.y);if(n<d){best=p;d=n}}
  if(best){detail(best.key,best.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}
  hitCtx.lineWidth=14;for(const p of hitRoads){if(hitCtx.isPointInStroke(p.path,x,y)){detail(p.key,p.row);$('layer-controls').hidden=false;$('weather-controls').hidden=true;$('layers-toggle').setAttribute('aria-expanded','true');return true}}

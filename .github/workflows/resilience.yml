@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/roadwork_quebec.py', 'pipeline/demand.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/branch.sh', '.github/workflows/resilience.yml']
+    paths: ['pipeline/resilience.py', 'pipeline/resilience_extra.py', 'pipeline/historical_disasters.py', 'pipeline/roadwork_quebec.py', 'pipeline/demand.py', 'pipeline/geomet.py', 'pipeline/feedkit.py', 'pipeline/catalogue.json', 'pipeline/branch.sh', '.github/workflows/resilience.yml']
 
 permissions:
   contents: read

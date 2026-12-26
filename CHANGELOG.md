@@ -1,6 +1,15 @@
 # Changelog
 
-## 2026-12-26: utility coverage and national overview (not merged)
+## 2026-12-26: one map, local report, weather maps (not merged)
+- Search takes a province, a town or a postal code, in English or French.
+- Layer markers group by zoom and stay under the outages. Shapes are projected once, so thousands of observations stay quick.
+- The address keeps the position, layers, weather map and colours; layers and saved places stay on the device.
+- Dark colours for the map page, province and territory names, a key to the marks, and counts of what is on screen.
+- The traced place is a local report with a chosen radius. Places served by a utility that isn't connected say "We can't see outages here".
+- Forecast maps from Environment Canada (temperature, wind, gusts, precipitation, type, snow, freezing risk) with a 48-hour timeline, the model run and the official colour scale. Radar and stations are labelled as measured. Closer in, sharper images are requested.
+- The resilience page links to the main map instead of drawing a second one.
+
+## 2026-12-26: utility coverage and national overview (pull request 11, not merged)
 - Inventory of electricity distributors in every province and territory (`pipeline/utilities.json`), with customer counts and where they come from. Coverage is now stated as a share of customers, on the home panel, in Outages, on the status page and in DATA_SOURCES.md.
 - Coverage map with four levels, and the towns served by utilities that aren't connected. Tracing a place in one of them says so instead of "none listed".
 - The home panel is a national overview built only from collected data. Provinces without a feed say so in the chart; they never show a zero.

@@ -1,6 +1,6 @@
-import { initWeather, drawWeather, weatherMoving } from './weather';
+import { initWeather, drawWeather, outagesShown, weatherMoving, weatherView } from './weather';
 import { initLocalConditions, onLocalConditions, warningsAt, warningsStatus, weatherAt } from './local';
-import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick, openLayer } from './layers';
+import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick, layerTip, openLayer, setView } from './layers';
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/500.css';
 import './styles.css';
@@ -14,7 +14,10 @@ import { addStretch, distanceTo, EARTH_KM, Grid, measure, pointAt, polyline, typ
 import { coverageOf, LEVELS, unconnectedAt, UTILITIES, type Level } from './coverage';
 import { alertGroups, change, incidents, layerState, trendChart, type AlertGroup, type Layers } from './dashboard';
 import { ageText, chip, noteTexts, reasonText, timesText, type Status } from './freshness';
+import { dropPlace, keepPlace, keptPlaces, provider, scopeTag, surroundings } from './report';
 import { loadResilience } from './resilience-feed';
+import { PlaceIndex, POSTAL } from './places';
+import { ink, initTheme, muted, page, setTheme, theme } from './theme';
 import { covered, covers, instant, loadLive, provinceStatus, provinceTime, sourceStatus, stampIn, tally, type GridEvent, type Live, type Tally } from './live';
 import { project, unproject } from './projection';
 import { dateLabel, hourLabel, monthName, text, type Key, type Lang } from './strings';
@@ -64,11 +67,6 @@ interface Trace {
 }
 
 const CELL = 4; // CSS px per field cell
-const PAGE: [number, number, number] = [244, 241, 233]; // the page: also the sea and lakes
-// Canada is a solid shape a shade darker than the page, so coasts and islands read as land
-// rather than as hairlines. Fields fade into it.
-const PAPER: [number, number, number] = [232, 227, 214];
-const INK: [number, number, number] = [36, 34, 31];
 const FLY_MS = 1400;
 const DRAW_MS = 1000;
 const RIPPLE_MS = 700;
@@ -166,12 +164,7 @@ function viewFromUrl(): View {
 function writeUrl() {
   const p = new URLSearchParams();
   if (state.trace) {
-    const { fsa } = state.trace;
-    if (fsa.away === undefined) p.set('at', fsa.code);
-    else {
-      const [lon, lat] = unproject(fsa.p[0], fsa.p[1]);
-      p.set('at', `${lat.toFixed(4)},${lon.toFixed(4)}`);
-    }
+    p.set('at', placeText(state.trace.fsa));
   }
   else {
     if (state.view === 'plants') p.set('heat', 'plants');
@@ -185,7 +178,10 @@ function writeUrl() {
   p.set('day', `${String(state.month + 1).padStart(2, '0')}-${String(state.day).padStart(2, '0')}`);
   p.set('hour', String(state.hour));
   const existing = new URLSearchParams(location.search);
-  for (const key of ['weather','layers']) { const val = existing.get(key); if (val) p.set(key,val); }
+  const camera = cameraText();
+  if (camera) p.set('map', camera);
+  if (theme.dark) p.set('theme', 'dark');
+  for (const key of ['weather','weatherMode','layers']) { const val = existing.get(key); if (val) p.set(key,val); }
   if (state.lang === 'fr') p.set('lang', 'fr');
   history.replaceState(null, '', `?${p}`);
 }
@@ -490,9 +486,9 @@ function retailField(): OffscreenCanvas {
 
 function paint(img: ImageData, i: number, [r, g, b]: number[], a: number) {
   // Pre-blend with the paper so the field stays soft where it fades out.
-  img.data[i * 4] = PAPER[0] * (1 - a) + r * a;
-  img.data[i * 4 + 1] = PAPER[1] * (1 - a) + g * a;
-  img.data[i * 4 + 2] = PAPER[2] * (1 - a) + b * a;
+  img.data[i * 4] = theme.land[0] * (1 - a) + r * a;
+  img.data[i * 4 + 1] = theme.land[1] * (1 - a) + g * a;
+  img.data[i * 4 + 2] = theme.land[2] * (1 - a) + b * a;
   img.data[i * 4 + 3] = 255;
 }
 
@@ -530,7 +526,7 @@ function getHatch(): CanvasPattern {
   const c = new OffscreenCanvas(8 * dpr, 8 * dpr);
   const g = c.getContext('2d')!;
   g.scale(dpr, dpr);
-  g.strokeStyle = 'rgba(36, 34, 31, 0.13)';
+  g.strokeStyle = ink(0.13);
   g.lineWidth = 1;
   g.beginPath();
   g.moveTo(0, 8); g.lineTo(8, 0);
@@ -555,7 +551,7 @@ function levelFill(level: Level): CanvasPattern | string {
     g.fillStyle = 'rgba(47, 100, 70, 0.6)'; g.beginPath(); g.arc(size / 2, size / 2, 1.1, 0, Math.PI * 2); g.fill();
   } else {
     if (level === 'notices') { g.fillStyle = 'rgba(191, 136, 38, 0.2)'; g.fillRect(0, 0, size, size); }
-    g.strokeStyle = level === 'notices' ? 'rgba(138, 90, 0, 0.55)' : 'rgba(36, 34, 31, 0.3)';
+    g.strokeStyle = level === 'notices' ? 'rgba(138, 90, 0, 0.55)' : ink(0.3);
     g.beginPath(); g.moveTo(0, size); g.lineTo(size, 0); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(size - 2, size + 2); g.lineTo(size + 2, size - 2); g.stroke();
   }
   const pattern = ctx.createPattern(c, 'repeat')!;
@@ -590,15 +586,15 @@ function drawMissingTowns(dpr: number) {
     for (const [name, lon, lat] of u.towns) {
       const p = project(lon, lat), px = p[0] * scale + x, py = p[1] * scale + y;
       if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
-      ctx.fillStyle = 'rgb(244 241 233)';
-      ctx.strokeStyle = 'rgb(36 34 31)';
+      ctx.fillStyle = page();
+      ctx.strokeStyle = ink();
       ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.rect(px - 3.5, py - 3.5, 7, 7); ctx.fill(); ctx.stroke();
       if (farOut()) continue;
       const w = ctx.measureText(name).width, box: Box = [px + 6, py - 7, px + 10 + w, py + 7];
       if (labels.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       labels.push(box);
-      halo(name, px + 8, py, [36, 34, 31]);
+      halo(name, px + 8, py, theme.ink);
     }
   }
 }
@@ -662,13 +658,49 @@ function noteCamera() {
   lastCamera = camera;
   lastMove = performance.now();
   clearTimeout(settleTimer);
-  settleTimer = window.setTimeout(request, SETTLE_MS + 20);
+  settleTimer = window.setTimeout(() => { request(); settled(); }, SETTLE_MS + 20);
+}
+
+/** The point of the map in the middle of the space the panel leaves free. */
+const middle = (): [number, number] => { const m = margins(); return [(m.left + innerWidth - m.right) / 2, (m.top + innerHeight - m.bottom) / 2]; };
+/** "zoom/latitude/longitude" once someone has moved the map away from where the page puts it, so
+ *  a shared link opens on the same view. Empty otherwise. */
+function cameraText(): string {
+  if (!shapes.length || flight) return '';
+  const to = target(), at = state.transform, [cx, cy] = middle();
+  const world = (tr: Transform): [number, number] => [(cx - tr.x) / tr.scale, (cy - tr.y) / tr.scale];
+  const here = world(at), there = world(to);
+  if (Math.abs(at.scale / to.scale - 1) < 0.02 && Math.hypot(here[0] - there[0], here[1] - there[1]) * at.scale < 24) return '';
+  const [lon, lat] = unproject(here[0], here[1]);
+  return `${zoomK().toFixed(2)}/${lat.toFixed(3)}/${lon.toFixed(3)}`;
+}
+/** Put the map where a shared link says. */
+function openCamera(text: string | null): boolean {
+  const [zoom, lat, lon] = (text ?? '').split('/').map(Number);
+  if (!(zoom >= 0.5 && zoom <= 300 && Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return false;
+  const [px, py] = project(lon, lat), [cx, cy] = middle(), scale = homeView.scale * zoom;
+  flight = null;
+  state.transform = { scale, x: cx - px * scale, y: cy - py * scale };
+  request();
+  return true;
+}
+/** Once the map stops: remember the view in the address and recount what is on screen. */
+function settled() {
+  if (cameraMoving() || flight) return;
+  writeUrl();
+  setView(state.transform, inViewText());
+  weatherView(state.transform);
+}
+/** Outages and planned work on screen, for the layer panel. */
+function inViewText(): string {
+  if (!live) return '';
+  const { scale, x, y } = state.transform;
+  const seen = (e: GridEvent) => { const px = e.p[0] * scale + x, py = e.p[1] * scale + y; return px >= 0 && py >= 0 && px <= innerWidth && py <= innerHeight; };
+  const sum = tally(live.outages.filter(seen));
+  return t(current() ? 'inViewOutages' : 'inViewOld', { outages: fmtNumber(sum.outages), customers: fmtNumber(sum.customers), planned: fmtNumber(upcoming().filter(seen).length) });
 }
 const landPath = () => (detailed() ? base!.country : country);
 const provincePath = (s: Shape) => (detailed() && base!.provinces.get(s.province.code)) || s.path;
-const WATER = rgb(PAGE); // sea and lakes are the page
-const LAND = rgb(PAPER);
-const COAST = 'rgba(36, 34, 31, 0.16)';
 
 /** Canada as one filled shape, cached until the camera moves. */
 let landKey = '';
@@ -688,7 +720,7 @@ function landLayer(): OffscreenCanvas {
   g.lineJoin = 'round';
   g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
   // Stroked in its own colour too, which closes hairline gaps between provincial outlines.
-  g.fillStyle = g.strokeStyle = LAND;
+  g.fillStyle = g.strokeStyle = rgb(theme.land);
   g.lineWidth = 0.8 / (scale * dpr);
   g.fill(path);
   g.stroke(path);
@@ -714,13 +746,42 @@ function bordersLayer(): OffscreenCanvas {
   g.setTransform(scale * dpr, 0, 0, scale * dpr, x * dpr, y * dpr);
   g.lineJoin = g.lineCap = 'round';
   g.lineWidth = 1.1 / scale;
-  g.strokeStyle = WATER;
+  g.strokeStyle = page();
   for (const sh of shapes) g.stroke(provincePath(sh));
   bordersKey = key;
   return bordersCanvas;
 }
 
 /** Lakes (and rivers, closer in) over the land, ranked so only the important ones show far out. */
+const LABELS: Record<string, [number, number]> = {
+  BC: [-124.4, 54.4], AB: [-114.8, 55], SK: [-106, 54.2], MB: [-97.4, 55.2], ON: [-86.6, 50.7], QC: [-72.4, 52.4], NB: [-66.4, 46.6],
+  NS: [-63.2, 45.15], PE: [-62.6, 46.85], NL: [-61.3, 53.5], YT: [-135.6, 63.5], NT: [-120.4, 64.4], NU: [-95.8, 65.3],
+};
+/** Province and territory names under the marks: in full where they fit, else their two letters. */
+function drawProvinceLabels() {
+  const { scale, x, y } = state.transform, k = zoomK();
+  if (k > 14) return;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `500 ${k > 2.5 ? 13 : 11}px Newsreader, Georgia, serif`;
+  ctx.fillStyle = ink(theme.dark ? 0.5 : 0.42);
+  const left = isWide() ? margins().left - 40 : 0;
+  let drawn = 0;
+  for (const s of shapes) {
+    const at = LABELS[s.province.code];
+    if (!at) continue;
+    const p = project(at[0], at[1]), px = p[0] * scale + x, py = p[1] * scale + y;
+    if (px < left || py < 60 || px > innerWidth || py > innerHeight) continue;
+    const name = provinceName(s.province.code).toUpperCase(), room = (s.bounds[2] - s.bounds[0]) * scale;
+    ctx.letterSpacing = '1.5px';
+    ctx.fillText(ctx.measureText(name).width < room * 0.62 ? name : s.province.code, px, py);
+    drawn++;
+  }
+  ctx.letterSpacing = '0px';
+  ctx.textAlign = 'start';
+  canvas.dataset.provinceLabels = String(drawn);
+}
+
 function drawWater(dpr: number) {
   if (!base) return;
   const k = zoomK();
@@ -728,8 +789,8 @@ function drawWater(dpr: number) {
   inWorld(dpr);
   const lakeRank = k < 1.8 ? 2 : k < 4 ? 5 : k < 10 ? 8 : 12;
   // Lakes are cut out of the land in the page's colour; closer in, a faint shore sharpens them.
-  ctx.fillStyle = WATER;
-  ctx.strokeStyle = COAST;
+  ctx.fillStyle = page();
+  ctx.strokeStyle = ink(0.16);
   ctx.lineWidth = 0.6 / scale;
   base.lakes.forEach((path, rank) => {
     if (!path || rank > lakeRank) return;
@@ -765,12 +826,12 @@ function drawCities(taken: Box[]) {
     taken.push(box);
     ctx.beginPath();
     ctx.arc(sx, sy, 2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(36, 34, 31, 0.5)';
+    ctx.fillStyle = ink(0.5);
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = rgb(PAPER, 0.9);
+    ctx.strokeStyle = rgb(theme.land, 0.9);
     ctx.strokeText(c.name, sx + 6, sy);
-    ctx.fillStyle = 'rgb(107 101 91)';
+    ctx.fillStyle = muted();
     ctx.fillText(c.name, sx + 6, sy);
   }
 }
@@ -787,7 +848,7 @@ function draw(time = performance.now()) {
   canvas.dataset.cameraScale=String(scale);
   canvas.dataset.cameraX=String(state.transform.x);canvas.dataset.cameraY=String(state.transform.y);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = WATER;
+  ctx.fillStyle = page();
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   // Canada alone, on the page: a solid shape, with the fields and borders drawn over it.
@@ -855,16 +916,22 @@ function draw(time = performance.now()) {
   ctx.drawImage(bordersLayer(), 0, 0);
   inWorld(dpr);
   ctx.lineWidth = 1.6 / scale;
-  ctx.strokeStyle = 'rgb(36 34 31)';
+  ctx.strokeStyle = ink();
   for (const s of shapes) if (isActive(s)) ctx.stroke(provincePath(s));
 
   let taken: Box[] = [];
+  if (!state.trace) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawProvinceLabels(); inWorld(dpr); }
+  // Weather and the other layers go under the outages, which must stay readable whatever is on.
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawWeather(ctx, state.transform, time, reducedMotion, landLayer);
+  drawLayers(ctx, state.transform, time, reducedMotion);
+  inWorld(dpr);
   if (state.view === 'power' || state.view === 'outages' || state.trace || state.event) {
     const mapCoverage = state.coverage && state.view === 'outages' && !state.trace && !state.event;
     if (mapCoverage) drawMissingTowns(dpr);
     else {
       drawWires(time, dpr);
-      drawEvents(time, dpr);
+      if (outagesShown()) drawEvents(time, dpr);
     }
     drawSelected(time, dpr);
     drawRipples(time, dpr);
@@ -874,8 +941,6 @@ function draw(time = performance.now()) {
     if (state.view === 'plants') drawDots();
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawWeather(ctx, state.transform, time, reducedMotion);
-  drawLayers(ctx, state.transform, time, reducedMotion);
   drawCities(taken);
 }
 
@@ -970,7 +1035,7 @@ function drawRipples(time: number, dpr: number) {
     ctx.beginPath();
     ctx.arc(sx, sy, 4 + 22 * easeOut(u), 0, Math.PI * 2);
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = rgb(INK, 0.6 * (1 - u));
+    ctx.strokeStyle = rgb(theme.ink, 0.6 * (1 - u));
     ctx.stroke();
   }
 }
@@ -1063,11 +1128,11 @@ function drawTrace(trace: Trace, time: number, dpr: number): Box[] {
   const [hx, hy] = toScreen(trace.fsa.p);
   ctx.beginPath();
   ctx.arc(hx, hy, 11, 0, Math.PI * 2);
-  ctx.fillStyle = rgb(INK, 0.1);
+  ctx.fillStyle = rgb(theme.ink, 0.1);
   ctx.fill();
   ctx.beginPath();
   ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
-  ctx.fillStyle = rgb(INK);
+  ctx.fillStyle = rgb(theme.ink);
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = '#fff';
@@ -1092,7 +1157,7 @@ function drawLabels(trace: Trace, alpha: number): Box[] {
   const place = trace.fsa.code;
   taken.push([hx - 12, hy - 12, hx + 12, hy + 12]);
   const placeBox: Box = [hx + 12, hy - 10, hx + 12 + ctx.measureText(place).width, hy + 10];
-  halo(place, placeBox[0], hy, INK);
+  halo(place, placeBox[0], hy, theme.ink);
   taken.push(placeBox);
   for (const s of trace.sources) {
     const [sx, sy] = toScreen(s.plant.p);
@@ -1119,13 +1184,13 @@ function drawLabels(trace: Trace, alpha: number): Box[] {
     const img = iconImage(s.plant.fuel);
     const cy = (box[1] + box[3]) / 2;
     if (img.complete && img.naturalWidth) {
-      ctx.fillStyle = 'rgba(244, 241, 233, 0.9)';
+      ctx.fillStyle = page(0.9);
       ctx.beginPath();
       ctx.arc(box[0] + 6.5, cy, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.drawImage(img, box[0], cy - 6.5, 13, 13);
     }
-    halo(name, box[0] + 17, cy, INK);
+    halo(name, box[0] + 17, cy, theme.ink);
   }
   ctx.globalAlpha = 1;
   return taken;
@@ -1133,7 +1198,7 @@ function drawLabels(trace: Trace, alpha: number): Box[] {
 
 function halo(label: string, x: number, y: number, col: readonly number[]) {
   ctx.lineWidth = 3.5;
-  ctx.strokeStyle = 'rgba(244, 241, 233, 0.94)';
+  ctx.strokeStyle = page(0.94);
   ctx.strokeText(label, x, y);
   ctx.fillStyle = rgb(col, 0.92);
   ctx.fillText(label, x, y);
@@ -1321,8 +1386,8 @@ function drawEvents(time: number, dpr: number) {
   }
   ctx.setLineDash([3, 2.5]);
   ctx.lineWidth = 1.4;
-  ctx.strokeStyle = rgb([107, 101, 91], 0.95 * faded);
-  ctx.fillStyle = `rgba(244, 241, 233, ${0.75 * faded})`;
+  ctx.strokeStyle = muted(0.95 * faded);
+  ctx.fillStyle = page(0.75 * faded);
   for (const e of doubtful()) {
     const [px, py] = at(e);
     if (px < -20 || py < -20 || px > innerWidth + 20 || py > innerHeight + 20) continue;
@@ -1372,7 +1437,7 @@ function drawSelected(time: number, dpr: number) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const px = e.p[0] * scale + x, py = e.p[1] * scale + y;
   ctx.setLineDash([]);
-  ctx.strokeStyle = 'rgb(36 34 31)';
+  ctx.strokeStyle = ink();
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.arc(px, py, eventRadius(e) + 6 + (reducedMotion ? 0 : Math.sin(time / 300) * 1.5), 0, Math.PI * 2);
@@ -1380,13 +1445,13 @@ function drawSelected(time: number, dpr: number) {
   if (checkedAt) {
     const cx = checkedAt[0] * scale + x, cy = checkedAt[1] * scale + y;
     ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = 'rgba(36, 34, 31, 0.6)';
+    ctx.strokeStyle = ink(0.6);
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(cx, cy);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgb(36 34 31)';
+    ctx.fillStyle = ink();
     ctx.beginPath();
     ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
     ctx.fill();
@@ -1485,7 +1550,7 @@ function updateFeedBadge() {
 function refreshFeeds() {
   loadResilience().then((d) => { feeds = d.layers as Layers; }).catch(() => { /* what was read before stays, with its age */ }).finally(() => {
     feedsTried = true;
-    if (state.view === 'power' && !state.trace && !state.event) render();
+    if ((state.view === 'power' || state.trace) && !state.event) keepScroll(render);
   });
 }
 
@@ -1497,7 +1562,8 @@ function refreshLive() {
       live = l;
       if(state.event){const old=state.event;const found=(old.kind==='outage'?[...l.outages,...l.unconfirmed]:l.planned).find(e=>old.id?e.id===old.id:e.utility===old.utility&&e.start===old.start&&Math.abs(e.lon-old.lon)<.0001&&Math.abs(e.lat-old.lat)<.0001);if(found)state.event=found;}
     }
-    if (initial && state.view === 'outages' && !state.trace && !state.event) flyTo(target());
+    if (initial && state.view === 'outages' && !state.trace && !state.event && !params.get('map')) flyTo(target());
+    setView(state.transform, inViewText());
     render();
     updateFeedBadge();
   });
@@ -1767,7 +1833,7 @@ function startTrace(fsa: Fsa, from?: [number, number]) {
   state.focus = null;
   state.trace = computeTrace(fsa);
   state.message = null;
-  rememberPlace(fsa.code);
+  rememberPlace(placeText(fsa));
   if (sheet() === 'min') setSheet('mid');
   ripples.push({ p: from ?? fsa.p, start: performance.now() });
   flyTo(target());
@@ -1895,11 +1961,6 @@ const fmtGW = (mw: number) => (mw >= 1000 ? `${(mw / 1000).toFixed(mw >= 10000 ?
 const pct = (v: number) => { const sign = state.lang === 'fr' ? '\u00a0%' : '%'; return v > 0 && v < 0.01 ? `<1${sign}` : `${Math.round(v * 100)}${sign}`; };
 const fmtKm = (km: number) => `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString(locale())} km`;
 const money = (v: number) => v.toLocaleString(locale(), { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
-const supplierName = (code: string) => {
-  const name = SUPPLIER[code]?.name;
-  if (!name) return '—';
-  return name === 'supplierON' || name === 'supplierAB' ? t(name) : name;
-};
 
 function dateControl() {
   const iso = `2026-${String(state.month + 1).padStart(2, '0')}-${String(state.day).padStart(2, '0')}`;
@@ -2094,7 +2155,7 @@ function renderPower() {
     ${changeText()}
     <p class="home-ask">${t('homeHeadline')}</p>
     <form id="home-form" class="home-search" novalidate>
-      <input id="home-input" autocomplete="postal-code" spellcheck="false" maxlength="7" placeholder="${t('homePlaceholder')}" aria-label="${t('homePlaceholder')}">
+      <input id="home-input" autocomplete="off" list="place-list" spellcheck="false" maxlength="60" placeholder="${t('homePlaceholder')}" aria-label="${t('homePlaceholder')}">
       <button type="submit">${t('homeTrace')}</button>
     </form>
     <button type="button" class="link-button home-locate" id="home-locate"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>${t('homeLocate')}</button>
@@ -2147,30 +2208,48 @@ const SAVED = 'cpm-place';
 function savedPlace(): string | null { try { return localStorage.getItem(SAVED); } catch { return null; } }
 function rememberPlace(code: string | null) { try { if (code) localStorage.setItem(SAVED, code); else localStorage.removeItem(SAVED); } catch { /* storage blocked */ } }
 
-/** The last place the person traced: a one-glance daily check. */
-function myPlace(): string {
-  const code = savedPlace();
-  const fsa = code && grid ? fsaFromInput(code) : null;
-  if (!fsa) return '';
-  let status = '';
-  const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
-  if (live && (gap || provinceStatus(live, fsa.province) === 'none')) status = t('myPlaceNoCoverage');
-  else if (live && !covered(live, fsa.province)) status = t('myPlaceOld', { age: ageText(live.updated, state.lang) });
-  else if (live) {
-    const near = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM <= 25;
-    const out = live.outages.filter(near).length, planned = upcoming().filter(near).length;
-    status = (out ? (out === 1 ? t('myPlaceOut1') : t('myPlaceOut', { n: fmtNumber(out) })) : t('myPlaceClear')) + (planned ? ' ' + t('myPlacePlanned', { n: fmtNumber(planned) }) : '');
-  }
+/** What `at=` in the address holds: a postal area, or the point that was clicked. */
+function placeText(fsa: Fsa): string {
+  if (fsa.away === undefined) return fsa.code;
   const [lon, lat] = unproject(fsa.p[0], fsa.p[1]);
-  const fr = state.lang === 'fr';
-  const w = weatherAt(lon, lat, fr);
-  const alerts = warningsAt(lon, lat, fr);
-  const weather = w ? ` ${w.temp != null ? Math.round(w.temp) + '°' : ''} ${w.condition}`.trim() : '';
-  return `<div class="my-place"><span class="label">${t('myPlace')}</span>
-    <button type="button" class="pill open" id="open-saved">${t('myPlaceOpen')} →</button>
-    <strong>${fsa.code}${fsa.city ? ` · ${fsa.city}` : ''}${weather ? ` · ${weather}` : ''}</strong>
-    <p>${status}${alerts?.length ? ` <span style="color:#7c2d1d">${t('localAlert', { name: alerts.map((a) => a.name).join(', ') })}</span>` : ''} <button type="button" class="link-button" id="forget-saved">${t('myPlaceForget')}</button></p></div>`;
+  return `${lat.toFixed(4)},${lon.toFixed(4)}`;
 }
+function placeFrom(at: string): Fsa | null {
+  const point = at.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+  return point ? placeAt(project(Number(point[2]), Number(point[1]))) : fsaFromInput(at);
+}
+const placeName = (fsa: Fsa) => `${fsa.city || provinceName(fsa.province)} (${fsa.code})`;
+
+/** The places kept on this device, or the last one traced: a one-glance daily check. */
+function myPlace(): string {
+  const last = savedPlace(), kept = keptPlaces();
+  const list = (kept.length ? kept : last ? [{ at: last, label: '' }] : []).map((k) => ({ ...k, fsa: grid ? placeFrom(k.at) : null }));
+  return list.map(({ at, label, fsa }) => {
+    if (!fsa) return '';
+    const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
+    let status = '';
+    if (live && (gap || provinceStatus(live, fsa.province) === 'none')) status = t('myPlaceNoCoverage');
+    else if (live && !covered(live, fsa.province)) status = t('myPlaceOld', { age: ageText(live.updated, state.lang) });
+    else if (live) {
+      const near = (e: GridEvent) => kmTo(fsa, e) <= radius;
+      const out = live.outages.filter(near).length, planned = upcoming().filter(near).length;
+      status = (out ? (out === 1 ? t('myPlaceOut1', { km: String(radius) }) : t('myPlaceOut', { n: fmtNumber(out), km: String(radius) })) : t('myPlaceClear', { km: String(radius) })) + (planned ? ' ' + t('myPlacePlanned', { n: fmtNumber(planned) }) : '');
+    }
+    const [lon, lat] = unproject(fsa.p[0], fsa.p[1]), fr = state.lang === 'fr';
+    const w = weatherAt(lon, lat, fr), alerts = warningsAt(lon, lat, fr);
+    const weather = w ? ` ${w.temp != null ? Math.round(w.temp) + '°' : ''} ${w.condition}`.trim() : '';
+    return `<div class="my-place"><span class="label">${t(kept.length ? 'myPlace' : 'lastPlace')}</span>
+      <button type="button" class="pill open" data-open-place="${escaped(at)}">${t('myPlaceOpen')} →</button>
+      <strong>${escaped(label || placeName(fsa))}${weather ? ` · ${weather}` : ''}</strong>
+      <p>${status}${alerts?.length ? ` <span class="place-alert">${t('localAlert', { name: alerts.map((a) => a.name).join(', ') })}</span>` : ''} <button type="button" class="link-button" data-forget-place="${escaped(at)}">${t('myPlaceForget')}</button></p></div>`;
+  }).join('');
+}
+
+const kmTo = (fsa: Fsa, e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM;
+/** How far around a place to look, and how much power a home uses, both kept on this device. */
+const RADII = [5, 10, 25, 50, 100], USES = [500, 1000, 2000];
+const kept = (key: string, allowed: number[], fallback: number) => { try { const v = Number(localStorage.getItem(key)); return allowed.includes(v) ? v : fallback; } catch { return fallback; } };
+let radius = kept('cpm-radius', RADII, 25), monthly = kept('cpm-kwh', USES, 1000);
 
 /** Weather and Environment Canada alerts at a traced place. */
 function localConditions(fsa: Fsa): string {
@@ -2187,7 +2266,7 @@ function localConditions(fsa: Fsa): string {
        ${w.low12 != null && w.gust12 != null ? `<div>${t('localNext', { low: String(Math.round(w.low12)), gust: String(Math.round(w.gust12)) })}${w.ahead ? ' ' + t('localAhead', { cond: w.ahead.toLowerCase() }) : ''}</div>` : ''}
        <small>${chip(w.status, state.lang)} ${t('localFrom', { city: w.city, km: String(Math.round(w.km)) })} · ${timesText(w.health, state.lang)}</small>`
     : `<small>${t('localNone')}</small>`;
-  return `<p class="mini-title">${t('localTitle', { fsa: fsa.code })}</p><div class="local">${body}${alertHtml}
+  return `<h2 class="mini-title">${t('localTitle', { fsa: fsa.city || fsa.code })} ${scopeTag(w ? (w.km <= 25 ? 'local' : 'regional') : 'none', state.lang)}</h2><div class="local">${body}${alertHtml}
     <button type="button" class="link-button" id="open-weather">${t('localOpenWeather')} →</button></div>`;
 }
 
@@ -2220,13 +2299,13 @@ function fmtNumber(n: number): string {
 
 const eventList = (kind: string) => (!live ? [] : kind === 'outage' ? live.outages : kind === 'unconfirmed' ? live.unconfirmed : live.planned);
 
-function eventItem(e: GridEvent): string {
+function eventItem(e: GridEvent, km?: number): string {
   const kind = e.kind === 'planned' ? 'planned' : e.why ? 'unconfirmed' : 'outage';
   const detail = e.why && e.kind === 'outage' ? t(`why_${e.why}`, { time: when(e.last, e.province) })
     : e.kind === 'outage' ? [e.start ? t('since', { time: when(e.start, e.province) }) : '', etaText(e)].filter(Boolean).join(' · ')
     : span(e) + (e.why ? ` · ${t('plannedLastKnown')}` : '');
   return `<li><button type="button" class="event-row" data-event="${kind}:${eventList(kind).indexOf(e)}"><span class="ev-dot ev-${kind}"></span>
-    <span class="ev-text"><span class="ev-place">${eventPlace(e)}, ${e.province}</span><span class="ev-when">${detail} · ${e.utility}</span></span>
+    <span class="ev-text"><span class="ev-place">${eventPlace(e)}, ${e.province}${km === undefined ? '' : ` · ${fmtKm(km)}`}</span><span class="ev-when">${detail} · ${e.utility}</span></span>
     <span class="ev-n">${e.unknown ? '—' : (e.atMost ? '<' : '') + fmtNumber(e.customers + (e.atMost ? 1 : 0))}</span><span class="event-chevron" aria-hidden="true">›</span></button></li>`;
 }
 
@@ -2290,17 +2369,37 @@ function utilityList(): string {
     <p><a href="./status.html${lang === 'fr' ? '?lang=fr' : ''}">${t('allSources')} →</a></p></details>`;
 }
 
-/** Outages and planned work within reach of a traced place. */
+/** Outages and planned work around a traced place, nearest first, and what the silence means. */
 function nearbyEvents(fsa: Fsa): string {
-  if (!live) return '';
-  const status = provinceStatus(live, fsa.province);
-  if (status === 'none') return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${chip('none', state.lang)} ${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>`;
-  const km = (e: GridEvent) => Math.hypot(e.p[0] - fsa.p[0], e.p[1] - fsa.p[1]) * EARTH_KM;
-  const gap = (fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null;
-  const near = [...live.outages, ...doubtful(), ...upcoming()].filter((e) => km(e) <= 25).sort((a, b) => (a.kind === b.kind ? Number(!!a.why) - Number(!!b.why) || km(a) - km(b) : a.kind === 'outage' ? -1 : 1));
-  return `<p class="mini-title">${t('nearbyTitle')}</p><p class="note small">${chip(status, state.lang)} · ${t('readAgo', { age: ageText(live.updated, state.lang) })}</p>
-    ${gap ? `<p class="fresh-note" id="gap-note">${t('gapNote', { town: gap.town, utility: gap.utility.towns.length > 9 || /^(Other|Municipal|About)/.test(gap.utility.name) ? t('gapLocal') : gap.utility.name })}${gap.utility.page ? ` <a href="${gap.utility.page}" target="_blank" rel="noopener">${t('gapLink')} ↗</a>` : ''}</p>` : ''}
-    ${near.length ? `<ol class="events-list">${near.slice(0, 4).map((e) => eventItem(e)).join('')}</ol>${near.length > 4 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 4) })}</p>` : ''}` : `<p class="note small">${t(!covered(live, fsa.province) ? 'nearbyOld' : gap ? 'nearbyGap' : 'nearbyNone')}</p>`}`;
+  if (!live) return liveTried ? `<p class="note small">${chip('unavailable', state.lang)} ${t('outagesUnavailable')}</p>` : '';
+  const status = provinceStatus(live, fsa.province), lang = state.lang;
+  const km = (e: GridEvent) => kmTo(fsa, e);
+  const picker = `<div class="radius" role="group" aria-label="${t('radius')}"><span>${t('radius')}</span>${RADII.map((r) => `<button type="button" data-radius="${r}" aria-pressed="${r === radius}">${r}</button>`).join('')}<span>km</span></div>`;
+  const near = [...live.outages, ...doubtful(), ...upcoming()].filter((e) => km(e) <= radius).sort((a, b) => (a.kind === b.kind ? Number(!!a.why) - Number(!!b.why) || km(a) - km(b) : a.kind === 'outage' ? -1 : 1));
+  const gap = localGap(fsa), inside = insideOutageArea(fsa.p);
+  return `<h2 class="mini-title">${t('nearbyTitle', { km: String(radius) })} ${scopeTag(status === 'none' || gap ? 'none' : 'local', lang)}</h2>${picker}
+    ${status === 'none' ? `<p class="note small">${chip('none', lang)} ${t('nearbyNotCovered', { province: provinceName(fsa.province) })}</p>` : `<p class="note small">${chip(status, lang)} · ${t('readAgo', { age: ageText(live.updated, lang) })}</p>`}
+    ${inside && covered(live, fsa.province) ? `<p class="fresh-note" id="inside-note">${t(fsa.away === undefined ? 'insideCentre' : 'insidePoint')}</p>` : ''}
+    ${gap ? `<p class="fresh-note" id="gap-note">${t('gapNote', { town: gap.town, utility: /^(Other|Municipal|About)/.test(gap.utility.name) ? t('gapLocal') : gap.utility.name })}${gap.utility.page ? ` <a href="${gap.utility.page}" target="_blank" rel="noopener">${t('gapLink')} ↗</a>` : ''}</p>` : ''}
+    ${near.length ? `<ol class="events-list">${near.slice(0, 5).map((e) => eventItem(e, km(e))).join('')}</ol>${near.length > 5 ? `<p class="note small">${t('nearbyMore', { n: String(near.length - 5) })}</p>` : ''}` : status === 'none' ? '' : `<p class="note small">${t(!covered(live, fsa.province) ? 'nearbyOld' : gap ? 'nearbyGap' : 'nearbyNone')}</p>`}`;
+}
+/** The utility that serves this town but isn't connected, unless the place is far from the town. */
+const localGap = (fsa: Fsa) => ((fsa.away ?? 0) <= 6 ? unconnectedAt(fsa.city, fsa.province) : null);
+
+/** The first thing to know about a place: what is listed around it, or that we can't tell. */
+function placeHeadline(fsa: Fsa): string {
+  if (!live) return liveTried ? t('headUnavailable') : t('loading');
+  if (provinceStatus(live, fsa.province) === 'none' || localGap(fsa)) return t('placeUnknown');
+  if (!covered(live, fsa.province)) return t('placeOld');
+  const n = live.outages.filter((e) => kmTo(fsa, e) <= radius).length;
+  return n ? t(n === 1 ? 'placeOut1' : 'placeOut', { n: fmtNumber(n), km: String(radius) }) : t('placeNone', { km: String(radius) });
+}
+
+/** Who delivers power here, said only as firmly as it is known. */
+function providerLine(fsa: Fsa): string {
+  const p = provider((fsa.away ?? 0) <= 6 ? fsa.city : '', fsa.province);
+  const name = p ? (p.utility.page ? `<a href="${p.utility.page}" target="_blank" rel="noopener">${p.utility.name}</a>` : p.utility.name) : t('providerUnknown');
+  return `<p class="supplier" id="provider"><span>${t('supplier')}</span><strong>${name}</strong><small>${p ? t(p.basis === 'town' ? 'providerTown' : 'providerProvince', { town: fsa.city, province: provinceName(fsa.province) }) : t('providerMany', { province: provinceName(fsa.province) })}</small></p>`;
 }
 
 function provinceLine(code: string): string {
@@ -2320,18 +2419,22 @@ function renderPlace(trace: Trace) {
     .join('');
   const retail = retailNear(fsa);
   const cost = retail
-    ? `<div class="cost"><span class="cost-big">${money(retail.cents * 120)}</span><span class="cost-unit">${t('perYear')}</span></div>
+    ? `<div class="cost"><span class="cost-big">${money(retail.cents * monthly * 0.12)}</span><span class="cost-unit">${t('perYear')}</span></div>
+       <div class="radius" role="group" aria-label="${t('homeUse')}"><span>${t('homeUse')}</span>${USES.map((k) => `<button type="button" data-kwh="${k}" aria-pressed="${k === monthly}">${fmtNumber(k)}</button>`).join('')}<span>${t('kwhMonth')}</span></div>
        <p class="note small">${t('costNote', { cents: retail.cents.toFixed(1), city: retail.city })}</p>`
     : `<p class="note small">${t('noCost')}</p>`;
   const price = ontarioPrices(code);
+  const [lon, lat] = unproject(fsa.p[0], fsa.p[1]), isKept = keptPlaces().some((k) => k.at === placeText(fsa));
   const anyMapped = trace.sources.some((s) => s.mapped);
   return `<button type="button" class="back" id="back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>${t('canada')}</button>
     <p class="eyebrow"><strong>${fsa.code}</strong> · ${fsa.city ? `${(fsa.away ?? 0) > 6 ? t('near', { city: fsa.city }) : fsa.city}, ` : ''}${code}</p>
-    <h1 class="headline">${pct(topShare)} ${t(topFuel).toLowerCase()}</h1>
-    <p class="subline">${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
-    <p class="supplier"><span>${t('supplier')}</span><strong>${supplierName(code)}</strong></p>
+    <h1 class="headline headline-place">${placeHeadline(fsa)}</h1>
+    <div class="share-row"><button type="button" class="pill" id="keep-place" aria-pressed="${isKept}">${t(isKept ? 'placeKept' : 'placeKeep')}</button></div>
+    ${providerLine(fsa)}
     ${nearbyEvents(fsa)}
     ${localConditions(fsa)}
+    <h2 class="mini-title">${t('mixTitle')} ${scopeTag('regional', state.lang)}</h2>
+    <p class="subline mix-line"><strong>${pct(topShare)} ${t(topFuel).toLowerCase()}</strong> · ${t('placeSub', { fsa: fsa.code, hour: hourLabel(state.lang, state.hour), date: dateControl(), province: provinceName(code) })}</p>
     <div class="place-mix">
       ${pie(ranked.map(([fuel, value]) => ({ fuel, value })), fuelIcon(topFuel, 16))}
       <div class="place-top"><p class="mini-title">${t('topSources')}</p>${trace.sources.length ? `<ol class="sources-list">${list}</ol>` : `<p class="note small">${t('noPlants')}</p>`}</div>
@@ -2340,8 +2443,9 @@ function renderPlace(trace: Trace) {
     <p class="note small">${provinceLine(code)}</p>
     <p class="chart-key">${price ? `<span class="chart-line"></span>${t('wholesale')} ${t('perMwh')}` : `<span>${t('provinceDay', { province: provinceName(code) })}</span>`}</p>
     <div class="chart-row">${playButton()}<div class="chart-box" id="chart">${stackedChart(scopeSeries(code), state.hour, price)}</div></div>
-    <p class="mini-title">${t('homeCost')}</p>
+    <h2 class="mini-title">${t('homeCost')} ${scopeTag(retail ? 'regional' : 'none', state.lang)}</h2>
     ${cost}
+    ${surroundings({ lon, lat, province: code, town: (fsa.away ?? 0) <= 6 ? fsa.city : '' }, feeds, feedsTried, radius, state.lang)}
     <p class="route-key"><span class="solid"></span>${t('owned')}<span class="dashed"></span>${t('estimatedSource')}</p>
     <p class="note small">${anyMapped ? t('routeNote') : t('noLines')} ${code !== 'ON' ? t('estimated') : ''}</p>`;
 }
@@ -2351,6 +2455,10 @@ function render() {
   updateFeedBadge();
   document.querySelectorAll<HTMLElement>('[data-text]').forEach((el) => (el.textContent = t(el.dataset.text as Key)));
   $('lang').textContent = t('switchLang');
+  $('theme').textContent = t(theme.dark ? 'lightMap' : 'darkMap');
+  $('theme').setAttribute('aria-pressed', String(theme.dark));
+  $<HTMLInputElement>('place').placeholder = t('searchShort');
+  $<HTMLInputElement>('place').setAttribute('aria-label', t('homePlaceholder'));
   document.querySelectorAll<HTMLButtonElement>('#views button').forEach((b) => b.setAttribute('aria-pressed', String(!state.trace && b.dataset.view === state.view)));
   panel.className = `panel view-${state.event ? 'event' : state.trace ? 'place' : state.view}`;
   // For checks: how many traced sources lack a route along the lines.
@@ -2419,13 +2527,34 @@ function fsaFromInput(raw: string): Fsa | null {
   return spot && place ? { code, p: place.p, province: place.province, city: spot.city || place.city } : null;
 }
 
+let index: PlaceIndex | null = null;
+/** Built when someone first types, and again once the detailed map has brought more towns. */
+function placeIndex(): PlaceIndex {
+  index ??= new PlaceIndex(shapes.map((s) => ({ code: s.province.code, name: s.province.name, nameFr: s.province.nameFr, p: [(s.bounds[0] + s.bounds[2]) / 2, (s.bounds[1] + s.bounds[3]) / 2] })), base, grid, (p) => shapeAtWorld(p)?.province.code ?? null);
+  return index;
+}
+/** Offer matching towns and provinces under a search box as someone types. */
+function suggest(input: HTMLInputElement) {
+  const list = $('place-list');
+  list.replaceChildren(...(/\d/.test(input.value) ? [] : placeIndex().find(input.value)).map((h) => { const o = document.createElement('option'); o.value = h.label; return o; }));
+}
 function search(raw: string) {
-  const code = raw.toUpperCase().replace(/\s+/g, '').slice(0, 3);
-  const fsa = fsaFromInput(code);
+  const text = raw.trim(), code = text.toUpperCase().replace(/\s+/g, '').slice(0, 3), postal = POSTAL.test(text);
+  const fsa = postal || /^[A-Z]\d[A-Z]$/i.test(text) ? fsaFromInput(code) : null;
   if (fsa) return startTrace(fsa);
+  const hit = postal ? undefined : placeIndex().find(text, 1)[0];
+  if (hit?.kind === 'province') {
+    state.trace = null; state.event = null; state.message = null;
+    state.view = 'outages'; state.selected = hit.province;
+    flyTo(target()); writeUrl(); render(); panel.scrollTop = 0;
+    return;
+  }
+  const near = hit && placeAt(hit.p);
+  if (hit && near) { state.event = null; return startTrace({ ...near, province: hit.province, city: hit.label.replace(/, [A-Z]{2}$/, ''), away: Math.min(near.away ?? 0, 6) }); }
+  if (hit) { state.message = t('townNoArea', { town: hit.label }); const r = 25 / EARTH_KM; flyTo(frame([hit.p[0] - r, hit.p[1] - r, hit.p[0] + r, hit.p[1] + r])); return render(); }
   state.trace = null;
   state.view = 'power';
-  state.message = /^[ABCEGHJ-NPRSTVXY]\d[A-Z]$/.test(code) ? t('fsaNotFound', { fsa: code }) : t('fsaUnknown');
+  state.message = postal ? t('fsaNotFound', { fsa: code }) : t('fsaUnknown');
   $('status').textContent = state.message;
   flyTo(target());
   writeUrl();
@@ -2433,6 +2562,11 @@ function search(raw: string) {
 }
 
 let skipMapClick = false;
+/** Fly in on a point of the map: a group too wide for its own frame still splits. */
+function zoomBy(factor: number, wx: number, wy: number) {
+  const scale = Math.min(homeView.scale * 280, state.transform.scale * factor), [cx, cy] = middle();
+  flyTo({ scale, x: cx - wx * scale, y: cy - wy * scale });
+}
 function zoomMap(factor:number,cx:number,cy:number) {
   if(!Number.isFinite(factor)||factor<=0)return;
   const before=state.transform;
@@ -2443,7 +2577,6 @@ function zoomMap(factor:number,cx:number,cy:number) {
 function mapNavigation(){
  const pts=new Map<number,{x:number;y:number}>();
  let dragged=false;
- const middle=()=>{const m=margins();return [(m.left+innerWidth-m.right)/2,(m.top+innerHeight-m.bottom)/2] as const};
  $('map-zoom-in').onclick=()=>{const [x,y]=middle();zoomMap(1.5,x,y)};
  $('map-zoom-out').onclick=()=>{const [x,y]=middle();zoomMap(1/1.5,x,y)};
  $('map-reset').onclick=()=>flyTo(target());
@@ -2486,6 +2619,12 @@ function wire() {
     if (ev) {
       placeTip(eventTip(ev), cx, cy);
       canvas.style.cursor = 'pointer';
+      return;
+    }
+    const inLayer = layerTip(cx, cy);
+    if (inLayer) {
+      placeTip(inLayer, cx, cy);
+      canvas.style.cursor = 'zoom-in';
       return;
     }
     if (state.trace) {
@@ -2600,8 +2739,16 @@ function wire() {
     if (el.id === 'home-locate') return locate();
     if (el.id === 'share-link') { shareCurrent(el); return; }
     if (el.id === 'open-weather') { const w = $('weather-toggle'); if (w.getAttribute('aria-pressed') !== 'true') w.click(); return; }
-    if (el.id === 'open-saved') { const f = fsaFromInput(savedPlace() ?? ''); if (f) startTrace(f); return; }
-    if (el.id === 'forget-saved') { rememberPlace(null); render(); return; }
+    if (el.dataset.openPlace) { const f = placeFrom(el.dataset.openPlace); if (f) startTrace(f); return; }
+    if (el.dataset.forgetPlace) { dropPlace(el.dataset.forgetPlace); if (savedPlace() === el.dataset.forgetPlace) rememberPlace(null); keepScroll(render); return; }
+    if (el.id === 'keep-place' && state.trace) {
+      const { fsa } = state.trace, at = placeText(fsa);
+      if (keptPlaces().some((k) => k.at === at)) dropPlace(at); else keepPlace({ at, label: placeName(fsa) });
+      keepScroll(render);
+      return;
+    }
+    if (el.dataset.radius) { radius = Number(el.dataset.radius); try { localStorage.setItem('cpm-radius', String(radius)); } catch { /* storage blocked */ } keepScroll(render); return; }
+    if (el.dataset.kwh) { monthly = Number(el.dataset.kwh); try { localStorage.setItem('cpm-kwh', String(monthly)); } catch { /* storage blocked */ } keepScroll(render); return; }
     if (el.id === 'back-event') return closeEvent();
     if (el.dataset.bars) { barMode = el.dataset.bars as typeof barMode; keepScroll(render); return; }
     if (el.dataset.layer) { openLayer(el.dataset.layer); return; }
@@ -2705,6 +2852,16 @@ function wire() {
     e.preventDefault();
     search($<HTMLInputElement>('place').value);
   });
+  document.addEventListener('input', (e) => { const el = e.target as HTMLInputElement; if (el.id === 'place' || el.id === 'home-input') suggest(el); });
+  $('theme').addEventListener('click', () => {
+    setTheme(!theme.dark);
+    landKey = bordersKey = layerKey = '';
+    hatch = null;
+    levelFills.clear();
+    fieldCache.clear();
+    writeUrl();
+    render();
+  });
   $('lang').addEventListener('click', () => {
     state.lang = state.lang === 'en' ? 'fr' : 'en';
     state.message = null;
@@ -2773,6 +2930,7 @@ function wireChrome() {
   panel.addEventListener('pointercancel', end);
 }
 
+initTheme();
 async function main() {
   panel.innerHTML = `<p class="subline">${t('loading')}</p>`;
   try {
@@ -2796,7 +2954,13 @@ async function main() {
   if (!document.body.dataset.sheet) document.body.dataset.sheet = 'mid';
   initLocalConditions();
   onLocalConditions(() => { if (!state.event && (state.trace || state.view === 'power')) render(); });
-  initLayers(request, (lon, lat) => { const [x,y] = project(lon,lat); const r=20/EARTH_KM; flyTo(frame([x-r,y-r,x+r,y+r])); });
+  initLayers(request, (lon, lat) => { const [x,y] = project(lon,lat); const r=20/EARTH_KM; flyTo(frame([x-r,y-r,x+r,y+r])); }, (west, south, east, north) => {
+    const at = [project(west, south), project(west, north), project(east, south), project(east, north)], xs = at.map((p) => p[0]), ys = at.map((p) => p[1]);
+    const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], pad = Math.max(x1 - x0, y1 - y0) * 0.2;
+    const box = frame([x0 - pad, y0 - pad, x1 + pad, y1 + pad], 20);
+    if (box.scale < state.transform.scale * 1.3) return zoomBy(2.2, (x0 + x1) / 2, (y0 + y1) / 2);
+    flyTo(box);
+  });
   const toolbar = document.querySelector<HTMLElement>('.top')!;
   const toolbarSize = () => document.documentElement.style.setProperty('--toolbar-bottom', `${Math.ceil(toolbar.getBoundingClientRect().bottom + 4)}px`);
   new ResizeObserver(toolbarSize).observe(toolbar);
@@ -2804,6 +2968,7 @@ async function main() {
   const at = params.get('at');
   const fsa = at ? fsaFromInput(at) : null;
   fit();
+  openCamera(params.get('map'));
   render();
   refreshLive();
   setInterval(refreshLive, LIVE_MS);
@@ -2811,7 +2976,7 @@ async function main() {
   setInterval(refreshFeeds, 10 * 60000);
   // The detailed map and the place lookup aren't needed for the first paint.
   const extras = Promise.all([
-    manifest.base ? load<BaseFile>(`base/${manifest.base}`).then((f) => { base = new Base(f); layerKey = ''; request(); }) : null,
+    manifest.base ? load<BaseFile>(`base/${manifest.base}`).then((f) => { base = new Base(f); layerKey = ''; index = null; request(); }) : null,
     manifest.places ? load<PlacesFile>(`base/${manifest.places}`).then((f) => { places = new Places(f); }) : null,
   ]).catch(() => null);
   const point = at?.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
@@ -2822,6 +2987,7 @@ async function main() {
     const place = placeAt(p);
     if (place) startTrace(place);
   } else if (fsa) startTrace(fsa); // arrive at the whole country, then fly to the place
+  if (at && params.get('map')) { openCamera(params.get('map')); writeUrl(); }
 }
 
 main();

@@ -95,3 +95,7 @@ cd web && npm run build && DATA_DIR=/tmp/now node tests/reliability.mjs
 - `live.json` carries `trend` (one total an hour for two days, then every six hours for two weeks) and `covers`, a mark for the set of utilities behind the total. The site compares two totals only when their marks match, so a failed feed never looks like an improvement.
 - `demand.py` reads Ontario (IESO, hourly, published once a day, Eastern Standard Time all year) and Quebec (Hydro-Québec, about every 15 minutes).
 - When three or more sources time out in the same resilience run for the first time, the watchdog starts one more run on another machine.
+
+## Forecast maps
+
+`geomet.py` asks Environment Canada's GeoMet, once per resilience run, which layer it offers for each field and for which hours, and keeps the first that has hours left. The site shows only those layers and hours. The images go straight from GeoMet to the visitor's browser and aren't stored. Radar works the same way but reads its own times in the browser, because it changes every 6 minutes.
