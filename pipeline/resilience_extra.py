@@ -16,6 +16,11 @@ def num(x):
     except (ValueError,TypeError): return None
 def sequence(x):
     return x if isinstance(x,list) else [x] if isinstance(x,dict) else []
+COMPASS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
+def bearing(wind):
+    """Degrees the wind blows from, or None. Calm and variable winds have no direction."""
+    degrees=num(wind.get('bearing')); text=str(val(wind.get('direction')) or '').upper().replace('O','W')
+    return round(degrees)%360 if degrees is not None else COMPASS.index(text)*22.5 if text in COMPASS else None
 def weather():
     rows=[]
     now_time=dt.datetime.now(dt.timezone.utc)
@@ -25,7 +30,7 @@ def weather():
         current=p.get("currentConditions") or {}
         def frame(x):
             w=x.get("wind") or {}
-            return dict(time=val(x.get("timestamp")),temp=num(x.get("temperature")),condition=val(x.get("condition")) or "",conditionFr=val(x.get("condition"),"fr") or "",wind=num(w.get("speed")),gust=num(w.get("gust")),pop=num(x.get("lop")))
+            return dict(time=val(x.get("timestamp")),temp=num(x.get("temperature")),condition=val(x.get("condition")) or "",conditionFr=val(x.get("condition"),"fr") or "",wind=num(w.get("speed")),**({"dir":bearing(w)} if bearing(w) is not None else {}),gust=num(w.get("gust")),pop=num(x.get("lop")))
         forecasts=[frame(x) for x in sequence((p.get("hourlyForecastGroup") or {}).get("hourlyForecasts")) if x.get("timestamp")]
         now=frame(current)
         def fresh(x):
@@ -182,7 +187,9 @@ def warming():
 from roadwork_quebec import collect_quebec
 from historical_disasters import catalogue
 from demand import ontario, quebec
+from geomet import forecast_maps
 EXTRA={
+ "geomet":(forecast_maps,"https://eccc-msc.github.io/open-data/msc-geomet/readme_en/"),
  "demandOn":(ontario,"https://www.ieso.ca/power-data"),
  "demandQc":(quebec,"https://www.hydroquebec.com/documents-data/open-data/electricity-demand-quebec/"),
  "roadsQc":(collect_quebec,"https://www.quebec511.gouv.qc.ca/"),

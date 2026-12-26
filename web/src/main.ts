@@ -1,4 +1,4 @@
-import { initWeather, drawWeather, weatherMoving } from './weather';
+import { initWeather, drawWeather, outagesShown, weatherMoving, weatherView } from './weather';
 import { initLocalConditions, onLocalConditions, warningsAt, warningsStatus, weatherAt } from './local';
 import { initLayers, drawLayerFields, drawLayers, layersMoving, layerClick, layerTip, openLayer, setView } from './layers';
 import '@fontsource/newsreader/400.css';
@@ -185,7 +185,7 @@ function writeUrl() {
   const camera = cameraText();
   if (camera) p.set('map', camera);
   if (theme.dark) p.set('theme', 'dark');
-  for (const key of ['weather','weatherMode','weatherAt','layers']) { const val = existing.get(key); if (val) p.set(key,val); }
+  for (const key of ['weather','weatherMode','layers']) { const val = existing.get(key); if (val) p.set(key,val); }
   if (state.lang === 'fr') p.set('lang', 'fr');
   history.replaceState(null, '', `?${p}`);
 }
@@ -693,6 +693,7 @@ function settled() {
   if (cameraMoving() || flight) return;
   writeUrl();
   setView(state.transform, inViewText());
+  weatherView(state.transform);
 }
 /** Outages and planned work on screen, for the layer panel. */
 function inViewText(): string {
@@ -926,7 +927,7 @@ function draw(time = performance.now()) {
   if (!state.trace) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawProvinceLabels(); inWorld(dpr); }
   // Weather and the other layers go under the outages, which must stay readable whatever is on.
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawWeather(ctx, state.transform, time, reducedMotion);
+  drawWeather(ctx, state.transform, time, reducedMotion, landLayer);
   drawLayers(ctx, state.transform, time, reducedMotion);
   inWorld(dpr);
   if (state.view === 'power' || state.view === 'outages' || state.trace || state.event) {
@@ -934,7 +935,7 @@ function draw(time = performance.now()) {
     if (mapCoverage) drawMissingTowns(dpr);
     else {
       drawWires(time, dpr);
-      drawEvents(time, dpr);
+      if (outagesShown()) drawEvents(time, dpr);
     }
     drawSelected(time, dpr);
     drawRipples(time, dpr);

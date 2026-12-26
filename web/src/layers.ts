@@ -275,6 +275,8 @@ export function drawLayers(ctx:CanvasRenderingContext2D,tr:Transform,time:number
  canvas.dataset.roadSegments=String(hitRoads.length);
  canvas.dataset.alertAreas=String(hitAreas.length);
 }
+export const isLayerOn=(key:string)=>enabled.has(key as Key);
+export function setLayer(key:string,on:boolean){if(on)enabled.add(key as Key);else enabled.delete(key as Key);updateList();changed()}
 /** Turn one layer on and show the layer panel, from a link elsewhere on the page. */
 export function openLayer(key:string){
  if(!keys.includes(key as Key))return;

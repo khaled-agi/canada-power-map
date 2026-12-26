@@ -29,7 +29,7 @@ def main() -> None:
              "| Source | State | Coverage | Read from | Updates | Last good read (UTC) | Newest data (UTC) | Problem | Licence |", "|---|---|---|---|---|---|---|---|---|"]
     for s in CATALOGUE["sources"]:
         h = health.get(s["id"], {})
-        updates = "irregular" if not s["every"] else {15: "15 min", 10: "10 min", 60: "hourly", 1440: "daily"}[s["every"]] + ("" if s["everyBasis"] == "published" else " (assumed)")
+        updates = "irregular" if not s["every"] else {15: "15 min", 10: "10 min", 60: "hourly", 360: "every 6 h", 1440: "daily"}[s["every"]] + ("" if s["everyBasis"] == "published" else " (assumed)")
         problem = f"unchanged since {short(h.get('unchangedSince'))}" if h.get("frozen") else (h.get("error") or {}).get("kind", "") or ", ".join(h.get("notes", []))
         licence = f"[{s['licence']['en']}]({s['licence']['url']})" if s["licence"].get("url") else s["licence"]["en"].split(":")[0]
         lines.append(f"| [{s['label']['en']}]({s['page']}) | {state(s, h, parse_time(h.get('attempted')))} | {', '.join(s['provinces']) if len(s['provinces']) < 9 else 'Canada'}: {s['coverage']['en']} | `{s['endpoint']}` | {updates} | "

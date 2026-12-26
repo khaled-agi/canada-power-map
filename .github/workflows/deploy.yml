@@ -90,6 +90,7 @@ jobs:
           node tests/smoke.mjs
           node tests/reliability.mjs
           node tests/map.mjs
+          node tests/weather.mjs
       - name: Read the real sources and render them
         # From retrieval to the page, with what the providers return right now. A provider being
         # down must not block a release, so problems here are warnings; the summary has the detail.

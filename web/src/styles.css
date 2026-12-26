@@ -588,3 +588,15 @@ button.bar:hover, button.bar:focus-visible { background: color-mix(in srgb, var(
 [data-theme='dark'] .local-alert, [data-theme='dark'] .layer-ok { color: #e9a08f; } [data-theme='dark'] .layer-ok { color: #7fc29b; }
 [data-theme='dark'] .lv-comprehensive, [data-theme='dark'] .cover-track .lv-comprehensive { background: #5f9e79; }
 @media (min-width: 900px) { .map-info { right: 82px; } }
+.weather-kind { margin: 12px 0 5px; font: 600 11px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.weather-modes { margin-bottom: 4px; }
+.weather-maps { flex-wrap: wrap; border: 0; border-radius: 0; gap: 5px; overflow: visible; margin-bottom: 12px; }
+.weather-maps button, .weather-maps button + button { flex: 0 1 auto; border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; }
+.weather-modes button:disabled { opacity: .45; cursor: not-allowed; }
+.weather-legend img { max-width: 100%; max-height: 190px; background: #fff; border-radius: 6px; }
+.weather-over { display: grid; gap: 4px; margin-top: 10px; } .weather-over label { display: flex; align-items: center; gap: 7px; }
+#weather-controls .weather-over input { width: auto; } #weather-controls a { color: inherit; }
+#radar-play, #model-play { min-width: 74px; padding: 5px 14px; border: 1px solid var(--ink); border-radius: 999px; background: none; cursor: pointer; }
+#radar-play:disabled, #model-play:disabled { opacity: .4; }
+#radar-frame, #model-hour { accent-color: #466b86; margin: 10px 0 2px; }
+@media (min-width: 900px) { #weather-controls, #layer-controls { max-height: calc(100dvh - var(--toolbar-bottom, 72px) - 220px); overflow-y: auto; } }
