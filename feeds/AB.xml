@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Alberta</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/AB.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/AB.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=AB"/>
+<updated>2027-01-02T17:35:04Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>No longer listed: about 890 customers without power, 51.07, -114.00, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/enmax:ae6c140bd1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/51.070/-114.003"/>
+<published>2026-12-31T15:49:25Z</published>
+<updated>2026-12-31T16:30:45Z</updated>
+<summary>Reported by ENMAX. Began 2026-12-31 15:44 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 53.81, -112.93, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/fortisalberta:9b6e59868b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/53.807/-112.926"/>
+<published>2026-12-30T14:15:08Z</published>
+<updated>2026-12-30T18:11:56Z</updated>
+<summary>Reported by FortisAlberta. Began 2026-12-30 14:10 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 51.01, -114.00, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/enmax:f8bf8568d4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/51.009/-114.002"/>
+<published>2026-12-29T06:20:58Z</published>
+<updated>2026-12-29T07:01:52Z</updated>
+<summary>Reported by ENMAX. Began 2026-12-29 05:42 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 50.96, -114.11, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/enmax:82ec9f1af1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/50.957/-114.105"/>
+<published>2026-12-28T15:46:59Z</published>
+<updated>2026-12-28T17:23:05Z</updated>
+<summary>Reported by ENMAX. Began 2026-12-28 15:33 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,100 customers without power, 51.08, -113.99, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/enmax:0e3e4abac3</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/51.083/-113.990"/>
+<published>2026-12-28T16:42:11Z</published>
+<updated>2026-12-28T17:23:05Z</updated>
+<summary>Reported by ENMAX. Began 2026-12-28 16:27 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 940 customers without power, 51.08, -113.97, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/enmax:1c14ff309e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/51.082/-113.970"/>
+<published>2026-12-28T16:42:11Z</published>
+<updated>2026-12-28T17:23:05Z</updated>
+<summary>Reported by ENMAX. Began 2026-12-28 16:27 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 300 customers without power, 51.07, -114.15, AB</title>
+<id>tag:khaled-agi.github.io,2026:outage/enmax:9c95639d24</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ab&amp;map=30/51.074/-114.154"/>
+<published>2026-12-26T20:08:47Z</published>
+<updated>2026-12-27T09:08:13Z</updated>
+<summary>Reported by ENMAX. Began 2026-12-26 20:00 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+</feed>

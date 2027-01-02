@@ -1,0 +1,490 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Nova Scotia</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NS.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NS.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=NS"/>
+<updated>2027-01-02T17:35:04Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>No longer listed: about 270 customers without power, 43.50, -65.72, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:9b83d5e31d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/43.504/-65.717"/>
+<published>2027-01-02T13:43:37Z</published>
+<updated>2027-01-02T16:26:48Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>About 190 customers without power, 45.36, -63.26, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:2d9d28c800</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.358/-63.262"/>
+<published>2027-01-02T15:05:04Z</published>
+<updated>2027-01-02T15:05:04Z</updated>
+<summary>Reported by Nova Scotia Power. Utility-estimated restoration: 2027-01-02 20:30 UTC. Estimates change.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 600 customers without power, 46.14, -59.93, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:6286c47a38</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/46.139/-59.929"/>
+<published>2026-12-31T19:15:16Z</published>
+<updated>2026-12-31T22:40:34Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 160 customers without power, 45.41, -64.11, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:015dd77004</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.415/-64.106"/>
+<published>2026-12-30T22:04:14Z</published>
+<updated>2026-12-31T04:20:30Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 650 customers without power, 45.40, -63.95, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:efa66d4a3f</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.403/-63.955"/>
+<published>2026-12-30T22:04:14Z</published>
+<updated>2026-12-31T04:20:30Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 460 customers without power, 45.79, -63.47, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:d785d1f977</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.786/-63.467"/>
+<published>2026-12-30T20:28:26Z</published>
+<updated>2026-12-31T00:45:36Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 500 customers without power, 46.13, -59.93, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:9c07451327</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/46.134/-59.926"/>
+<published>2026-12-30T22:18:15Z</published>
+<updated>2026-12-30T23:50:28Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 440 customers without power, 46.13, -59.94, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:9cc5ec16a0</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/46.133/-59.939"/>
+<published>2026-12-30T20:01:10Z</published>
+<updated>2026-12-30T22:45:25Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 870 customers without power, 45.41, -64.02, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:5f0a3a68b1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.408/-64.023"/>
+<published>2026-12-30T19:06:33Z</published>
+<updated>2026-12-30T22:31:51Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 3,100 customers without power, 46.08, -60.18, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:e613587edd</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/46.078/-60.179"/>
+<published>2026-12-30T19:33:52Z</published>
+<updated>2026-12-30T21:50:25Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 230 customers without power, 45.49, -61.93, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:885e5f76a1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.491/-61.928"/>
+<published>2026-12-30T18:39:16Z</published>
+<updated>2026-12-30T20:28:26Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 180 customers without power, 44.01, -64.67, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:d0a94e5894</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.009/-64.672"/>
+<published>2026-12-30T12:39:30Z</published>
+<updated>2026-12-30T18:11:56Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 44.73, -64.73, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:468233e50a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.734/-64.733"/>
+<published>2026-12-29T22:34:26Z</published>
+<updated>2026-12-30T17:44:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 100 customers without power, 44.76, -64.74, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:5d88239354</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.761/-64.738"/>
+<published>2026-12-29T22:34:26Z</published>
+<updated>2026-12-30T17:44:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 44.64, -64.56, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:f7330950a5</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.639/-64.564"/>
+<published>2026-12-30T10:36:18Z</published>
+<updated>2026-12-30T17:44:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 44.49, -64.52, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:73be2e5522</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.487/-64.519"/>
+<published>2026-12-30T12:39:30Z</published>
+<updated>2026-12-30T17:44:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 250 customers without power, 44.60, -64.55, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:1c364fe91a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.603/-64.554"/>
+<published>2026-12-30T03:13:41Z</published>
+<updated>2026-12-30T10:49:57Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 44.70, -64.63, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:25b7a8bfe9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.698/-64.629"/>
+<published>2026-12-29T22:34:26Z</published>
+<updated>2026-12-30T06:12:23Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 320 customers without power, 43.78, -65.03, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:1ee9902a35</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/43.779/-65.026"/>
+<published>2026-12-30T05:17:41Z</published>
+<updated>2026-12-30T06:12:23Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 450 customers without power, 44.58, -64.57, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:6d1057c281</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.584/-64.566"/>
+<published>2026-12-30T00:24:19Z</published>
+<updated>2026-12-30T03:27:30Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 44.22, -64.76, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:11a7eec26d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.218/-64.763"/>
+<published>2026-12-29T04:25:38Z</published>
+<updated>2026-12-30T02:18:56Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 560 customers without power, 44.49, -64.50, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:6829da0d3d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.490/-64.502"/>
+<published>2026-12-30T00:24:19Z</published>
+<updated>2026-12-30T01:18:57Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 640 customers without power, 44.56, -64.57, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:4c88547d18</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.557/-64.569"/>
+<published>2026-12-29T13:55:03Z</published>
+<updated>2026-12-30T00:51:37Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 650 customers without power, 44.48, -64.53, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:f9e1a500d2</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.484/-64.534"/>
+<published>2026-12-29T13:55:03Z</published>
+<updated>2026-12-30T00:51:37Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 44.73, -64.74, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:5ede07aace</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.732/-64.737"/>
+<published>2026-12-29T23:15:51Z</published>
+<updated>2026-12-30T00:37:56Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 210 customers without power, 44.11, -64.58, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:747213ab53</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.115/-64.576"/>
+<published>2026-12-29T15:17:25Z</published>
+<updated>2026-12-29T23:29:31Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 180 customers without power, 45.28, -62.23, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:9521110c93</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.276/-62.226"/>
+<published>2026-12-29T20:34:22Z</published>
+<updated>2026-12-29T23:15:51Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 220 customers without power, 44.68, -64.64, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:0245d94b61</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.678/-64.644"/>
+<published>2026-12-29T22:34:26Z</published>
+<updated>2026-12-29T23:15:51Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 650 customers without power, 44.71, -64.67, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:bc9e2efee9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.711/-64.672"/>
+<published>2026-12-29T15:58:49Z</published>
+<updated>2026-12-29T23:02:12Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 250 customers without power, 44.72, -64.77, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:270379ee49</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.725/-64.773"/>
+<published>2026-12-29T20:06:57Z</published>
+<updated>2026-12-29T23:02:12Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 170 customers without power, 45.78, -63.92, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:2f073326b4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.784/-63.919"/>
+<published>2026-12-29T18:58:28Z</published>
+<updated>2026-12-29T22:48:28Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 500 customers without power, 44.17, -64.53, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:934f7b8ddc</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.168/-64.534"/>
+<published>2026-12-29T02:14:58Z</published>
+<updated>2026-12-29T21:25:55Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,100 customers without power, 45.97, -60.61, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:c84b7456df</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.968/-60.605"/>
+<published>2026-12-29T16:26:19Z</published>
+<updated>2026-12-29T19:12:05Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 320 customers without power, 44.46, -64.30, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:81742fb0b2</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.461/-64.301"/>
+<published>2026-12-29T15:31:03Z</published>
+<updated>2026-12-29T18:30:35Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 44.42, -64.58, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:6561a6342a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.424/-64.577"/>
+<published>2026-12-29T15:44:55Z</published>
+<updated>2026-12-29T18:30:35Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 45.38, -64.37, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:32803389ad</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.381/-64.365"/>
+<published>2026-12-29T16:40:13Z</published>
+<updated>2026-12-29T18:30:35Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 240 customers without power, 43.98, -64.74, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:3e18d64480</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/43.979/-64.735"/>
+<published>2026-12-29T16:12:34Z</published>
+<updated>2026-12-29T17:49:25Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,400 customers without power, 44.54, -64.65, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:acc2c13624</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.536/-64.647"/>
+<published>2026-12-29T16:12:34Z</published>
+<updated>2026-12-29T17:49:25Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 170 customers without power, 44.69, -63.61, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:95c9886768</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.686/-63.609"/>
+<published>2026-12-29T13:55:03Z</published>
+<updated>2026-12-29T17:08:04Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 4,900 customers without power, 44.55, -64.72, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:2df94f23f5</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.547/-64.720"/>
+<published>2026-12-29T07:42:49Z</published>
+<updated>2026-12-29T16:54:09Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 590 customers without power, 44.37, -64.74, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:fd92b57f92</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.373/-64.737"/>
+<published>2026-12-29T13:55:03Z</published>
+<updated>2026-12-29T16:54:09Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 220 customers without power, 44.41, -64.70, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:bab895964d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.414/-64.701"/>
+<published>2026-12-29T15:58:49Z</published>
+<updated>2026-12-29T16:54:09Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 43.98, -64.73, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:b5dee7428c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/43.985/-64.729"/>
+<published>2026-12-29T10:17:31Z</published>
+<updated>2026-12-29T16:40:13Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,500 customers without power, 44.65, -64.67, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:a2db8bf8c1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.648/-64.668"/>
+<published>2026-12-29T04:39:22Z</published>
+<updated>2026-12-29T16:26:19Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 310 customers without power, 44.42, -64.71, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:1d7818dc56</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.425/-64.711"/>
+<published>2026-12-29T13:55:03Z</published>
+<updated>2026-12-29T16:26:19Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 660 customers without power, 44.38, -64.52, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:3d744b8d23</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.376/-64.521"/>
+<published>2026-12-29T15:31:03Z</published>
+<updated>2026-12-29T16:26:19Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 220 customers without power, 45.39, -64.25, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:aac9851151</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.392/-64.250"/>
+<published>2026-12-29T12:20:53Z</published>
+<updated>2026-12-29T16:12:34Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 920 customers without power, 44.66, -64.82, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:8042870bb2</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.663/-64.822"/>
+<published>2026-12-29T14:22:38Z</published>
+<updated>2026-12-29T16:12:34Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,600 customers without power, 44.68, -63.58, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:3348dadc8e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.676/-63.576"/>
+<published>2026-12-29T03:50:56Z</published>
+<updated>2026-12-29T15:58:49Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 600 customers without power, 45.01, -62.12, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:830064d7e1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.010/-62.118"/>
+<published>2026-12-29T12:20:53Z</published>
+<updated>2026-12-29T15:31:03Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 210 customers without power, 43.93, -65.40, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:b33a7654a4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/43.930/-65.398"/>
+<published>2026-12-29T10:44:43Z</published>
+<updated>2026-12-29T15:17:25Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 820 customers without power, 44.24, -64.39, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:b8df3c6720</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.242/-64.390"/>
+<published>2026-12-29T08:24:02Z</published>
+<updated>2026-12-29T15:03:44Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 43.60, -65.51, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:de6853028a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/43.604/-65.511"/>
+<published>2026-12-29T10:00:11Z</published>
+<updated>2026-12-29T14:50:04Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 510 customers without power, 45.80, -63.92, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:1115de2fb0</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.799/-63.916"/>
+<published>2026-12-29T12:07:14Z</published>
+<updated>2026-12-29T14:50:04Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,800 customers without power, 44.61, -64.80, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:faa44a3ea9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.605/-64.799"/>
+<published>2026-12-29T13:55:03Z</published>
+<updated>2026-12-29T14:50:04Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 650 customers without power, 44.69, -63.61, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:1d0950e374</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.689/-63.607"/>
+<published>2026-12-29T08:24:02Z</published>
+<updated>2026-12-29T14:36:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 880 customers without power, 45.60, -63.58, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:6a41007b58</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/45.605/-63.582"/>
+<published>2026-12-29T10:58:19Z</published>
+<updated>2026-12-29T14:36:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 200 customers without power, 44.67, -63.94, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:9dd0645322</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.667/-63.940"/>
+<published>2026-12-29T11:12:02Z</published>
+<updated>2026-12-29T14:36:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 44.71, -65.41, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:668fa03c8a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.707/-65.412"/>
+<published>2026-12-29T11:53:37Z</published>
+<updated>2026-12-29T14:36:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 520 customers without power, 44.32, -64.52, NS</title>
+<id>tag:khaled-agi.github.io,2026:outage/ns-power:aa72c6b8a8</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=ns&amp;map=30/44.315/-64.517"/>
+<published>2026-12-29T12:34:42Z</published>
+<updated>2026-12-29T14:36:21Z</updated>
+<summary>Reported by Nova Scotia Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+</feed>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Newfoundland and Labrador</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NL.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NL.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=NL"/>
+<updated>2027-01-02T17:35:04Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>No longer listed: about 120 customers without power, 47.56, -52.74, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:fc7b1d7196</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/47.565/-52.739"/>
+<published>2027-01-01T02:31:57Z</published>
+<updated>2027-01-01T05:15:01Z</updated>
+<summary>Reported by Newfoundland Power. Began 2027-01-01 02:25 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 350 customers without power, 53.31, -60.38, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/nl-hydro:d2ac2ba2f2</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/53.313/-60.380"/>
+<published>2026-12-31T10:43:17Z</published>
+<updated>2026-12-31T12:05:49Z</updated>
+<summary>Reported by NL Hydro. Began 2026-12-31 10:00 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 350 customers without power, 53.31, -60.38, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/nl-hydro:d2d281a3e5</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/53.313/-60.380"/>
+<published>2026-12-31T08:40:35Z</published>
+<updated>2026-12-31T10:02:24Z</updated>
+<summary>Reported by NL Hydro. Began 2026-12-31 08:33 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 350 customers without power, 53.31, -60.38, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/nl-hydro:c676481614</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/53.313/-60.380"/>
+<published>2026-12-31T05:55:59Z</published>
+<updated>2026-12-31T09:07:39Z</updated>
+<summary>Reported by NL Hydro. Began 2026-12-31 05:10 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 510 customers without power, 47.54, -52.74, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:1fe7fe5a2e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/47.536/-52.745"/>
+<published>2026-12-31T00:04:35Z</published>
+<updated>2026-12-31T00:59:16Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-30 23:50 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,300 customers without power, 47.50, -52.80, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:5444880e40</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/47.501/-52.805"/>
+<published>2026-12-30T09:27:58Z</published>
+<updated>2026-12-30T20:01:10Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-30 09:17 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 210 customers without power, 47.59, -52.73, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:d3f1ce07a3</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/47.591/-52.729"/>
+<published>2026-12-30T17:16:48Z</published>
+<updated>2026-12-30T17:58:18Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-30 16:25 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 780 customers without power, 49.29, -54.49, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:36552e95f1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/49.285/-54.485"/>
+<published>2026-12-30T03:27:30Z</published>
+<updated>2026-12-30T07:48:01Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-30 03:13 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 590 customers without power, Frenchman's Cove, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:885e3cbc84</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/49.051/-58.184"/>
+<published>2026-12-30T05:04:04Z</published>
+<updated>2026-12-30T06:12:23Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-30 04:53 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 830 customers without power, 46.95, -55.53, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:657c0d2cdb</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/46.952/-55.535"/>
+<published>2026-12-30T01:46:24Z</published>
+<updated>2026-12-30T04:09:16Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-30 01:30 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 100 customers without power, 47.52, -52.90, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:4bbacaf417</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/47.516/-52.898"/>
+<published>2026-12-29T19:39:23Z</published>
+<updated>2026-12-29T23:43:11Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-29 19:25 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 570 customers without power, 49.29, -54.49, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:0b56d6a153</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/49.285/-54.485"/>
+<published>2026-12-29T15:58:49Z</published>
+<updated>2026-12-29T18:30:35Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-29 15:52 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 360 customers without power, 46.93, -55.55, NL</title>
+<id>tag:khaled-agi.github.io,2026:outage/newfoundland-power:2bb71fced1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nl&amp;map=30/46.934/-55.554"/>
+<published>2026-12-26T20:08:47Z</published>
+<updated>2026-12-26T22:52:52Z</updated>
+<summary>Reported by Newfoundland Power. Began 2026-12-26 20:04 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+</feed>

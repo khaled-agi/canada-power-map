@@ -1,0 +1,490 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Quebec</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/QC.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/QC.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=QC"/>
+<updated>2027-01-02T17:35:04Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>No longer listed: about 3,000 customers without power, 45.89, -73.78, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:1e9104c670</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.893/-73.779"/>
+<published>2027-01-02T14:24:19Z</published>
+<updated>2027-01-02T15:45:48Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-02 14:01 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 270 customers without power, 45.89, -73.66, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:8f12e72610</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.888/-73.661"/>
+<published>2027-01-02T13:24:47Z</published>
+<updated>2027-01-02T15:18:51Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-02 13:08 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,900 customers without power, 45.36, -73.04, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:15daad986e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.358/-73.042"/>
+<published>2027-01-02T08:53:24Z</published>
+<updated>2027-01-02T09:33:50Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-02 08:31 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 850 customers without power, 45.44, -73.00, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:93af4d783e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.437/-72.995"/>
+<published>2027-01-02T05:33:19Z</published>
+<updated>2027-01-02T07:32:28Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-02 05:15 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 190 customers without power, 45.97, -70.73, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:c6714737e4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.969/-70.730"/>
+<published>2027-01-02T01:24:01Z</published>
+<updated>2027-01-02T04:25:37Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-02 00:50 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 48.85, -67.55, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:e561a86912</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/48.846/-67.553"/>
+<published>2027-01-02T03:31:30Z</published>
+<updated>2027-01-02T04:25:37Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-02 03:11 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,600 customers without power, 45.50, -73.88, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:77bd51cbe8</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.501/-73.882"/>
+<published>2027-01-01T22:52:06Z</published>
+<updated>2027-01-02T04:12:08Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 22:32 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,200 customers without power, 45.38, -73.58, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:4d1a41a732</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.379/-73.576"/>
+<published>2027-01-01T22:38:15Z</published>
+<updated>2027-01-02T01:24:01Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 22:17 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 730 customers without power, 45.95, -73.33, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:20600014a8</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.954/-73.326"/>
+<published>2027-01-01T19:01:43Z</published>
+<updated>2027-01-01T21:30:57Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 18:29 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 45.52, -73.67, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:13539ced81</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.522/-73.671"/>
+<published>2027-01-01T18:01:42Z</published>
+<updated>2027-01-01T20:23:14Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 17:33 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 690 customers without power, 45.63, -73.50, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:78b26b6106</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.634/-73.502"/>
+<published>2027-01-01T14:10:50Z</published>
+<updated>2027-01-01T18:34:45Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:47 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 45.30, -71.86, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:e8e4995134</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.302/-71.860"/>
+<published>2027-01-01T16:26:59Z</published>
+<updated>2027-01-01T17:48:14Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,300 customers without power, 45.23, -71.93, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:20a145afd5</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.234/-71.927"/>
+<published>2027-01-01T13:43:32Z</published>
+<updated>2027-01-01T17:34:27Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,200 customers without power, 45.27, -71.83, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:54c9f37a41</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.275/-71.825"/>
+<published>2027-01-01T14:24:18Z</published>
+<updated>2027-01-01T16:26:59Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 170 customers without power, 45.22, -71.81, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:8af0ff074f</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.224/-71.811"/>
+<published>2027-01-01T15:18:58Z</published>
+<updated>2027-01-01T16:26:59Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,200 customers without power, 45.39, -72.68, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:ae2308a5b7</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.388/-72.675"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:46:05Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 09:21 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 3,600 customers without power, 45.36, -72.70, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:7ebaf4770d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.362/-72.697"/>
+<published>2027-01-01T14:37:52Z</published>
+<updated>2027-01-01T15:18:58Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:55 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 340 customers without power, 45.38, -72.72, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:13208f3a9e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.382/-72.718"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:56 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 260 customers without power, 45.38, -72.70, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:3deb4705cb</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.383/-72.700"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:55 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 45.38, -72.71, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:5c0733cbfa</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.385/-72.707"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:55 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 100 customers without power, 45.39, -72.69, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:9872e349f3</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.395/-72.688"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:56 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 190 customers without power, 45.39, -72.71, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:9b06f98804</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.385/-72.713"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:55 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 160 customers without power, 45.40, -72.69, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:a4d1f0112c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.397/-72.686"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:56 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 45.39, -72.69, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:d14b594544</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.389/-72.693"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:56 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 340 customers without power, 45.39, -72.69, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:f941790c71</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.390/-72.686"/>
+<published>2027-01-01T13:16:21Z</published>
+<updated>2027-01-01T15:05:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 12:55 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 490 customers without power, 45.49, -73.65, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:8bf4301431</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.493/-73.648"/>
+<published>2027-01-01T14:10:50Z</published>
+<updated>2027-01-01T14:51:24Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:57 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 9,800 customers without power, 45.30, -71.72, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:f154d4f4b7</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.296/-71.720"/>
+<published>2027-01-01T13:29:58Z</published>
+<updated>2027-01-01T14:37:52Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,500 customers without power, 45.29, -71.96, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:e7c2dfd776</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.293/-71.958"/>
+<published>2027-01-01T13:43:32Z</published>
+<updated>2027-01-01T14:37:52Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,600 customers without power, 45.36, -71.61, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:f48faa06e5</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.356/-71.611"/>
+<published>2027-01-01T13:43:32Z</published>
+<updated>2027-01-01T14:24:18Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 13:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,500 customers without power, 45.39, -72.65, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:b274606ad7</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.395/-72.654"/>
+<published>2027-01-01T09:39:09Z</published>
+<updated>2027-01-01T14:10:50Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 09:21 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 940 customers without power, 45.24, -73.63, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:160f18e0a0</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.237/-73.627"/>
+<published>2027-01-01T11:54:48Z</published>
+<updated>2027-01-01T13:16:21Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 11:33 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,300 customers without power, 45.37, -72.70, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:df970e8101</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.369/-72.699"/>
+<published>2027-01-01T09:06:40Z</published>
+<updated>2027-01-01T12:08:26Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 08:41 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 46.74, -73.91, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:84530f062b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.739/-73.909"/>
+<published>2027-01-01T05:01:20Z</published>
+<updated>2027-01-01T08:25:53Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 04:41 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 880 customers without power, 46.76, -71.48, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:8d8ceaaf01</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.765/-71.480"/>
+<published>2027-01-01T02:45:41Z</published>
+<updated>2027-01-01T07:17:53Z</updated>
+<summary>Reported by Hydro-Québec. Began 2027-01-01 02:21 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 45.61, -73.44, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:849f108327</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.608/-73.439"/>
+<published>2026-12-31T21:46:08Z</published>
+<updated>2026-12-31T23:35:00Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 21:21 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 660 customers without power, 48.09, -78.98, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:a4e5b11caa</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/48.089/-78.984"/>
+<published>2026-12-31T12:50:57Z</published>
+<updated>2026-12-31T21:46:08Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 12:16 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 370 customers without power, 46.11, -73.73, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:a54888f475</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.111/-73.731"/>
+<published>2026-12-31T17:12:04Z</published>
+<updated>2026-12-31T20:51:58Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 16:51 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 170 customers without power, 45.60, -73.26, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:fb6f6bbbec</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.599/-73.258"/>
+<published>2026-12-31T17:25:53Z</published>
+<updated>2026-12-31T20:24:26Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 17:01 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 590 customers without power, 45.57, -73.79, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:328b033c2d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.570/-73.795"/>
+<published>2026-12-31T12:05:49Z</published>
+<updated>2026-12-31T17:12:04Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 11:39 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 280 customers without power, 46.36, -71.55, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:b6fbe43bc4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.362/-71.546"/>
+<published>2026-12-31T08:13:00Z</published>
+<updated>2026-12-31T10:15:58Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 07:55 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 220 customers without power, 46.33, -72.48, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:2beb6f3a5b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.328/-72.484"/>
+<published>2026-12-31T06:50:41Z</published>
+<updated>2026-12-31T10:02:24Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 06:18 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 46.34, -72.49, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:eda3a100a4</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.340/-72.486"/>
+<published>2026-12-31T06:36:49Z</published>
+<updated>2026-12-31T09:21:12Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 06:16 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,400 customers without power, 49.09, -66.56, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:8098325db9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/49.093/-66.563"/>
+<published>2026-12-31T06:09:35Z</published>
+<updated>2026-12-31T09:07:39Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 05:54 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 100 customers without power, 46.30, -72.53, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:296be5f117</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.301/-72.535"/>
+<published>2026-12-31T07:31:50Z</published>
+<updated>2026-12-31T08:26:37Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-30 18:59 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 450 customers without power, 48.39, -64.54, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:f50940dd1d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/48.394/-64.537"/>
+<published>2026-12-31T05:28:26Z</published>
+<updated>2026-12-31T07:59:07Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-31 05:04 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,100 customers without power, 46.31, -72.53, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:ad6075f886</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.308/-72.531"/>
+<published>2026-12-30T22:31:51Z</published>
+<updated>2026-12-31T07:18:14Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 11:59 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 650 customers without power, 46.33, -72.49, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:feeba1b670</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.330/-72.486"/>
+<published>2026-12-30T22:31:51Z</published>
+<updated>2026-12-31T04:20:30Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 11:59 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 46.38, -72.63, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:cea50206c9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.378/-72.626"/>
+<published>2026-12-31T00:18:11Z</published>
+<updated>2026-12-31T02:49:09Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-30 22:57 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 46.41, -72.66, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:ff45ac6cb9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.409/-72.657"/>
+<published>2026-12-30T23:50:28Z</published>
+<updated>2026-12-31T02:07:42Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-30 23:15 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,900 customers without power, 46.46, -72.45, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:7a235cccfb</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.457/-72.448"/>
+<published>2026-12-29T10:58:19Z</published>
+<updated>2026-12-31T00:59:16Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 10:20 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 390 customers without power, 45.68, -73.56, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:704ff2665e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/45.679/-73.558"/>
+<published>2026-12-30T20:55:42Z</published>
+<updated>2026-12-31T00:59:16Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-30 20:30 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 540 customers without power, 48.35, -64.68, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:42c464610c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/48.352/-64.680"/>
+<published>2026-12-30T21:50:25Z</published>
+<updated>2026-12-31T00:45:36Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-30 21:38 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 410 customers without power, 46.85, -71.59, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:9fe8f08473</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.847/-71.589"/>
+<published>2026-12-30T18:11:56Z</published>
+<updated>2026-12-31T00:31:50Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 19:50 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 400 customers without power, 46.42, -72.56, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:1788aba36d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.422/-72.560"/>
+<published>2026-12-30T00:24:19Z</published>
+<updated>2026-12-31T00:18:11Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 10:20 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,800 customers without power, 46.97, -71.03, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:a874c205ea</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.969/-71.027"/>
+<published>2026-12-29T11:39:56Z</published>
+<updated>2026-12-30T23:50:28Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 11:14 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,800 customers without power, 46.38, -72.62, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:a77779db7b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.377/-72.622"/>
+<published>2026-12-30T19:06:33Z</published>
+<updated>2026-12-30T23:36:51Z</updated>
+<summary>Reported by Hydro-Québec. Began 2023-02-13 14:10 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,400 customers without power, 47.03, -70.94, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:03697c64e6</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/47.028/-70.943"/>
+<published>2026-12-29T05:20:59Z</published>
+<updated>2026-12-30T23:23:01Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 04:56 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 750 customers without power, 46.47, -72.54, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:8595f3e2f9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.470/-72.539"/>
+<published>2026-12-29T12:20:53Z</published>
+<updated>2026-12-30T23:23:01Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 11:56 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 470 customers without power, 46.30, -72.41, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:881e74f817</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/46.303/-72.406"/>
+<published>2026-12-29T12:20:53Z</published>
+<updated>2026-12-30T22:55:48Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-29 11:59 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 100 customers without power, 48.50, -68.48, QC</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-quebec:6a9cdee855</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=qc&amp;map=30/48.498/-68.476"/>
+<published>2026-12-30T21:36:51Z</published>
+<updated>2026-12-30T22:55:48Z</updated>
+<summary>Reported by Hydro-Québec. Began 2026-12-30 21:13 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+</feed>

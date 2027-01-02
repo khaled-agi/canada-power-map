@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: New Brunswick</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NB.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/NB.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=NB"/>
+<updated>2027-01-02T17:35:04Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>About 110 customers without power, Central York Sunbury region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:d17484f071</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.950/-66.650"/>
+<published>2027-01-02T14:51:34Z</published>
+<updated>2027-01-02T14:51:34Z</updated>
+<summary>Reported by NB Power. This is a total for the region.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 160 customers without power, Moncton Riverview Dieppe region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:f5db5e7a9d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/46.090/-64.780"/>
+<published>2026-12-30T21:09:28Z</published>
+<updated>2026-12-31T23:48:33Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 190 customers without power, Central York Sunbury region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:322cad47f9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.950/-66.650"/>
+<published>2026-12-29T03:23:17Z</published>
+<updated>2026-12-31T21:59:42Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 390 customers without power, Carleton region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:2267c18e59</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/46.250/-67.550"/>
+<published>2026-12-29T02:42:19Z</published>
+<updated>2026-12-31T20:51:58Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 2,700 customers without power, Kennebecasis Valley Fundy region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:649f435103</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.450/-65.800"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-31T20:09:32Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 100 customers without power, Shediac Cap Pele region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:109293858f</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/46.200/-64.450"/>
+<published>2026-12-30T19:20:14Z</published>
+<updated>2026-12-31T19:42:25Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, Acadian Peninsula region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:6b79d27dc1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/47.720/-64.950"/>
+<published>2026-12-31T00:31:50Z</published>
+<updated>2026-12-31T16:30:45Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 5,200 customers without power, Charlotte Southwest region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:b0fc84096e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.200/-66.950"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-31T14:40:47Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,400 customers without power, Kent region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:7e22d2de27</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/46.500/-65.000"/>
+<published>2026-12-30T22:04:14Z</published>
+<updated>2026-12-31T10:29:35Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, Chaleur region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:a2fd1c5682</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/47.600/-65.650"/>
+<published>2026-12-30T21:50:25Z</published>
+<updated>2026-12-31T03:39:20Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 640 customers without power, Victoria Madawaska region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:fae8c310e8</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/47.200/-67.900"/>
+<published>2026-12-29T08:24:02Z</published>
+<updated>2026-12-30T10:49:57Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, Northumberland Miramichi region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:aeebf21572</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/46.950/-65.550"/>
+<published>2026-12-29T08:51:34Z</published>
+<updated>2026-12-30T10:36:18Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 260 customers without power, Restigouche region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:14e2d96dcb</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/47.950/-66.750"/>
+<published>2026-12-29T10:31:06Z</published>
+<updated>2026-12-29T20:20:39Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, Sackville Port Elgin region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:b1c53a1fff</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.950/-64.250"/>
+<published>2026-12-29T11:25:43Z</published>
+<updated>2026-12-29T18:30:35Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, Kent region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:11172a7797</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/46.500/-65.000"/>
+<published>2026-12-29T14:36:21Z</published>
+<updated>2026-12-29T17:08:04Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 220 customers without power, Carleton region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:dc23e2b247</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/46.250/-67.550"/>
+<published>2026-12-28T12:48:53Z</published>
+<updated>2026-12-28T19:40:06Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,100 customers without power, Kings/Queens region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:f7e24a5085</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.800/-65.750"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-28T15:33:19Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 790 customers without power, Central York Sunbury region, NB</title>
+<id>tag:khaled-agi.github.io,2026:outage/nb-power:dbf84c73b8</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=nb&amp;map=30/45.950/-66.650"/>
+<published>2026-12-26T19:41:17Z</published>
+<updated>2026-12-28T09:51:27Z</updated>
+<summary>Reported by NB Power. This is a total for the region. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+</feed>

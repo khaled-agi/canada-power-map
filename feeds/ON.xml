@@ -1,0 +1,490 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Ontario</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/ON.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/ON.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=ON"/>
+<updated>2027-01-02T17:35:04Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>No longer listed: about 1,200 customers without power, 44.45, -76.26, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:23bd1c73fe</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.454/-76.258"/>
+<published>2027-01-02T16:54:02Z</published>
+<updated>2027-01-02T17:35:04Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 290 customers without power, 44.60, -75.74, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:9ce06bd954</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.600/-75.736"/>
+<published>2027-01-02T14:24:19Z</published>
+<updated>2027-01-02T16:13:20Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 260 customers without power, 44.23, -78.15, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:e35c19cdd2</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.233/-78.146"/>
+<published>2027-01-02T10:41:47Z</published>
+<updated>2027-01-02T12:30:17Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 880 customers without power, 44.22, -78.20, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:5efcdf4c15</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.223/-78.202"/>
+<published>2027-01-02T10:28:16Z</published>
+<updated>2027-01-02T11:08:50Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 450 customers without power, 44.20, -78.23, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:fef17d0e76</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.204/-78.232"/>
+<published>2027-01-02T10:00:53Z</published>
+<updated>2027-01-02T10:55:16Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 300 customers without power, 43.49, -79.83, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/milton-hydro:208a9ddd2d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.492/-79.835"/>
+<published>2027-01-02T07:18:59Z</published>
+<updated>2027-01-02T09:20:21Z</updated>
+<summary>Reported by Milton Hydro. Began 2027-01-02 07:12 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 280 customers without power, 45.80, -80.58, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:94d9ff8be2</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/45.802/-80.579"/>
+<published>2027-01-01T23:59:41Z</published>
+<updated>2027-01-02T03:31:30Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 220 customers without power, 45.81, -80.59, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:d95d09aa45</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/45.805/-80.588"/>
+<published>2027-01-01T22:11:18Z</published>
+<updated>2027-01-02T01:24:01Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 160 customers without power, 46.41, -81.49, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:5890ed6d25</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.413/-81.494"/>
+<published>2027-01-01T16:40:34Z</published>
+<updated>2027-01-01T22:11:18Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 640 customers without power, 44.96, -76.33, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:7aa53593fa</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.963/-76.326"/>
+<published>2027-01-01T20:09:31Z</published>
+<updated>2027-01-01T21:30:57Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 370 customers without power, 46.39, -81.31, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:fff6714129</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.388/-81.305"/>
+<published>2027-01-01T18:34:45Z</published>
+<updated>2027-01-01T20:09:31Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 46.34, -81.45, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:0075a1b4ca</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.337/-81.447"/>
+<published>2027-01-01T16:40:34Z</published>
+<updated>2027-01-01T17:20:53Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 46.32, -81.58, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:2a12074810</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.323/-81.576"/>
+<published>2027-01-01T14:10:50Z</published>
+<updated>2027-01-01T17:07:27Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 190 customers without power, 46.32, -81.58, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:ff09792b09</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.322/-81.576"/>
+<published>2027-01-01T14:24:18Z</published>
+<updated>2027-01-01T17:07:27Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 340 customers without power, 43.69, -79.30, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/toronto-hydro:d0691319e6</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.692/-79.303"/>
+<published>2027-01-01T13:43:32Z</published>
+<updated>2027-01-01T15:46:05Z</updated>
+<summary>Reported by Toronto Hydro. Began 2027-01-01 13:21 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 540 customers without power, 43.52, -81.43, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:f1c0b8ee6d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.523/-81.426"/>
+<published>2027-01-01T14:37:52Z</published>
+<updated>2027-01-01T15:18:58Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,300 customers without power, 42.05, -82.74, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:8878b66e3d</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/42.049/-82.741"/>
+<published>2027-01-01T13:43:32Z</published>
+<updated>2027-01-01T14:24:18Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 250 customers without power, 45.10, -81.33, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:ddd007a1e9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/45.095/-81.328"/>
+<published>2027-01-01T11:00:42Z</published>
+<updated>2027-01-01T14:10:50Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 170 customers without power, 42.06, -82.66, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:b59f072840</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/42.062/-82.659"/>
+<published>2027-01-01T13:29:58Z</published>
+<updated>2027-01-01T14:10:50Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 360 customers without power, 46.29, -83.41, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:80197a7a7f</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.293/-83.414"/>
+<published>2027-01-01T07:58:28Z</published>
+<updated>2027-01-01T08:39:45Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 46.28, -83.42, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:7e42cd4bd6</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.284/-83.421"/>
+<published>2027-01-01T05:55:50Z</published>
+<updated>2027-01-01T08:25:53Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 160 customers without power, 46.22, -83.13, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:b1acaa4bf9</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/46.222/-83.130"/>
+<published>2027-01-01T03:12:48Z</published>
+<updated>2027-01-01T07:31:28Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 150 customers without power, 44.83, -75.75, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:e597f6501c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.829/-75.751"/>
+<published>2027-01-01T00:15:54Z</published>
+<updated>2027-01-01T04:06:57Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 300 customers without power, 42.23, -82.97, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:31875704e3</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/42.231/-82.973"/>
+<published>2026-12-31T18:48:07Z</published>
+<updated>2026-12-31T19:28:50Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 140 customers without power, 43.67, -79.75, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/alectra:1197609035</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.669/-79.751"/>
+<published>2026-12-30T23:23:01Z</published>
+<updated>2026-12-31T02:21:21Z</updated>
+<summary>Reported by Alectra. Began 2026-12-30 23:12 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 300 customers without power, 42.98, -80.12, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:cfa837a4f5</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/42.980/-80.120"/>
+<published>2026-12-30T18:11:56Z</published>
+<updated>2026-12-30T18:52:56Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,100 customers without power, 45.29, -75.73, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-ottawa:ee86220711</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/45.293/-75.726"/>
+<published>2026-12-30T17:16:48Z</published>
+<updated>2026-12-30T18:39:16Z</updated>
+<summary>Reported by Hydro Ottawa. Began 2026-12-30 16:44 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 260 customers without power, 43.80, -79.45, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/alectra:6ab2557d6a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.798/-79.451"/>
+<published>2026-12-30T04:36:33Z</published>
+<updated>2026-12-30T09:41:36Z</updated>
+<summary>Reported by Alectra. Began 2026-12-30 04:11 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 450 customers without power, 44.35, -78.31, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:aee4a3390e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.348/-78.314"/>
+<published>2026-12-30T06:25:58Z</published>
+<updated>2026-12-30T09:27:58Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 200 customers without power, 43.66, -79.38, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/toronto-hydro:42a9e1898b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.659/-79.376"/>
+<published>2026-12-30T03:41:09Z</published>
+<updated>2026-12-30T04:22:53Z</updated>
+<summary>Reported by Toronto Hydro. Began 2026-12-30 03:22 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 170 customers without power, 44.76, -76.36, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:cd0939478b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.764/-76.358"/>
+<published>2026-12-29T19:39:23Z</published>
+<updated>2026-12-29T20:44:21Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,600 customers without power, 43.41, -79.72, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/oakville-hydro:a98461d407</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.412/-79.716"/>
+<published>2026-12-29T20:06:57Z</published>
+<updated>2026-12-29T20:44:21Z</updated>
+<summary>Reported by Oakville Hydro. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 150 customers without power, 42.84, -80.49, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:562af14e11</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/42.844/-80.490"/>
+<published>2026-12-29T10:00:11Z</published>
+<updated>2026-12-29T12:48:37Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 270 customers without power, 45.15, -74.46, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:f84d37f13c</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/45.154/-74.462"/>
+<published>2026-12-29T08:10:23Z</published>
+<updated>2026-12-29T09:32:55Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 44.23, -76.58, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:6df45f2f4e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.232/-76.576"/>
+<published>2026-12-29T05:07:21Z</published>
+<updated>2026-12-29T06:48:17Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 43.99, -78.44, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:efd975786a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.987/-78.437"/>
+<published>2026-12-28T21:29:36Z</published>
+<updated>2026-12-28T23:30:25Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 200 customers without power, 45.44, -79.44, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:31d7d86eca</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/45.436/-79.437"/>
+<published>2026-12-28T21:29:36Z</published>
+<updated>2026-12-28T22:49:10Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 220 customers without power, 43.09, -80.19, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:d2d042256e</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.092/-80.188"/>
+<published>2026-12-28T20:21:20Z</published>
+<updated>2026-12-28T22:35:36Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 390 customers without power, 44.60, -75.69, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:820ab0ef42</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.602/-75.688"/>
+<published>2026-12-28T17:09:28Z</published>
+<updated>2026-12-28T20:48:39Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 200 customers without power, 44.60, -75.69, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:dd53f79513</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.605/-75.692"/>
+<published>2026-12-28T17:09:28Z</published>
+<updated>2026-12-28T20:48:39Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 420 customers without power, 44.60, -75.69, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:0a117bd901</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.601/-75.688"/>
+<published>2026-12-28T18:31:35Z</published>
+<updated>2026-12-28T20:48:39Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 400 customers without power, 44.60, -75.69, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:b5bdd778ef</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.602/-75.688"/>
+<published>2026-12-28T18:31:35Z</published>
+<updated>2026-12-28T20:48:39Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 660 customers without power, 42.28, -82.87, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:6621433456</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/42.277/-82.868"/>
+<published>2026-12-28T19:12:46Z</published>
+<updated>2026-12-28T19:53:43Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 3,200 customers without power, 44.62, -79.47, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:4abbe34c22</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.619/-79.466"/>
+<published>2026-12-27T17:53:05Z</published>
+<updated>2026-12-27T23:04:37Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 200 customers without power, 45.44, -79.44, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:bfb48f3c49</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/45.436/-79.437"/>
+<published>2026-12-27T21:09:26Z</published>
+<updated>2026-12-27T22:45:22Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 100 customers without power, 43.71, -79.64, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/alectra:6d37eab6d0</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.708/-79.643"/>
+<published>2026-12-27T20:01:16Z</published>
+<updated>2026-12-27T20:55:48Z</updated>
+<summary>Reported by Alectra. Began 2026-12-27 19:11 UTC. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 3,000 customers without power, 44.61, -79.44, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:4cb8bf6253</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.614/-79.442"/>
+<published>2026-12-27T17:12:04Z</published>
+<updated>2026-12-27T18:20:33Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 180 customers without power, 44.63, -79.43, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:19b4fd661a</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.633/-79.426"/>
+<published>2026-12-27T16:31:22Z</published>
+<updated>2026-12-27T17:39:31Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 1,300 customers without power, 44.62, -79.43, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:7681fb4402</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.624/-79.430"/>
+<published>2026-12-27T16:44:54Z</published>
+<updated>2026-12-27T17:39:31Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 44.61, -79.44, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:e032767888</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.612/-79.438"/>
+<published>2026-12-27T16:44:54Z</published>
+<updated>2026-12-27T17:39:31Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 200 customers without power, 44.11, -78.73, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:bf621d0ed6</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.113/-78.735"/>
+<published>2026-12-27T14:55:37Z</published>
+<updated>2026-12-27T15:50:16Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 43.45, -80.49, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/enova:6283d53a3b</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/43.450/-80.490"/>
+<published>2026-12-27T14:42:00Z</published>
+<updated>2026-12-27T15:22:47Z</updated>
+<summary>Reported by Enova Power. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 280 customers without power, 44.08, -80.20, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:1cf6c7ef63</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.081/-80.199"/>
+<published>2026-12-27T10:16:26Z</published>
+<updated>2026-12-27T14:42:00Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 340 customers without power, 44.08, -80.19, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:9fcd31edb1</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.080/-80.195"/>
+<published>2026-12-27T10:16:26Z</published>
+<updated>2026-12-27T14:42:00Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 650 customers without power, 44.02, -80.24, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:f36403ad49</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.024/-80.243"/>
+<published>2026-12-27T10:30:06Z</published>
+<updated>2026-12-27T14:42:00Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 130 customers without power, 44.08, -80.20, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:7383c10e24</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.076/-80.202"/>
+<published>2026-12-27T12:20:06Z</published>
+<updated>2026-12-27T14:42:00Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 480 customers without power, 44.07, -80.18, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:0da238c399</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.066/-80.175"/>
+<published>2026-12-27T10:16:26Z</published>
+<updated>2026-12-27T14:22:22Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 430 customers without power, 44.65, -79.96, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:481284f1a6</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.651/-79.963"/>
+<published>2026-12-27T13:41:41Z</published>
+<updated>2026-12-27T14:22:22Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 6,500 customers without power, 44.10, -80.35, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:d997744462</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.099/-80.353"/>
+<published>2026-12-27T10:02:52Z</published>
+<updated>2026-12-27T10:57:35Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 110 customers without power, 44.08, -81.75, ON</title>
+<id>tag:khaled-agi.github.io,2026:outage/hydro-one:3c95117c67</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=on&amp;map=30/44.084/-81.747"/>
+<published>2026-12-27T00:00:52Z</published>
+<updated>2026-12-27T01:45:30Z</updated>
+<summary>Reported by Hydro One. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+</feed>

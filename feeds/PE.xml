@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Power outages: Prince Edward Island</title>
+<subtitle>Outages of 100 customers or more, as listed by utilities. Not an emergency warning service.</subtitle>
+<id>https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/PE.xml</id>
+<link rel="self" href="https://raw.githubusercontent.com/khaled-agi/canada-power-map/live/feeds/PE.xml"/>
+<link href="https://khaled-agi.github.io/canada-power-map/report.html?region=PE"/>
+<updated>2027-01-02T17:35:04Z</updated>
+<author><name>Canada Power Map</name></author>
+<entry>
+<title>No longer listed: about 100 customers without power, 46.23, -63.43, PE</title>
+<id>tag:khaled-agi.github.io,2026:outage/maritime-electric:23ea732a81</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=pe&amp;map=30/46.232/-63.431"/>
+<published>2026-12-31T05:28:26Z</published>
+<updated>2026-12-31T15:35:35Z</updated>
+<summary>Reported by Maritime Electric. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 46.21, -63.25, PE</title>
+<id>tag:khaled-agi.github.io,2026:outage/maritime-electric:64d1afe759</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=pe&amp;map=30/46.213/-63.246"/>
+<published>2026-12-30T23:09:24Z</published>
+<updated>2026-12-31T00:31:50Z</updated>
+<summary>Reported by Maritime Electric. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+<entry>
+<title>No longer listed: about 120 customers without power, 46.21, -63.25, PE</title>
+<id>tag:khaled-agi.github.io,2026:outage/maritime-electric:b3331e38b8</id>
+<link href="https://khaled-agi.github.io/canada-power-map/?show=outages&amp;in=pe&amp;map=30/46.213/-63.246"/>
+<published>2026-12-30T21:23:15Z</published>
+<updated>2026-12-30T23:36:51Z</updated>
+<summary>Reported by Maritime Electric. The utility stopped listing it: power is likely back, but this isn't confirmed.</summary>
+</entry>
+</feed>
